@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --color-ink: #f6f3ff;
+  --color-muted: #bab3ca;
+  --color-base: #130f1d;
+  --color-panel: #20192e;
+  --color-line: #393048;
+  --color-accent: #d9ff89;
+  --color-lavender: #dfcefd;
+}
+
+@layer base {
+  html { color-scheme: dark; scroll-behavior: smooth; }
+  body { @apply bg-base text-ink; }
+  a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 5px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+}
+
+@layer components {
+  .kicker {
+    @apply font-mono font-bold uppercase text-accent;
+    font-size: .82rem;
+    line-height: 1.4;
+    letter-spacing: .1em;
+  }
+  .section-title {
+    @apply font-display leading-none;
+    font-size: clamp(2.6rem, 5vw, 4.7rem);
+    letter-spacing: -.055em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy { animation: enter 620ms cubic-bezier(.22, .8, .3, 1) both; }
+  .hero-art { animation: enter 700ms 90ms cubic-bezier(.22, .8, .3, 1) both; }
+  .project-arrived { animation: enter 460ms cubic-bezier(.22, .8, .3, 1); }
+  .action-link, .project-card { transition: translate 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .action-link:hover { translate: 0 -2px; }
+    .project-card:hover {
+      translate: 0 -4px;
+      border-color: #655674;
+      box-shadow: 0 12px 32px #08060d66;
+    }
+  }
+}
+
+@keyframes enter {
+  from { opacity: .45; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
