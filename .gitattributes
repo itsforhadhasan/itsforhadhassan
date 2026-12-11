@@ -1,0 +1,6 @@
+# Keep GitHub's language summary aligned with the source files.
+*.tsx linguist-language=TypeScript
+*.ts linguist-language=TypeScript
+*.css linguist-language=CSS
+*.html linguist-language=HTML
+package-lock.json linguist-generated=true
