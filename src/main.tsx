@@ -1,178 +1,157 @@
-import { StrictMode, useEffect, useRef } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
+import type { PointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import portrait from './professional-portrait.jpg?inline';
-import probinLogo from './probin-nibash.png?inline';
-import healthChainLogo from './health-chain-logo.png?inline';
+import portrait from './professional-portrait.jpg';
+import probinLogo from './probin-nibash.png';
+import healthLogo from './health-chain-logo.png';
 import { contacts, projects, type PortfolioProject } from './portfolio';
 import './styles.css';
 
-const wrap = 'mx-auto w-[calc(100%-36px)] min-[601px]:w-[calc(100%-56px)] min-[861px]:w-[calc(100%-96px)] max-w-[1160px]';
-const section = 'border-t border-line py-12 min-[601px]:pt-16 min-[601px]:pb-[76px]';
-const button = 'action-link inline-flex min-h-[46px] items-center justify-center rounded-md border px-4 py-2.5 text-sm font-bold no-underline';
+const navigation = [
+  ['Experience', '#experience'], ['Projects', '#work'], ['About', '#about'], ['Contact', '#contact'],
+] as const;
+
+function Arrow({ diagonal = false }: { diagonal?: boolean }) {
+  return <span aria-hidden="true" className={diagonal ? 'arrow diagonal' : 'arrow'}>→</span>;
+}
 
 function Header() {
-  return (
-    <header className="border-b border-line">
-      <div className={`${wrap} flex min-h-16 items-center justify-between gap-3 min-[601px]:min-h-[76px]`}>
-        <a className="whitespace-nowrap text-[1rem] font-extrabold tracking-tight text-ink" href="#top">Forhad Hassan<span className="text-accent">.</span></a>
-        <nav aria-label="Main navigation" className="flex gap-[clamp(.875rem,3vw,2.25rem)] text-sm text-muted">
-          <a className="hover:text-accent" href="#work">Work</a>
-          <a className="hover:text-accent" href="#about">About</a>
-          <a className="hover:text-accent" href="#contact">Contact</a>
-        </nav>
-      </div>
-    </header>
-  );
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [open]);
+  return <header className="site-header">
+    <div className="wrap header-inner">
+      <a href="#top" className="wordmark" aria-label="Forhad Hassan, back to top" onClick={() => setOpen(false)}>forhad<span>.</span></a>
+      <button type="button" className="menu-toggle" aria-controls="navigation" aria-expanded={open} ref={toggle} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'} <span aria-hidden="true">{open ? '×' : '+'}</span></button>
+      <nav id="navigation" aria-label="Main navigation" data-open={open}>
+        {navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}{href === '#contact' && <Arrow diagonal />}</a>)}
+      </nav>
+    </div>
+  </header>;
 }
 
 function Hero() {
-  return (
-    <section aria-labelledby="intro-title" className={`${wrap} grid items-center gap-8 py-12 min-[601px]:grid-cols-[1.1fr_.9fr] min-[601px]:py-16 min-[861px]:gap-[clamp(2rem,6vw,6rem)] min-[861px]:pt-[86px] min-[861px]:pb-[94px]`}>
-      <div className="hero-copy">
-        <p className="kicker">Digital Marketing</p>
-        <h1 id="intro-title" className="mt-[18px] mb-6 font-display text-[clamp(4rem,9.7vw,9rem)] leading-[.82] tracking-[-.075em]">Forhad <em className="block font-normal text-lavender">Hassan.</em></h1>
-        <p className="max-w-[46ch] text-lg leading-relaxed text-muted">I work in Digital Marketing at SinodTech. I’m also a final-year B.Sc. student in Computer Science and Engineering at United International University.</p>
-        <div className="mt-[30px] flex flex-wrap gap-3">
-          <a className={`${button} border-transparent bg-accent text-[#161b0a] hover:bg-[#eaffbc]`} href="#work">View my work</a>
-          <a className={`${button} border-[#655674] hover:border-lavender`} href="./Forhad-Hassan-CV.pdf" download>Download CV</a>
-        </div>
-      </div>
-      <figure className="hero-art min-w-0 rounded-2xl border border-[#394653] bg-[#202832] p-2.5 shadow-[0_24px_48px_#0a080f66] min-[601px]:p-3">
-        <img className="block aspect-[1.08] w-full rounded-[10px] object-cover object-[center_37%] min-[601px]:aspect-[1/1.04]" src={portrait} alt="Portrait of Forhad Hassan" fetchPriority="high" />
-      </figure>
-    </section>
-  );
-}
-
-function ProjectCard({ project }: { project: PortfolioProject }) {
-  const isHealthChain = project.illustration === 'health-chain-logo';
-  return (
-    <article className="project-card overflow-hidden rounded-xl border border-line bg-panel">
-      {isHealthChain ? (
-        <div className="grid h-44 place-items-center bg-linear-to-br from-[#0f766e] to-[#15803d]" aria-hidden="true">
-          <div className="grid h-36 w-44 place-items-center rounded-[24px] border border-white/80 bg-white shadow-[0_12px_28px_#042f2e66]">
-            <img className="h-[120px] w-36 object-contain" src={healthChainLogo} alt="" width="537" height="507" />
-          </div>
-        </div>
-      ) : (
-        <div className="grid h-44 place-items-center bg-[#F97316]" aria-hidden="true">
-          <div className="grid size-32 place-items-center rounded-full border-2 border-white/85 bg-[#fff7ed] shadow-[0_12px_28px_#7c2d1252]">
-            <img className="size-28 -translate-x-1 -translate-y-1 object-contain" src={probinLogo} alt="" width="154" height="148" />
-          </div>
-        </div>
-      )}
-      <div className="p-5">
-        <h3 className="mb-2 text-xl font-bold tracking-tight">{project.name}</h3>
-        <p className="leading-relaxed text-muted">{project.description}</p>
-        <ul aria-label="Tools and skills" className="mt-4 mb-4 flex flex-wrap gap-2">
-          {project.technologies.map((technology) => <li key={technology} className="rounded border border-[#57486a] px-2 py-1 font-mono text-sm text-lavender">{technology}</li>)}
-        </ul>
-        <a className={`font-bold underline underline-offset-4 ${isHealthChain ? 'text-[#5eead4]' : 'text-[#F97316]'}`} href={project.href}>{project.linkText}</a>
-      </div>
-    </article>
-  );
-}
-
-function Work() {
-  const grid = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!grid.current || !('IntersectionObserver' in window)) return;
-
-    const cards = grid.current.querySelectorAll('article');
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add('project-arrived');
-        observer.unobserve(entry.target);
-      }
-    }, { threshold: 0.12 });
-
-    cards.forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <section id="work" className={section} aria-labelledby="work-title">
-      <div className={wrap}>
-        <div className="mb-9 flex flex-col gap-4 min-[601px]:flex-row min-[601px]:items-end min-[601px]:justify-between min-[601px]:gap-8">
-          <h2 id="work-title" className="section-title">Selected work</h2>
-          <p className="max-w-[46ch] text-lg leading-relaxed text-muted">Two healthcare projects that show my work in mobile interface design and application development.</p>
-        </div>
-        <div ref={grid} className="grid items-start gap-[18px] min-[601px]:grid-cols-2">
-          {projects.map((project) => <ProjectCard key={project.name} project={project} />)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function About() {
-  return (
-    <div id="about">
-      <p className="kicker mb-3">About me</p>
-      <h2 className="section-title mb-[18px]">Education &amp; skills</h2>
-      <p className="leading-relaxed text-muted">I completed UI/UX design training through CDIP at United International University.</p>
-      <ul className="mt-[18px] grid gap-3 leading-relaxed text-muted [&_strong]:text-ink [&_a]:underline [&_a]:underline-offset-3">
-        <li><strong>B.Sc. in Computer Science and Engineering</strong><br /><a href="https://www.uiu.ac.bd/">United International University</a> · Final year</li>
-        <li><strong>UI/UX Design Course</strong><br />CDIP, United International University · Four months</li>
-        <li><strong>Design</strong><br />Figma, wireframing, prototyping, responsive design</li>
-        <li><strong>Front end</strong><br />HTML, CSS, JavaScript, TypeScript, React, Tailwind CSS</li>
-      </ul>
+  return <section className="hero wrap" aria-labelledby="intro-title">
+    <div className="hero-copy">
+      <p className="intro-name"><span aria-hidden="true" />Forhad Hassan</p>
+      <h1 id="intro-title"><span className="type-mask"><span>Digital</span></span>{' '}<span className="type-mask"><span>marketing</span></span>{' '}<em className="type-mask"><span>&amp; UI/UX design.</span></em></h1>
+      <p className="intro-text">I work in digital marketing at <strong>SinodTech</strong> and study Computer Science and Engineering at United International University.</p>
+      <div className="hero-actions"><a className="primary" href="#work">Explore projects <Arrow /></a><a className="text-link" href="./Forhad-Hassan-CV.pdf" download>Download CV <span aria-hidden="true">↓</span></a></div>
     </div>
-  );
+    <div className="portrait-stage">
+      <div className="back-sheet" aria-hidden="true" />
+      <figure className="portrait-print">
+        <div className="portrait-window"><img src={portrait} alt="Forhad Hassan in a red kurta" width="1254" height="1254" fetchPriority="high" /></div>
+        <figcaption><strong>Forhad Hassan</strong><span>Dhaka, Bangladesh</span></figcaption>
+      </figure>
+    </div>
+  </section>;
 }
 
 function Experience() {
-  return (
-    <section id="experience" aria-labelledby="experience-title" className="border-t border-line py-10 min-[601px]:py-12">
-      <div className={`${wrap} grid gap-5 min-[601px]:grid-cols-[.85fr_1.15fr] min-[601px]:items-center`}>
-        <h2 id="experience-title" className="section-title">Work experience</h2>
-        <article className="rounded-xl border border-line bg-panel p-5 min-[601px]:px-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h3 className="text-xl font-bold">Digital Marketing</h3>
-            <p className="text-sm text-muted">Present</p>
-          </div>
-          <a className="mt-1 inline-block text-lavender underline underline-offset-3 hover:text-accent" href="https://www.sinodtech.com/">SinodTech</a>
-        </article>
+  return <section id="experience" className="experience" aria-labelledby="experience-title">
+    <div className="wrap experience-inner">
+      <h2 className="eyebrow" id="experience-title">Work experience</h2>
+      <div className="experience-role"><span>Digital Marketing</span><a href="https://www.sinodtech.com/">SinodTech <Arrow diagonal /></a></div>
+      <span className="present"><i aria-hidden="true" />Present</span>
+    </div>
+  </section>;
+}
+
+function moveCover(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cover = event.currentTarget;
+  const bounds = cover.getBoundingClientRect();
+  cover.style.setProperty('--dx', (((event.clientX - bounds.left) / bounds.width - .5) * 14) + 'px');
+  cover.style.setProperty('--dy', (((event.clientY - bounds.top) / bounds.height - .5) * 10) + 'px');
+}
+
+function ProjectCard({ project }: { project: PortfolioProject }) {
+  const care = project.illustration === 'probin-logo';
+  return <article className="project reveal">
+    <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true" onPointerMove={moveCover} onPointerLeave={event => {
+      event.currentTarget.style.removeProperty('--dx');
+      event.currentTarget.style.removeProperty('--dy');
+    }}>
+      <div className="cover-pattern" />
+      <div className="cover-object"><div className="imprint"><img src={care ? probinLogo : healthLogo} alt="" loading="lazy" /></div></div>
+    </div>
+    <div className="project-body">
+      <p className="eyebrow">{care ? 'Mobile interface design' : 'Healthcare application'}</p>
+      <h3>{project.name}</h3>
+      <p className="project-description">{project.description}</p>
+      <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>
+      <a className="project-link" href={project.href}>{project.linkText} <Arrow diagonal /></a>
+    </div>
+  </article>;
+}
+
+function Work() {
+  return <section className="work section-pad wrap" id="work" aria-labelledby="work-title">
+    <div className="section-heading reveal"><h2 id="work-title">Selected <em>projects.</em></h2></div>
+    <div className="project-grid">{projects.map(project => <ProjectCard project={project} key={project.name} />)}</div>
+  </section>;
+}
+
+function About() {
+  return <section id="about" className="about section-pad" aria-labelledby="about-title">
+    <div className="wrap about-grid">
+      <div className="section-heading reveal"><h2 id="about-title">A little <br /><em>about me.</em></h2>
+        <p>I’m a final-year CSE student in Dhaka. I’m interested in landing page design, campaign visuals and how people use websites.</p>
       </div>
-    </section>
-  );
+      <div className="about-details">
+        <div className="detail-row reveal"><h3>Education</h3><div><p>B.Sc. in Computer Science and Engineering</p><a href="https://www.uiu.ac.bd/">United International University <Arrow diagonal /></a><small>Final year</small></div></div>
+        <div className="detail-row reveal"><h3>Training</h3><div><p>UI/UX Design</p><span>CDIP, United International University</span><small>Four-month course completed</small></div></div>
+        <div className="detail-row reveal"><h3>Skills</h3><div><p>Figma, wireframing and prototyping</p><span>HTML, CSS, JavaScript, TypeScript, React and Tailwind CSS</span></div></div>
+      </div>
+    </div>
+  </section>;
 }
 
 function Contact() {
-  return (
-    <div id="contact" className="rounded-xl border border-line bg-panel p-[clamp(22px,4vw,40px)]">
-      <h2 className="font-display text-[clamp(2.2rem,4.1vw,3.5rem)] leading-none tracking-[-.055em]">Get in touch</h2>
-      <ul className="mt-[18px] grid gap-3 text-lavender">
-        {contacts.map(({ label, href }) => <li key={href}><a className="underline underline-offset-3 hover:text-accent" href={href}>{label}</a></li>)}
-      </ul>
+  const [email, ...channels] = contacts;
+  return <footer className="contact" id="contact">
+    <div className="wrap">
+      <div className="contact-main reveal">
+        <div className="section-heading"><h2>Get in <em>touch.</em></h2>
+          <a className="email" href={email.href}>{email.href.slice('mailto:'.length)} <Arrow diagonal /></a>
+        </div>
+        <ul aria-label="Other contact options">{channels.map(({ label, href }) => <li key={href}><a href={href}>{label} <Arrow diagonal /></a></li>)}</ul>
+      </div>
+      <div className="footer-line"><span>Forhad Hassan</span><a href="#top">Back to top ↑</a></div>
     </div>
-  );
+  </footer>;
 }
 
 function App() {
-  return (
-    <div id="top">
-      <Header />
-      <main>
-        <Hero />
-        <Experience />
-        <Work />
-        <section aria-label="About and contact" className={section}>
-          <div className={`${wrap} grid items-start gap-[clamp(2rem,7vw,6rem)] min-[601px]:grid-cols-[1fr_.8fr]`}>
-            <About />
-            <Contact />
-          </div>
-        </section>
-      </main>
-      <footer className="border-t border-line text-sm text-muted">
-        <div className={`${wrap} flex min-h-16 items-center justify-between gap-3 min-[601px]:min-h-[76px]`}>
-          <p>Forhad Hassan</p><a className="hover:text-accent" href="#top">Back to top</a>
-        </div>
-      </footer>
-    </div>
-  );
+  const site = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!site.current || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const { isIntersecting, target } of entries) {
+        if (isIntersecting) {
+          target.classList.add('arrived');
+          observer.unobserve(target);
+        }
+      }
+    }, { threshold: .07 });
+    site.current.querySelectorAll('.reveal').forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+  return <div id="top" ref={site}>
+    <a className="skip" href="#intro-title">Skip to content</a>
+    <Header /><main><Hero /><Experience /><Work /><About /></main><Contact />
+  </div>;
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
