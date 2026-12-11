@@ -56,13 +56,17 @@ h1 { font-size: clamp(44px, 5.3vw, 72px); line-height: 1.06; font-weight: 500; l
 .primary { padding: 12px 20px; background: var(--blue); color: white; border-radius: 8px; font-weight: 500; }
 .primary:hover { background: #1938aa; }
 .text-link > span { font-size: 18px; }
+.hero-actions .text-link { padding: 12px 20px; border: 1px solid #bbc9ed; border-radius: 8px; background: #e9eefc; color: #2347c9; font-weight: 500; }
+.hero-actions .text-link:hover { background: #dce5fb; border-color: #2347c9; text-decoration: none; }
 .portrait-stage { min-width: 0; }
 .portrait-print { margin: 0; }
 .portrait-window { aspect-ratio: 1.04; overflow: hidden; border-radius: 12px; background: #3f4d58; }
 .portrait-window img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 37%; }
 figcaption { display: flex; gap: 16px; justify-content: space-between; align-items: baseline; padding-top: 12px; font-size: 13px; color: var(--meta); }
 figcaption strong { font-weight: 400; color: var(--ink); }
-.experience { border-block: 1px solid var(--line); background: #eeeee6; }
+.experience { border-block: 1px solid #c4dace; background: #e2eee6; }
+.experience h2, .experience .experience-role > span, .experience .experience-role a, .experience .present { color: #245c40; }
+.experience .experience-role a:hover { color: #153e2a; }
 .experience-inner { min-height: 112px; display: grid; grid-template-columns: 1fr 2fr auto; align-items: center; gap: 32px; padding-block: 24px; }
 .experience-role { display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; }
 .experience-role > span { font-size: 28px; line-height: 1.2; font-weight: 500; letter-spacing: -.02em; }
@@ -72,6 +76,9 @@ figcaption strong { font-weight: 400; color: var(--ink); }
 .present i { display: none; }
 .section-pad { padding-block: 80px; }
 .section-heading h2 { font-size: clamp(32px, 3.5vw, 48px); font-weight: 500; line-height: 1.12; letter-spacing: -.02em; }
+.work .section-heading h2 { color: #2347c9; }
+.about .section-heading h2, .detail-row h3 { color: #245c40; }
+.contact .section-heading h2 { color: #2347c9; }
 .project-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 32px; }
 .project { display: flex; flex-direction: column; min-width: 0; }
 .cover { display: grid; place-items: center; overflow: hidden; aspect-ratio: 1.85; border-radius: 12px; }
@@ -96,7 +103,7 @@ figcaption strong { font-weight: 400; color: var(--ink); }
 .detail-row a, .detail-row span { color: var(--muted); font-size: 14px; }
 .detail-row small { display: block; margin-top: 8px; font-size: 13px; color: var(--meta); }
 .detail-row .arrow { vertical-align: middle; }
-.contact { padding-top: 64px; }
+.contact { padding-top: 64px; background: #edf2fc; border-top: 1px solid #d7e1f5; }
 .contact-main { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; padding-bottom: 64px; }
 .email { display: inline-flex; gap: 12px; align-items: center; margin-top: 24px; color: var(--blue); font-size: clamp(18px,2.2vw,28px); line-height: 1.4; }
 .email:hover { text-decoration: underline; text-underline-offset: 4px; }
