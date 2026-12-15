@@ -4,3 +4,4 @@
 *.css linguist-language=CSS
 *.html linguist-language=HTML
 package-lock.json linguist-generated=true
+*.pdf binary

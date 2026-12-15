@@ -103,6 +103,9 @@ figcaption strong { font-weight: 400; color: var(--ink); }
 .detail-row a, .detail-row span { color: var(--muted); font-size: 14px; }
 .detail-row small { display: block; margin-top: 8px; font-size: 13px; color: var(--meta); }
 .detail-row .arrow { vertical-align: middle; }
+.skill-groups { display: grid; gap: 16px; }
+.skill-groups dt { font-size: 16px; font-weight: 600; }
+.skill-groups dd { margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .contact { padding-top: 64px; background: #edf2fc; border-top: 1px solid #d7e1f5; }
 .contact-main { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; padding-bottom: 64px; }
 .email { display: inline-flex; gap: 12px; align-items: center; margin-top: 24px; color: var(--blue); font-size: clamp(18px,2.2vw,28px); line-height: 1.4; }

@@ -34,3 +34,22 @@ export const contacts = [
   { label: 'GitHub', href: 'https://github.com/itsforhadhasan' },
   { label: 'Facebook', href: 'https://www.facebook.com/forhad.Nosa' },
 ] as const;
+
+export const skillGroups = [
+  {
+    name: 'Digital marketing & branding',
+    skills: 'Digital marketing, branding, SEO, answer engine optimization (AEO), generative engine optimization (GEO), Google AI Overview optimization, Meta Ads, Google Ads, TikTok Ads, and email marketing.',
+  },
+  {
+    name: 'AI, web & deployment',
+    skills: 'AI prompt engineering, AI-assisted software development, HTML, CSS, PHP, SQL, JavaScript, TypeScript, React, Tailwind CSS, website and software deployment, and cPanel management.',
+  },
+  {
+    name: 'Design',
+    skills: 'Foundational UI/UX design, Figma, wireframing, and prototyping.',
+  },
+  {
+    name: 'Sales & research',
+    skills: 'Client acquisition, B2B sales, relationship management, market analysis, market research, negotiation, networking, problem-solving, and time management.',
+  },
+] as const;

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import portrait from './professional-portrait.jpg';
 import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
-import { contacts, projects, type PortfolioProject } from './portfolio';
+import { contacts, projects, skillGroups, type PortfolioProject } from './portfolio';
 import './styles.css';
 
 const navigation = [
@@ -43,8 +43,8 @@ function Hero() {
   return <section className="hero wrap" aria-labelledby="intro-title">
     <div className="hero-copy">
       <p className="intro-name"><span aria-hidden="true" />Forhad Hassan</p>
-      <h1 id="intro-title">Digital marketing<br />&amp; UI/UX design</h1>
-      <p className="intro-text">I work in digital marketing at <strong>SinodTech</strong> and study Computer Science and Engineering at United International University.</p>
+      <h1 id="intro-title">Digital marketing<br />&amp; branding</h1>
+      <p className="intro-text">I work in digital marketing at <strong>SinodTech</strong> and am a final-year Computer Science and Engineering student at United International University.</p>
       <div className="hero-actions"><a className="primary" href="#work">Explore projects <Arrow /></a><a className="text-link" href="./Forhad-Hassan-CV.pdf" download>Download CV <span aria-hidden="true">↓</span></a></div>
     </div>
     <div className="portrait-stage">
@@ -61,7 +61,7 @@ function Experience() {
     <div className="wrap experience-inner">
       <h2 className="eyebrow" id="experience-title">Work experience</h2>
       <div className="experience-role"><span>Digital Marketing</span><a href="https://www.sinodtech.com/">SinodTech <Arrow diagonal /></a></div>
-      <span className="present"><i aria-hidden="true" />Present</span>
+      <span className="present">Nov 2026 – Present<br />Gulshan, Dhaka, Bangladesh</span>
     </div>
   </section>;
 }
@@ -93,12 +93,16 @@ function About() {
   return <section id="about" className="about section-pad" aria-labelledby="about-title">
     <div className="wrap about-grid">
       <div className="section-heading"><h2 id="about-title">About me</h2>
-        <p>I’m a final-year CSE student in Dhaka. I’m interested in landing page design, campaign visuals and how people use websites.</p>
+        <p>I work at SinodTech and study Computer Science and Engineering at United International University. My interests include search visibility, paid campaigns, and how landing page design influences the way people use websites.</p>
+        <p>My project work includes designing 30+ mobile screens in Figma for Probin Nibash and building Health Chain, a JavaFX healthcare portal.</p>
       </div>
       <div className="about-details">
         <div className="detail-row"><h3>Education</h3><div><p>B.Sc. in Computer Science and Engineering</p><a href="https://www.uiu.ac.bd/">United International University <Arrow diagonal /></a><small>Final year</small></div></div>
         <div className="detail-row"><h3>Training</h3><div><p>UI/UX Design</p><span>CDIP, United International University</span><small>Four-month course completed</small></div></div>
-        <div className="detail-row"><h3>Skills</h3><div><p>Figma, wireframing and prototyping</p><span>HTML, CSS, JavaScript, TypeScript, React and Tailwind CSS</span></div></div>
+        <div className="detail-row"><h3>Skills</h3><div>
+          <dl className="skill-groups">{skillGroups.map(({ name, skills }) => <div key={name}><dt>{name}</dt><dd>{skills}</dd></div>)}</dl>
+        </div></div>
+        <div className="detail-row"><h3>Languages</h3><div><p>Bangla and English</p></div></div>
       </div>
     </div>
   </section>;
