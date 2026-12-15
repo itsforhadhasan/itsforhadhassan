@@ -107,6 +107,7 @@ function About() {
       <div className="about-details">
         <div className="detail-row"><h3>Education</h3><div><p>B.Sc. in Computer Science and Engineering</p><a href="https://www.uiu.ac.bd/">United International University <Arrow diagonal /></a><small>Final year</small></div></div>
         <div className="detail-row"><h3>Training</h3><div><p>UI/UX Design</p><span>CDIP, United International University</span><small>Four-month course completed</small></div></div>
+        <div className="detail-row"><h3>Open to work</h3><div><p>Digital Marketing, SEO, Paid Media, and Software Engineering</p><span>On-site or hybrid in Dhaka, Bangladesh. Open to remote roles based in Bangladesh.</span></div></div>
         <div className="detail-row"><h3>Skills</h3><div>
           <dl className="skill-groups">{skillGroups.map(({ name, skills }) => <div key={name}><dt>{name}</dt><dd>{skills}</dd></div>)}</dl>
         </div></div>
