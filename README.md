@@ -6,7 +6,7 @@ I work in digital marketing at SinodTech and study Computer Science and Engineer
 
 ## Skills
 
-- **Digital marketing and branding** — SEO, AEO, GEO, Google AI Overview optimization, Meta Ads, Google Ads, TikTok Ads, and email marketing.
+- **Digital marketing and branding** — SEO, AEO, GEO, Google AI Overview optimization, Meta Ads, Google Ads, and email marketing.
 - **AI, web, and deployment** — Prompt engineering, AI-assisted software development, HTML, CSS, PHP, SQL, JavaScript, TypeScript, React, Tailwind CSS, website and software deployment, and cPanel management.
 - **Design** — Foundational UI/UX design, Figma, wireframing, and prototyping.
 - **Sales and research** — Client acquisition, B2B sales, relationship management, market analysis, market research, negotiation, networking, problem-solving, and time management.

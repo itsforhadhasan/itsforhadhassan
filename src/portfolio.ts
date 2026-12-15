@@ -38,7 +38,7 @@ export const contacts = [
 export const skillGroups = [
   {
     name: 'Digital marketing & branding',
-    skills: 'Digital marketing, branding, SEO, answer engine optimization (AEO), generative engine optimization (GEO), Google AI Overview optimization, Meta Ads, Google Ads, TikTok Ads, and email marketing.',
+    skills: 'Digital marketing, branding, SEO, answer engine optimization (AEO), generative engine optimization (GEO), Google AI Overview optimization, Meta Ads, Google Ads, and email marketing.',
   },
   {
     name: 'AI, web & deployment',
