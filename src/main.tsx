@@ -60,7 +60,15 @@ function Experience() {
   return <section id="experience" className="experience" aria-labelledby="experience-title">
     <div className="wrap experience-inner">
       <h2 className="eyebrow" id="experience-title">Work experience</h2>
-      <div className="experience-role"><span>Digital Marketing</span><a href="https://www.sinodtech.com/">SinodTech <Arrow diagonal /></a></div>
+      <div className="experience-details">
+        <div className="experience-role"><span>Digital Marketing</span><a href="https://www.sinodtech.com/">SinodTech <Arrow diagonal /></a></div>
+        <ul className="experience-responsibilities">
+          <li>Product and service management</li>
+          <li>Digital marketing</li>
+          <li>Sales and client relationship management</li>
+          <li>Business brand development</li>
+        </ul>
+      </div>
       <span className="present">Nov 2026 – Present<br />Gulshan, Dhaka, Bangladesh</span>
     </div>
   </section>;
