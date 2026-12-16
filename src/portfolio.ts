@@ -4,12 +4,23 @@ export type PortfolioProject = {
   technologies: readonly string[];
   href: string;
   linkText: string;
-  illustration: 'probin-logo' | 'health-chain-logo';
+  illustration: 'probin-logo' | 'health-chain-logo' | 'victory-day';
+  category: string;
 };
 
 export const projects = [
   {
+    name: 'Victory Day 2026 for SinodTech',
+    category: 'Social media video',
+    description: 'I created a Facebook reel for Bangladesh’s Victory Day. A red circle becomes the backdrop for the National Martyrs’ Memorial as its green lines rise into view.',
+    technologies: ['Motion graphics', 'Google Antigravity', 'CapCut'],
+    href: 'https://www.facebook.com/reel/1452064597074810',
+    linkText: 'Watch on Facebook',
+    illustration: 'victory-day',
+  },
+  {
     name: 'PROBIN NIBASH',
+    category: 'Mobile interface design',
     description: 'I designed more than 30 mobile screens for elderly care home administrators. The app covers resident records, meals, finances, health records, appointments, and donations, including payment flows for cards and mobile banking.',
     technologies: ['Figma', 'UI/UX design', 'User flows'],
     href: 'https://www.figma.com/design/mGKXiMinf3GuMY40j38fJ4/oldage_caregiver?node-id=626-275',
@@ -18,6 +29,7 @@ export const projects = [
   },
   {
     name: 'Health Chain',
+    category: 'Healthcare application',
     description: 'I developed a JavaFX healthcare portal with dashboards for administrators, hospitals, doctors, and patients. It includes appointment booking, email verification, and chat support.',
     technologies: ['Java', 'JavaFX', 'MySQL', 'Maven'],
     href: 'https://github.com/itsforhadhasan/Health-Chain',

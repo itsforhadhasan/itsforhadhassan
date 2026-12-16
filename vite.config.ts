@@ -5,5 +5,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
-  build: { assetsInlineLimit: 32_768 },
+  build: {
+    assetsInlineLimit: 32_768,
+    rollupOptions: { input: ['index.html', 'victory-day/index.html'] },
+  },
 });

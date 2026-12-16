@@ -76,16 +76,22 @@ function Experience() {
 
 function ProjectCard({ project }: { project: PortfolioProject }) {
   const care = project.illustration === 'probin-logo';
-  return <article className="project">
-    <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
+  const reel = project.illustration === 'victory-day';
+  return <article className={reel ? 'project reel' : 'project'}>
+    {reel ? <a className="reel-cover" href={project.href} aria-label="Watch SinodTech’s Victory Day reel on Facebook">
+      <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" width="1672" height="941" />
+    </a> : <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
       <div className="cover-object"><div className="imprint"><img src={care ? probinLogo : healthLogo} alt="" loading="lazy" /></div></div>
-    </div>
+    </div>}
     <div className="project-body">
-      <p className="eyebrow">{care ? 'Mobile interface design' : 'Healthcare application'}</p>
+      <p className="eyebrow">{project.category}</p>
       <h3>{project.name}</h3>
       <p className="project-description">{project.description}</p>
       <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>
-      <a className="project-link" href={project.href}>{project.linkText} <Arrow diagonal /></a>
+      <div className="project-links">
+        <a className="project-link" href={project.href}>{project.linkText} <Arrow diagonal /></a>
+        {reel && <a className="text-link" href="./victory-day/">Project details</a>}
+      </div>
     </div>
   </article>;
 }
@@ -133,6 +139,12 @@ function Contact() {
 }
 
 function App() {
+  useEffect(() => {
+    // Return links from project pages can resolve before React mounts the sections.
+    const section = window.location.hash.slice(1);
+    if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
+
   return <div id="top">
     <a className="skip" href="#intro-title">Skip to content</a>
     <Header /><main><Hero /><Experience /><Work /><About /></main><Contact />
