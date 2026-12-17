@@ -72,16 +72,16 @@ function Hero() {
         <h2 id="film-heading">Featured video</h2>
         <a href="./intro/" aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
       </figcaption>
-      <video ref={player} id="intro-player" width="1280" height="720" poster="./intro-cover.jpg"
-        preload="metadata" controls playsInline src="./forhad-intro.mp4"
-        aria-label="Meet Forhad Hassan, a 75-second introduction"
+      <video ref={player} id="intro-player" width="1920" height="1080" poster="./intro-cover.jpg?v=e0d4bb68"
+        preload="metadata" controls playsInline src="./forhad-intro.mp4?v=e0d4bb68"
+        aria-label="Meet Forhad Hassan, a 63-second introduction"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setUnavailable(true); }}>
-        <track kind="captions" label="English" srcLang="en" src="./intro.vtt" />
-        <a href="./forhad-intro.mp4">Watch my introduction</a>
+        <track kind="captions" label="English" srcLang="en" src="./intro.vtt?v=e0d4bb68" />
+        <a href="./forhad-intro.mp4?v=e0d4bb68">Watch my introduction</a>
       </video>
       <p className="film-note">
-        {unavailable ? <a href="./forhad-intro.mp4">Open the MP4 directly</a> : 'English captions'}
+        {unavailable ? <a href="./forhad-intro.mp4?v=e0d4bb68">Open the MP4 directly</a> : 'English captions'}
         <span>AI narration by ElevenLabs</span>
       </p>
     </figure>
@@ -90,7 +90,7 @@ function Hero() {
       <div className="hero-actions">
         <button className="primary watch-intro" type="button" onClick={toggleIntro} aria-controls="intro-player">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg>
-          {playing ? 'Pause intro' : 'Watch intro'} <span>1:15</span>
+          {playing ? 'Pause intro' : 'Watch intro'} <span>1:03</span>
         </button>
         <a className="text-link" href="./Forhad-Hassan-CV.pdf" download>Download CV <span aria-hidden="true">↓</span></a>
         <a className="browse-work" href="#work">Explore projects <Arrow /></a>
