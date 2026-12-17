@@ -7,7 +7,7 @@ import { contacts, projects, skillGroups, type PortfolioProject } from './portfo
 import './styles.css';
 
 const navigation = [
-  ['Video intro', './intro/'],
+  ['Featured', '#featured'],
   ['Experience', '#experience'], ['Projects', '#work'], ['About', '#about'], ['Contact', '#contact'],
 ] as const;
 
@@ -42,48 +42,60 @@ function Header() {
 
 function Hero() {
   const player = useRef<HTMLVideoElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  function playIntro() {
-    if (!dialog.current?.showModal || !player.current) {
+  const [playing, setPlaying] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+
+  function toggleIntro() {
+    const video = player.current;
+    if (!video || video.error) {
       window.location.assign('./intro/');
       return;
     }
-    dialog.current.showModal();
-    void player.current.play().catch(() => player.current?.focus());
+    if (!video.paused) {
+      video.pause();
+      return;
+    }
+    video.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    void video.play().catch(() => video.focus());
   }
+
   return <section className="hero wrap" aria-labelledby="intro-title">
-    <div className="hero-copy">
-      <p className="intro-name"><span aria-hidden="true" />Forhad Hassan</p>
+    <div className="hero-heading">
+      <div className="intro-name">
+        <img src={portrait} alt="Forhad Hassan in a red kurta" width="56" height="56" />
+        <div><strong>Forhad Hassan</strong><span>Dhaka, Bangladesh</span></div>
+      </div>
       <h1 id="intro-title">Digital marketing<br />&amp; branding</h1>
+    </div>
+    <figure className="featured-film" id="featured" aria-labelledby="film-heading">
+      <figcaption>
+        <h2 id="film-heading">Featured video</h2>
+        <a href="./intro/" aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
+      </figcaption>
+      <video ref={player} id="intro-player" width="1280" height="720" poster="./intro-cover.jpg"
+        preload="metadata" controls playsInline src="./forhad-intro.mp4"
+        aria-label="Meet Forhad Hassan, a 75-second introduction"
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setUnavailable(true); }}>
+        <track kind="captions" label="English" srcLang="en" src="./intro.vtt" />
+        <a href="./forhad-intro.mp4">Watch my introduction</a>
+      </video>
+      <p className="film-note">
+        {unavailable ? <a href="./forhad-intro.mp4">Open the MP4 directly</a> : 'English captions'}
+        <span>AI narration by ElevenLabs</span>
+      </p>
+    </figure>
+    <div className="hero-details">
       <p className="intro-text">I work in digital marketing at <strong>SinodTech</strong> and am a final-year Computer Science and Engineering student at United International University.</p>
       <div className="hero-actions">
-        <button className="primary watch-intro" type="button" onClick={playIntro} aria-haspopup="dialog">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1L15 8 3 15Z"/></svg>
-          Watch intro <span>1:15</span>
+        <button className="primary watch-intro" type="button" onClick={toggleIntro} aria-controls="intro-player">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg>
+          {playing ? 'Pause intro' : 'Watch intro'} <span>1:15</span>
         </button>
         <a className="text-link" href="./Forhad-Hassan-CV.pdf" download>Download CV <span aria-hidden="true">↓</span></a>
         <a className="browse-work" href="#work">Explore projects <Arrow /></a>
       </div>
     </div>
-    <div className="portrait-stage">
-      <figure className="portrait-print">
-        <button className="portrait-window" type="button" onClick={playIntro} aria-label="Play Forhad Hassan’s video introduction" aria-haspopup="dialog">
-          <img src={portrait} alt="Forhad Hassan in a red kurta" width="1254" height="1254" fetchPriority="high" />
-          <span className="portrait-play" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24"><path fill="currentColor" d="M6 2L23 12 6 22Z"/></svg></span>
-        </button>
-        <figcaption><strong>Forhad Hassan</strong><span>Dhaka, Bangladesh</span></figcaption>
-      </figure>
-    </div>
-    <dialog ref={dialog} className="intro-modal" aria-label="Video introduction" onClose={() => player.current?.pause()} onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
-      <div className="intro-toolbar">
-        <a href="./intro/">Forhad Hassan · Video introduction <Arrow diagonal /></a>
-        <button type="button" onClick={() => dialog.current?.close()} aria-label="Close video">×</button>
-      </div>
-      <video ref={player} poster="./intro-cover.jpg" src="./forhad-intro.mp4" preload="none" controls playsInline aria-label="Forhad Hassan, digital marketing and software development">
-        <track kind="captions" label="English" srcLang="en" src="./intro.vtt" />
-      </video>
-      <p>AI narration by ElevenLabs</p>
-    </dialog>
   </section>;
 }
 
