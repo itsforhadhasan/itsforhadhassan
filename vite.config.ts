@@ -7,6 +7,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     assetsInlineLimit: 32_768,
-    rollupOptions: { input: ['index.html', 'victory-day/index.html'] },
+    rollupOptions: { input: ['index.html', 'intro/index.html', 'victory-day/index.html'] },
   },
 });
