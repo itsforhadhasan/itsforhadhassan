@@ -23,28 +23,16 @@ dialog{position:fixed;max-width:none;max-height:none;width:100%;height:100%;back
 @media(max-width:830px){header{grid-template-columns:1fr;gap:15px;padding-bottom:18px}.lead{max-width:60ch}.section-head{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:16px}.section-head p{max-width:65ch}section{padding:24px 0}.spread{grid-template-columns:1fr;gap:14px}.caption{font-size:14px;height:auto;padding-top:6px;align-items:baseline;gap:7px}.four{gap:14px}.bar{min-height:62px}.stage img{width:100%;height:100%;object-fit:contain}.stage.zoom img{height:auto}}
 @media(max-width:540px){nav{gap:19px}nav .more{display:none}nav a{font-size:14px}.caption{font-size:13px}.back,footer{font-size:13px}.wordmark{font-size:19px}.viewer{padding:10px}.tools button,.tools a{font-size:13px;padding:10px}.tools{font-size:13px;gap:6px}.tools strong{max-width:52%}.four{gap:12px}.tools a{display:none}}
 .brand-links{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:12px}
-.brand-links a,.design-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--blue);font-size:15px;font-weight:600}
-.brand-links a:hover,.design-link:hover{text-decoration:underline;text-underline-offset:4px}
+.brand-links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--blue);font-size:15px;font-weight:600}
+.brand-links a:hover{text-decoration:underline;text-underline-offset:4px}
 .brand-links span{font-weight:400}
 nav{flex-wrap:wrap;row-gap:0}
-nav .design-link{margin-left:auto;font-weight:500;color:var(--muted)}
 .caption{min-height:32px;height:auto;line-height:1.35}
-#design{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:start;padding:48px 0}
-#design h2{margin:12px 0 18px}
-#design p{max-width:52ch;line-height:1.65;color:var(--muted)}
-#design p+p{margin-top:12px}
-#design strong{font-weight:600;color:var(--ink)}
-.specimen{margin:0;padding:clamp(20px,3.1vw,40px);background:#efeee6;border-radius:8px}
-.specimen figure{margin:0}
-.specimen figure+figure{margin-top:25px;padding-top:28px;border-top:1px solid var(--line)}
-.specimen img{display:block;width:min(100%,270px);height:auto}
-.specimen figcaption{font-size:14px;color:var(--muted);margin-top:12px}
-#design .reference{font-size:14px;margin-top:24px}
 footer div{flex-wrap:wrap;gap:8px 20px}
 footer a,.back{display:inline-flex;align-items:center;min-height:44px}
-@media(max-width:830px){#design{grid-template-columns:1fr;gap:24px;padding:32px 0}#design p{max-width:65ch}.specimen{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:end}.specimen figure+figure{margin:0;padding:0;border:0}.brand-links{margin-top:6px}}
-@media(max-width:540px){nav{column-gap:16px}.brand-links{gap:0 18px}.brand-links a{font-size:14px}.specimen{display:block}.specimen figure+figure{margin-top:18px;padding-top:22px;border-top:1px solid var(--line)}.specimen img{max-width:224px}.tools button{min-height:44px}.tools strong{overflow-wrap:anywhere}.caption{align-items:baseline}.bar{flex-wrap:wrap;gap:0 8px}}
-@media(max-width:410px){nav{justify-content:space-between;column-gap:9px}nav a{font-size:13px;gap:4px}nav .design-link{margin-left:0}nav small{display:none}.tools>div{gap:4px}.tools button{padding:8px}.tools strong{max-width:48%}}
+@media(max-width:830px){.brand-links{margin-top:6px}}
+@media(max-width:540px){nav{column-gap:16px}.brand-links{gap:0 18px}.brand-links a{font-size:14px}.tools button{min-height:44px}.tools strong{overflow-wrap:anywhere}.caption{align-items:baseline}.bar{flex-wrap:wrap;gap:0 8px}}
+@media(max-width:410px){nav{column-gap:19px}nav a{font-size:13px;gap:4px}.tools>div{gap:4px}.tools button{padding:8px}.tools strong{max-width:48%}}
 </style>
 </head>
 <body id="top">
@@ -60,7 +48,7 @@ footer a,.back{display:inline-flex;align-items:center;min-height:44px}
   </div>
   <p class="lead">Amar Salon helps salon owners manage bookings, payments and renewals. I wrote the copy and designed ten square posts for Facebook, drawing on the paperwork that piles up during a busy day at the salon.</p>
 </header>
-<nav aria-label="Project sections"><a href="#product">Product Posts <small>05</small></a><a href="#memes">Meme Posts <small>05</small></a><a class="design-link" href="#design">Design notes</a></nav>
+<nav aria-label="Project sections"><a href="#product">Product Posts <small>05</small></a><a href="#memes">Meme Posts <small>05</small></a></nav>
 <main><section id="product" aria-labelledby="set0"><div class="section-head"><h2 id="set0">Product Posts</h2><p>I used a barber’s receipt, a laptop and a set of tools to show where bookings, payments and reports fit into a working day.</p></div><div class="spread"><a class="tile" data-id="P01" href="./p01.webp" aria-label="Enlarge Cut the paperwork">
 <img width="1254" height="1254" src="./p01.webp" alt="A barber carries an oversized receipt that reads “You cut hair. We cut paperwork.” The receipt lists revenue, payments and renewals." fetchpriority="high"><span class="caption"><span>P01</span>Cut the paperwork</span></a><div class="four"><a class="tile" data-id="P02" href="./p02.webp" aria-label="Enlarge A salon at a glance">
 <img width="1254" height="1254" src="./p02.webp" alt="A paper plane leads to an open laptop showing the Amar Salon dashboard for revenue and payments." loading="lazy"><span class="caption"><span>P02</span>A salon at a glance</span></a>
@@ -78,26 +66,7 @@ footer a,.back{display:inline-flex;align-items:center;min-height:44px}
 <img width="1254" height="1254" src="./m04.webp" alt="An illustrated salesman calls out to customers. The Bengali headline asks whether shouting wins business." loading="lazy"><span class="caption"><span>M04</span>The loud sales pitch</span></a>
 <a class="tile" data-id="M05" href="./m05.webp" aria-label="Enlarge The booking book">
 <img width="1254" height="1254" src="./m05.webp" alt="A comic reaction to salon staff still flipping through a paper register to find a booking." loading="lazy"><span class="caption"><span>M05</span>The booking book</span></a></div></div></section>
-<section id="design" aria-labelledby="design-title">
-  <div>
-    <div class="tag">Design notes</div>
-    <h2 id="design-title">The joke behind the numbers</h2>
-    <p>“Keeping accounts in your head? Just keep the hair.” That’s the idea behind the third meme. The Bangla word for “head” ties the joke to a task salon owners know well.</p>
-    <p>I developed the concepts, wrote the headlines and designed each post for the Facebook feed.</p>
-    <p>For the product posts, I paired the brand’s blue with wide margins and one main image. For the memes, I used reaction shots and larger Bangla lettering so the punchline comes through on a phone.</p>
-    <p class="reference"><strong>English type references</strong> included Picke Tonela and Chester Story.</p>
-  </div>
-  <div class="specimen" role="group" aria-label="Bangla lettering studies for the Just hair meme">
-    <figure>
-      <img lang="bn" src="./nakkhatra.png" width="589" height="128" alt="মাথায় হিসাব?" loading="lazy">
-      <figcaption>Li Alinur Nakkhatra · Bangla headline</figcaption>
-    </figure>
-    <figure>
-      <img lang="bn" src="./teesta.png" width="589" height="166" alt="মাথায় শুধু চুল!" loading="lazy">
-      <figcaption>Li Chayana Teesta · Bangla punchline</figcaption>
-    </figure>
-  </div>
-</section></main>
+</main>
 <footer><div><a href="https://amarsalon.com/" target="_blank" rel="noopener">Amar Salon ERP ↗</a><a href="https://www.facebook.com/amarsalonERP" target="_blank" rel="noopener">Facebook ↗</a></div><a href="#top">Back to top ↑</a></footer></div>
 <dialog aria-labelledby="description" id="view"><div class="viewer">
 <div class="tools"><strong id="description"></strong><div><a id="full" target="_blank" rel="noopener">Open image ↗</a><button id="zoom" aria-pressed="false">Zoom</button><button id="close">Close ×</button></div></div>
@@ -129,9 +98,7 @@ dialog.addEventListener('keydown',e=>{if(!stage.classList.contains('zoom')&&['Ar
 const jump=[...document.querySelectorAll('nav a[href^="#"]')]
 function current(){
  const threshold=window.innerHeight*.42
- const bottom=window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-3
- const inNotes=bottom || $('design').getBoundingClientRect().top<threshold
- const active=inNotes ? 2 : $('memes').getBoundingClientRect().top<threshold ? 1 : 0
+ const active= $('memes').getBoundingClientRect().top<threshold ? 1 : 0
  jump.forEach((a,i)=>a.setAttribute('aria-current',String(i===active)))
 }
 window.addEventListener('scroll',current,{passive:true})

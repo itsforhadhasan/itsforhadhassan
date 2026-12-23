@@ -136,7 +136,6 @@ function ProjectCard({ project }: { project: PortfolioProject }) {
       <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>
       <div className="project-links">
         <a className="project-link" href={project.href}>{project.linkText} <Arrow diagonal /></a>
-        {salon && <a className="text-link" href="./amar-salon/#design">Design notes</a>}
         {reel && <a className="text-link" href="./victory-day/">Project details</a>}
       </div>
     </div>
