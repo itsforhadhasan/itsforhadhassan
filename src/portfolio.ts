@@ -4,11 +4,20 @@ export type PortfolioProject = {
   technologies: readonly string[];
   href: string;
   linkText: string;
-  illustration: 'probin-logo' | 'health-chain-logo' | 'victory-day';
+  illustration: 'probin-logo' | 'health-chain-logo' | 'victory-day' | 'amar-salon';
   category: string;
 };
 
 export const projects = [
+  {
+    name: 'Amar Salon ERP',
+    category: 'Social media design',
+    description: 'I designed five product posts and five memes for Amar Salon’s Facebook page. A barber carrying a giant receipt shows how the software cuts paperwork. A Bangla joke asks why anyone still flips through a notebook to find a booking.',
+    technologies: ['Social media design', 'Copywriting', 'Meme marketing'],
+    href: './amar-salon/',
+    linkText: 'View all 10 posts',
+    illustration: 'amar-salon',
+  },
   {
     name: 'Victory Day 2026 for SinodTech',
     category: 'Social media video',

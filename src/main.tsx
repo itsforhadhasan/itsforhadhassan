@@ -120,8 +120,11 @@ function Experience() {
 function ProjectCard({ project }: { project: PortfolioProject }) {
   const care = project.illustration === 'probin-logo';
   const reel = project.illustration === 'victory-day';
-  return <article className={reel ? 'project reel' : 'project'}>
-    {reel ? <a className="reel-cover" href={project.href} aria-label="Watch SinodTech’s Victory Day reel on Facebook">
+  const salon = project.illustration === 'amar-salon';
+  return <article className={reel || salon ? 'project reel' : 'project'}>
+    {salon ? <a className="salon-cover" href={project.href} aria-label="Browse the Amar Salon product posts and memes">
+      {['p01', 'p02', 'm05'].map(id => <img key={id} src={'./amar-salon/' + id + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
+    </a> : reel ? <a className="reel-cover" href={project.href} aria-label="Watch SinodTech’s Victory Day reel on Facebook">
       <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" width="1672" height="941" />
     </a> : <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
       <div className="cover-object"><div className="imprint"><img src={care ? probinLogo : healthLogo} alt="" loading="lazy" /></div></div>
@@ -133,6 +136,7 @@ function ProjectCard({ project }: { project: PortfolioProject }) {
       <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>
       <div className="project-links">
         <a className="project-link" href={project.href}>{project.linkText} <Arrow diagonal /></a>
+        {salon && <a className="text-link" href="./amar-salon/#design">Design notes</a>}
         {reel && <a className="text-link" href="./victory-day/">Project details</a>}
       </div>
     </div>

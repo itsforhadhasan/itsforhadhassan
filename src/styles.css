@@ -127,6 +127,10 @@ h1 { font-size: clamp(34px, 5vw, 66px); line-height: 1.06; font-weight: 500; let
 .project-links:hover { border-color: var(--blue); }
 .project-link { display: flex; flex: 1 auto; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; color: var(--blue); font-weight: 500; }
 .reel .project-link { justify-content: flex-start; }
+.salon-cover { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 6px; border-radius: 12px; overflow: hidden; }
+.salon-cover img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.salon-cover img:first-child { grid-row: span 2; align-self: center; }
+.salon-cover:is(:hover, :focus-visible) { outline: 2px solid var(--blue); outline-offset: 3px; }
 .reel-cover { position: relative; display: block; overflow: hidden; border-radius: 12px; }
 .reel-cover img { width: 100%; height: auto; }
 .reel-cover::after { content: '▶'; position: absolute; bottom: 14px; left: 14px; display: grid; place-items: center; width: 40px; height: 40px; padding-left: 2px; border-radius: 50%; background: var(--ink); color: white; font: 16px Arial, sans-serif; }
