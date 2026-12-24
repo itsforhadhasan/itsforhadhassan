@@ -278,6 +278,10 @@ button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
 .work-groups {margin:10px 0}
 .work-groups button {border-radius:24px;padding:7px 12px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
 .work-popup label {display:grid;margin:14px 0}
+.category-removal {display:grid;gap:14px;margin-top:18px}
+.category-removal ul {margin:0;padding-left:22px;font-weight:550}
+.category-removal button.danger {width:100%;color:white;background:#a5362a;border-color:#a5362a;white-space:normal}
+.category-removal button.danger:hover {background:#85281f;color:white}
 .work-popup select {padding:10px;border:1px solid #cbd1cc;border-radius:8px;font:inherit;background:white;color:var(--ink)}
 .work-grid.gallery {grid-template-columns:repeat(auto-fill,minmax(min(100%,152px),1fr));align-items:start}
 .work-cell {display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;min-width:0;align-content:start}

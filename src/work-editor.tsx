@@ -3,7 +3,7 @@ import {PhotoTools, VideoEditor, asset, online, photoTypes} from './media-editor
 import {YouTubeInput, youtubeId} from './youtube';
 import {WorkLink} from './project-videos';
 import {salonKeys, type Portfolio, type PortfolioProject, type Folder, type WorkRef, type WorkLibrary} from './portfolio';
-import {library, matches, folderTitle, normalizedVideos, removeRef, restoreRef, videos} from './work-library';
+import {library, matches, folderTitle, normalizedVideos, removeWork, restoreRef, videos} from './work-library';
 
 type DialogState={type:'video'|'link'|'category'; item?:WorkRef; rename?:string};
 type Props={
@@ -34,6 +34,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
   const work=library(p,removed.posts);
   const [folder,setFolder]=useState<Folder|'all'>('all');
   const [category,setCategory]=useState('');
+  const [confirmRemoval,setConfirmRemoval]=useState(false);
   const [popup,setPopup]=useState<DialogState|null>(openVideo?{type:'video'}:null);
   const [label,setLabel]=useState('');
   const [href,setHref]=useState('');
@@ -111,36 +112,25 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
     switchTo(active,name);
     close();
   }
-  function removeCategory(){
-    if(!confirm('Remove this category? Its work will stay in '+folderTitle(active)+' without a category.'))return;
-    save({...work,[active]:types.filter(v=>v!==category),entries:all.map(ref=>matches(ref,active,category)?{...ref,category:''}:ref)});
-    setCategory('');
+  function remove(item?:WorkRef){
+    if(!item && (folder==='all'||!category))return;
+    const result=removeWork(p,work,removed,item??{folder:active,category});
+    change(result.project,{removed:result.removed});
+    if(!item){
+      setCategory('');
+      setConfirmRemoval(false);
+    }
   }
-  function post(index:number,id:string,hide:boolean){
-    const next=hide?removeRef(work,all.find(v=>v.kind==='post'&&v.index===index)!):
-      removed.posts[index]?restoreRef(work,'post',index,index<5?'Product posts':'Memes'):work;
+  function post(index:number,id:string){
+    const next=removed.posts[index]?restoreRef(work,'post',index,index<5?'Product posts':'Memes'):work;
     save(next,{},{
       salon:salon.map((prev,n)=>n===index?id:prev),
-      removed:{...removed,posts:removed.posts.map((prev,n)=>n===index?hide:prev)}
+      removed:{...removed,posts:removed.posts.map((prev,n)=>n===index?false:prev)}
     });
-  }
-  function remove(item:WorkRef){
-    const i=item.index;
-    const next=removeRef(work,item);
-    if(item.kind==='post')post(i,salon[i],true);
-    if(item.kind==='image'){
-      save(next,{images:p.images.filter((_,n)=>i!==n),memeImages:[],
-        removedImages:[{id:p.images[i],index:i},...p.removedImages].slice(0,10)});
-    }
-    if(item.kind==='link') save(next,{links:links.filter((_,n)=>i!==n)});
-    if(item.kind==='video'){
-      const left=list.filter((_,n)=>i!==n);
-      save(next,{video:left[0]||list[i],videoRemoved:!left.length,extraVideos:left.slice(1)});
-    }
   }
   function replacePhoto(item:WorkRef,id:string){
     const i=item.index;
-    if(item.kind==='post')return post(i,id,false);
+    if(item.kind==='post')return post(i,id);
     save(work,{images:p.images.map((prev,n)=>i===n?id:prev),memeImages:[],
       removedImages:p.removedImages.filter(v=>v.id!==id)});
   }
@@ -179,7 +169,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
         <button onClick={()=>open({type:kind==='link'?'link':'video',item:ref})}>Replace {kind}</button>}
       {kind==='image'&&<button onClick={()=>save({...work,cover:work.cover===i?-1:i})}>
         {work.cover===i?'Reset cover':'Set cover'}</button>}
-      {kind==='post'&&salon[i]&&<button onClick={()=>post(i,'',false)}>Use original</button>}
+      {kind==='post'&&salon[i]&&<button onClick={()=>post(i,'')}>Use original</button>}
       <button className="remove-media" aria-label={'Remove '+title} onClick={()=>remove(ref)}>Remove</button>
     </article>;
   }
@@ -204,7 +194,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
       <button disabled={types.length>=50} onClick={()=>open({type:'category'})}>＋ Add category</button>
       {category && <>
         <button onClick={()=>open({type:'category',rename:category})}>Rename category</button>
-        <button className="danger" onClick={removeCategory}>Remove category</button>
+        <button className="danger" onClick={()=>setConfirmRemoval(true)}>Remove category</button>
       </>}
       {!all.some(v=>v.folder===folder) && !types.length &&
         <button className="danger" onClick={()=>{save({...work,[folder]:null});switchTo('all')}}>Remove empty folder</button>}
@@ -216,7 +206,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
       <summary>Removed work</summary>
       {removedPosts.map(i=><div className="row original-img" key={i}>
         <img alt="" src={salon[i]?asset(salon[i]):'../amar-salon/'+salonKeys[i]+'.webp'}/>
-        <button disabled={limit} onClick={()=>{post(i,salon[i],false);switchTo('all')}}>Restore {i<5?'product post '+(i+1):'meme '+(i-4)}</button>
+        <button disabled={limit} onClick={()=>{post(i,salon[i]);switchTo('all')}}>Restore {i<5?'product post '+(i+1):'meme '+(i-4)}</button>
       </div>)}
       {p.removedImages.map(({id,index},n)=><div className="row original-img" key={n}>
         <img alt="" src={asset(id)}/>
@@ -240,6 +230,21 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
           else save({...work,videos:work.videos||[],entries:[...all,{kind:'video',index:0,folder:'videos',category:''}]},{video,videoRemoved:false});
         }}/>
     </details>}
+    {confirmRemoval && <Popup title="Remove category?" close={()=>setConfirmRemoval(false)}>
+      <div className="category-removal">
+        <strong>{p.name} / {folderTitle(active)} / {category}</strong>
+        {visible.length ? <>
+          <p>This will remove the category and its work from this folder. Nothing will move to Other work.</p>
+          <ul>{(['image','video','link'] as const).map(kind=>{
+            const count=visible.filter(v=>v.kind===kind||(kind==='image'&&v.kind==='post')).length;
+            return count>0 && <li key={kind}>{count} {kind}{count===1?'':'s'}</li>;
+          })}</ul>
+          {visible.some(v=>v.kind==='image'&&v.index===work.cover)&&<p>The project cover will reset.</p>}
+        </>:<p>This category is empty.</p>}
+        <p>Other folders will stay the same. Publish to update the live site.</p>
+        <button className="danger" onClick={()=>remove()}>{visible.length?'Remove category and work':'Remove empty category'}</button>
+      </div>
+    </Popup>}
     {popup && <Popup title={popup.type==='category'?(popup.rename?'Rename category':'Add category'):(edit?'Replace ':'Add ')+popup.type} close={close}>
       {popup.type==='category'?<form onSubmit={e=>{e.preventDefault();applyCategory()}}>
         <label>Category name<input required maxLength={60} value={label} placeholder={folder==='videos'?'Reels':'Campaigns'} onChange={e=>setLabel(e.target.value)}/></label>

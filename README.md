@@ -47,7 +47,9 @@ Open **Projects** and choose **Work folders** or **Edit** next to a client. **Al
 
 Visitors see one section for each category in **All work**. For example, choose **Memes** when adding a video to show it beside the meme images. You can pick an existing category from the other folder. Visitors can filter by category or open **Images** or **Videos**. Items without a category appear under **Other work** when there are named categories.
 
-You can rename or remove a category. Removing a category keeps its work in the folder. You can remove an empty folder and create it again. Each folder can have up to 50 categories. A project can hold up to 500 items in total, including original posts. File storage limits still apply.
+Choose **Remove category** to remove the category and its work from the selected folder. Check the list before you confirm. Nothing moves to **Other work**. A category with the same name in another folder stays unchanged. To keep an item, move it to a different category first. Choose **Publish** to update the site.
+
+You can rename a category. You can remove an empty folder and create it again. Each folder can have up to 50 categories. A project can hold up to 500 items in total, including original posts. File storage limits still apply.
 
 For a project with a single main link, choose **Link project**. Enter the name, main link and button label. Check that visitors can open each link.
 

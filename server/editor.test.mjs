@@ -8,6 +8,8 @@ import { api } from './api.mjs';
 import { initial, openStore, maxUpload, fitsArchive, backupUsage } from './content.mjs';
 import { createHash } from 'node:crypto';
 import { reconcile } from './archive.mjs';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 test('release a private duplicate only after the GitHub bytes match', async t=>{
   const bytes=Buffer.from('archive fixture');
@@ -381,6 +383,73 @@ test('project video and post fields reject bad links, duplicates and unrelated m
     assert.equal((await call(db,'/api/save',{revision:0,page,action:'draft'})).statusCode,400);
   }
   assert.deepEqual(db.read(),initial);
+});
+
+test('removing a category removes its work only from the selected folder',async t=>{
+  // Exercise the same TypeScript operations as the editor, then verify the saved public page.
+  const bundle=await build({
+    entryPoints:[fileURLToPath(new URL('../src/work-library.ts',import.meta.url))],
+    bundle:true,platform:'node',format:'esm',write:false,
+  });
+  const {library,removeWork}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+  const db=session(t);
+  const page=structuredClone(initial);
+  const client=value=>value.projects.find(project=>project.illustration==='amar-salon');
+  const project=client(page);
+  const image=db.upload(readFileSync(new URL('../public/intro-cover.jpg',import.meta.url))).id;
+  const other=db.upload(readFileSync(new URL('../public/sinodtech-victory-day.jpg',import.meta.url))).id;
+  const work=project.work=library(project,page.removed.posts);
+  work.images.push('abc','Empty');
+  work.videos.push('abc','Reels');
+  work.entries[2].category='abc';
+  project.images=[image,image,other];
+  work.cover=1;
+  project.links=[{label:'Delete',href:'https://example.org/a'},{label:'Keep',href:'https://example.org/b'}];
+  project.video='https://example.org/first';
+  project.extraVideos=['https://example.org/second','https://example.org/third'];
+  work.entries.push(
+    {kind:'image',folder:'images',index:0,category:'abc'},
+    {kind:'link',folder:'images',index:0,category:'abc'},
+    {kind:'image',folder:'images',index:1,category:''},
+    {kind:'link',folder:'videos',index:1,category:'Reels'},
+    {kind:'image',folder:'images',index:2,category:'abc'},
+    {kind:'video',folder:'videos',index:0,category:'abc'},
+    {kind:'video',folder:'videos',index:1,category:'Reels'},
+    {kind:'video',folder:'videos',index:2,category:'abc'}
+  );
+  db.change({revision:0,action:'publish',page});
+  const remove=(folder,category)=>{
+    const result=removeWork(project,project.work,page.removed,{folder,category});
+    Object.assign(project,result.project);
+    page.removed=result.removed;
+  };
+  assert.throws(()=>remove('images',''));
+  remove('images','Empty');
+  assert.deepEqual(project.images,[image,image,other]);
+  const reset=removeWork(project,{...project.work,cover:2},page.removed,{folder:'images',category:'abc'});
+  assert.equal(reset.project.work.cover,-1);
+  remove('images','abc');
+  db.change({revision:1,action:'draft',page});
+  assert.equal(client(db.read()).images.length,3);
+  db.change({revision:2,action:'publish',page});
+  const publicClient=client(db.read());
+  assert.deepEqual(publicClient.images,[image]);
+  assert.equal(publicClient.work.cover,0);
+  assert.equal(publicClient.links[0].label,'Keep');
+  assert.equal(publicClient.work.entries.filter(ref=>!ref.category).length,1);
+  assert.equal(publicClient.work.entries.filter(ref=>ref.category==='abc').length,2);
+  assert.equal(db.read().removed.posts[2],true);
+  assert.deepEqual(publicClient.removedImages,[]);
+  assert.deepEqual(project.removedImages.map(v=>v.id),[image,other]);
+  remove('videos','abc');
+  db.change({revision:3,action:'publish',page});
+  assert.equal(client(db.read()).video,'https://example.org/second');
+  assert.deepEqual(client(db.read()).extraVideos,[]);
+  remove('videos','Reels');
+  db.change({revision:4,action:'publish',page});
+  assert.equal(client(db.read()).video,'');
+  assert.deepEqual(client(db.read()).links,[]);
+  assert.equal(client(db.read()).work.entries.length,10);
 });
 
 test('client folders preserve old posts, mixed work order, draft privacy and independent covers',t=>{
