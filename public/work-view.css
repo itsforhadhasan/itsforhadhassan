@@ -4,17 +4,23 @@
 .library-tabs,.library-types,.library-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .library-tabs button,.library-types button,.library-controls button,.library-viewer>button{border-radius:40px;padding:9px 15px;color:#192520;background:white;border:1px solid #dce0df;font-size:14px;overflow-wrap:anywhere}
 .library-types:not(:empty){margin-top:10px}
-.library-types button{font-size:13px;padding:6px 12px}
+.library-types button{font-size:13px;padding:6px 12px;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.client-library .library-types button[aria-pressed=true]{color:#173e9e;background:#e9efff;border-color:#c3d3fd}
+.client-library :is(.library-tabs,.library-types) button:hover{border-color:#2545b9}
 .client-library button[aria-pressed=true]{background:#1a312c;color:white;border-color:#1a312c}
-.library-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:24px 16px;margin-top:22px}
+.library-sections{margin-top:24px}
+.library-category+.library-category{margin-top:32px;padding-top:24px;border-top:1px solid #dce0df}
+.library-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;margin-bottom:14px}
+.client-library .library-heading h3{color:#182b25;letter-spacing:-.035em;font-size:clamp(21px,2vw,26px);line-height:1.15;font-weight:600;margin:0;overflow-wrap:anywhere}
+.library-heading span{color:#56635e;font-size:14px;letter-spacing:0}
+.library-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,188px),1fr));gap:22px 16px}
 .library-card,.library-card a{display:block;min-width:0;color:inherit;text-decoration:none}
 .client-library .library-thumb{width:100%;padding:0;display:grid;position:relative;place-items:center;aspect-ratio:1;overflow:hidden;background:#ebeee9;border:0;border-radius:12px;margin-bottom:10px}
 .client-library .library-thumb img{position:absolute;width:100%;height:100%;object-fit:contain}
 .client-library .library-card :is(iframe,video).library-thumb{height:auto;background:#101722}
 .client-library .library-thumb:hover{outline:2px solid #2650c9}
 .client-library b.library-thumb{font-size:45px;color:#2545b9;background:linear-gradient(140deg,#edf3ff,#dce5ff)}
-.library-card :is(strong,small),.library-url>span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.library-card small{font-size:13px;color:#59645f}
+.library-card strong,.library-url>span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .library-card strong{font-size:16px;font-weight:550}
 .library-url>span{color:#2545b9;font-size:14px}
 .library-play span{z-index:1;color:#fff;background:#14233bda;width:54px;height:54px;display:grid;place-items:center;border-radius:50%}
@@ -32,5 +38,8 @@ body:has(.library-dialog[open],.library-viewer[open]){overflow:hidden}
 .library-tabs button,.library-types button,.library-controls button{font-size:12px;padding:8px 10px}
 .library-dialog,.library-viewer{padding:14px}
 .library-tabs{gap:5px}
+.library-heading span{font-size:13px}
+.library-heading{margin-bottom:10px}
+.library-category+.library-category{margin-top:22px;padding-top:18px}
 .library-card strong{font-size:14px}
 }

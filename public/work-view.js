@@ -11,11 +11,13 @@ window.renderProjectWork = function(root,project,posts,file,base) {
     if(text)node.textContent=text;
     return node;
   };
-  let folder='all',category='';
+  let folder='all',category=null;
   const shell=element('div','client-library');
   const tabs=element('div','library-tabs');
   const groups=element('div','library-types');
-  const grid=element('div','library-items');
+  const grid=element('div','library-sections');
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Work type');
+  groups.setAttribute('role','group');groups.setAttribute('aria-label','Categories');
   const viewer=element('dialog','library-viewer');
   viewer.setAttribute('aria-label','Image viewer');
   const photo=element('img');
@@ -63,67 +65,106 @@ window.renderProjectWork = function(root,project,posts,file,base) {
     const filtered=folder==='all'?list:list.filter(ref=>ref.folder===folder);
     for(const name of ['all','images','videos']){
       const size=name==='all'?list.length:list.filter(item=>item.folder===name).length;
-      if(size)tab(tabs,({all:'All work',images:'Images',videos:'Videos'})[name]+' · '+size,name===folder,()=>{folder=name;category=''});
+      if(size)tab(tabs,({all:'All work',images:'Images',videos:'Videos'})[name]+' · '+size,name===folder,()=>{folder=name});
     }
-    if(folder!=='all'){
-      const names=(work[folder]||[]).filter(name=>filtered.some(item=>item.category===name));
-      if(names.length)for(const name of ['',...names])tab(groups,name||'All categories',category===name,()=>{category=name});
+    // Preserve the order set in the editor. One category can contain both media types.
+    const sections=new Map();
+    const names=folder==='all'?[...(work.images||[]),...(work.videos||[])]:work[folder]||[];
+    const keyOf=name=>name.trim().normalize('NFC').toLowerCase();
+    for(const name of names){
+      const key=keyOf(name);
+      if(!sections.has(key))sections.set(key,{name,items:[]});
+    }
+    const other={name:'Other work',items:[]};
+    for(const item of filtered){
+      const name=item.category||'';
+      const key=keyOf(name);
+      if(!key){other.items.push(item);continue;}
+      if(!sections.has(key))sections.set(key,{name,items:[]});
+      sections.get(key).items.push(item);
+    }
+    for(const [key,block] of sections)if(!block.items.length)sections.delete(key);
+    const named=sections.size>0;
+    if(other.items.length)sections.set('',other);
+    if(category!==null&&!sections.has(category))category=null;
+    if(named){
+      tab(groups,'All categories',category===null,()=>{category=null});
+      for(const [key,block] of sections)tab(groups,block.name,key===category,()=>{category=key});
     }
     if(!list.length)grid.append(element('p','','No work to show yet.'));
-    for(const ref of filtered){
-      if(category&&ref.category!==category)continue;
-      const {kind,index:i}=ref;
-      const card=element('div','library-card');
-      const info=element('small','',ref.category||(ref.folder==='images'?'Images':'Videos'));
-      if(kind==='image'||kind==='post'){
-        const key=(i<5?'p0':'m0')+(i%5+1);
-        const title=kind==='post'&&!posts[i]?postNames[i]:(ref.category||'Image')+' '+(i+1);
-        const src=kind==='image'?file(project.images[i]):posts[i]?file(posts[i]):base+key+'.webp';
-        const n=photos.push({title,src})-1;
-        const button=action('',()=>show(n));
-        button.className='library-thumb';
-        const image=element('img');
-        image.src=src;image.alt=title;image.loading='lazy';
-        button.append(image);
-        card.append(button,info,element('strong','',title));
-      }else{
-        const video=kind==='video'?videos[i]:'';
-        const id=/^yt:([a-zA-Z0-9_-]{11})$/.exec(video)?.[1];
-        const href=kind==='link'?project.links[i].href:id?'https://www.youtube.com/watch?v='+id:video;
-        const title=kind==='link'?project.links[i].label:'Video '+(i+1);
-        if(!href.startsWith('https://')){
-          if(kind!=='video')continue;
-          const player=element('video','library-thumb');
-          player.src=file(video);player.controls=true;player.preload='metadata';player.playsInline=true;
-          card.append(player,info,element('strong','',title));
-        }else{
-          if(id){
-            const play=action('',()=>{
-              const player=element('iframe','library-thumb');
-              player.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1';
-              player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
-              player.allowFullscreen=true;player.title=title;
-              play.replaceWith(player);
-            });
-            play.className='library-thumb library-play';
-            play.setAttribute('aria-label','Play '+title);
-            const image=element('img');
-            image.onerror=()=>image.remove();
-            image.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';image.alt='';image.loading='lazy';
-            play.append(image,element('span','','▶'));
-            card.append(play);
-          }
-          const link=element('a','library-url');
-          link.href=href;link.title=href;link.target='_blank';link.rel='noopener noreferrer';
-          if(!id)link.append(element('b','library-thumb',video?'▷':'↗'));
-          const url=new URL(href);
-          const short=url.hostname.replace(/^www\./,'')+(url.pathname==='/'&&!url.search?'':'/…');
-          link.append(info,element('strong','',title),element('span','',short+' ↗'));
-          card.append(link);
-        }
+    for(const [key,{name,items}] of sections){
+      if(category!==null&&category!==key)continue;
+      const section=element('div','library-category');
+      if(named){
+        const counts={image:0,video:0,link:0};
+        for(const item of items)counts[item.kind==='post'?'image':item.kind]++;
+        const summary=Object.entries(counts).filter(([,n])=>n)
+          .map(([type,n])=>n+' '+type+(n===1?'':'s')).join(' · ');
+        const heading=element('div','library-heading');
+        heading.append(element('h3','',name),element('span','',summary));
+        section.append(heading);
       }
-      grid.append(card);
+      const cards=element('div','library-items');
+      const sectionPhotos=[];
+      for(const ref of items){
+        const card=makeCard(ref,sectionPhotos);
+        if(card)cards.append(card);
+      }
+      section.append(cards);
+      grid.append(section);
     }
+  }
+  function makeCard(ref,sectionPhotos){
+    const {kind,index:i}=ref;
+    const card=element('div','library-card');
+    if(kind==='image'||kind==='post'){
+      const key=(i<5?'p0':'m0')+(i%5+1);
+      const title=kind==='post'&&!posts[i]?postNames[i]:(ref.category||'Image')+' '+(i+1);
+      const src=kind==='image'?file(project.images[i]):posts[i]?file(posts[i]):base+key+'.webp';
+      const n=sectionPhotos.push({title,src})-1;
+      const button=action('',()=>{photos=sectionPhotos;show(n)});
+      button.className='library-thumb';
+      const image=element('img');
+      image.src=src;image.alt=title;image.loading='lazy';
+      button.append(image);
+      card.append(button,element('strong','',title));
+    }else{
+      const video=kind==='video'?videos[i]:'';
+      const id=/^yt:([a-zA-Z0-9_-]{11})$/.exec(video)?.[1];
+      const href=kind==='link'?project.links[i].href:id?'https://www.youtube.com/watch?v='+id:video;
+      const title=kind==='link'?project.links[i].label:'Video '+(i+1);
+      if(!href.startsWith('https://')){
+        if(kind!=='video')return null;
+        const player=element('video','library-thumb');
+        player.src=file(video);player.controls=true;player.preload='metadata';player.playsInline=true;
+        card.append(player,element('strong','',title));
+      }else{
+        if(id){
+          const play=action('',()=>{
+            const player=element('iframe','library-thumb');
+            player.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1';
+            player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+            player.allowFullscreen=true;player.title=title;
+            play.replaceWith(player);
+          });
+          play.className='library-thumb library-play';
+          play.setAttribute('aria-label','Play '+title);
+          const image=element('img');
+          image.onerror=()=>image.remove();
+          image.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';image.alt='';image.loading='lazy';
+          play.append(image,element('span','','▶'));
+          card.append(play);
+        }
+        const link=element('a','library-url');
+        link.href=href;link.title=href;link.target='_blank';link.rel='noopener noreferrer';
+        if(!id)link.append(element('b','library-thumb',video?'▷':'↗'));
+        const url=new URL(href);
+        const short=url.hostname.replace(/^www\./,'')+(url.pathname==='/'&&!url.search?'':'/…');
+        link.append(element('strong','',title),element('span','',short+' ↗'));
+        card.append(link);
+      }
+    }
+    return card;
   }
   draw();
 };

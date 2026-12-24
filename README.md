@@ -45,6 +45,8 @@ Open **Projects** and choose **Work folders** or **Edit** next to a client. **Al
 4. Use the menu under an item to change its category. You can also replace or remove the item. **Set cover** changes the project cover. Adding new work keeps the current cover.
 5. Choose **Preview** and open **View work** on the project card. **Save draft** keeps your changes private. **Publish** updates the site.
 
+Visitors see one section for each category in **All work**. For example, choose **Memes** when adding a video to show it beside the meme images. You can pick an existing category from the other folder. Visitors can filter by category or open **Images** or **Videos**. Items without a category appear under **Other work** when there are named categories.
+
 You can rename or remove a category. Removing a category keeps its work in the folder. You can remove an empty folder and create it again. Each folder can have up to 50 categories. A project can hold up to 500 items in total, including original posts. File storage limits still apply.
 
 For a project with a single main link, choose **Link project**. Enter the name, main link and button label. Check that visitors can open each link.

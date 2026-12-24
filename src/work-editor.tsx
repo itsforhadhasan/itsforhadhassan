@@ -62,9 +62,26 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
   function save(next:WorkLibrary,part:Partial<PortfolioProject>={},rest:Partial<Portfolio>={}){
     change({work:next,...normalizedVideos(p),...part},rest);
   }
+  // Offer categories from the other folder without creating any until one is used.
+  function categoryOptions(f:Folder) {
+    const own=work[f]||[];
+    const other=work[f==='images'?'videos':'images']||[];
+    const keys=new Set(own.map(name=>name.normalize('NFC').toLowerCase()));
+    const shared=own.length<50?other.filter(name=>!keys.has(name.normalize('NFC').toLowerCase())):[];
+    return <>
+      {own.map(name=><option key={name}>{name}</option>)}
+      {shared.length>0&&<optgroup label={f==='images'?'From Videos':'From Images'}>
+        {shared.map(name=><option key={name}>{name}</option>)}
+      </optgroup>}
+    </>;
+  }
+  function withCategory(f:Folder,name:string) {
+    const names=work[f]||[];
+    return name&&!names.includes(name)?[...names,name]:names;
+  }
   function applyItem(ref:WorkRef,part:Partial<PortfolioProject>){
     const entries=edit ? all.map(item=>item.kind===edit.kind&&item.index===edit.index?ref:item) : [...all,ref];
-    save({...work,[ref.folder]:work[ref.folder]||[],entries},part);
+    save({...work,[ref.folder]:withCategory(ref.folder,ref.category),entries},part);
     if(folder!=='all' && !matches(ref,folder,category)) switchTo(ref.folder,ref.category);
     if(!edit) requestAnimationFrame(()=>document.querySelector('#project-media .work-cell:last-of-type')?.scrollIntoView({block:'nearest'}));
     close();
@@ -128,7 +145,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
       removedImages:p.removedImages.filter(v=>v.id!==id)});
   }
   function assign(ref:WorkRef,value:string){
-    save({...work,entries:all.map(v=>v===ref?{...v,category:value}:v)});
+    save({...work,[ref.folder]:withCategory(ref.folder,value),entries:all.map(v=>v===ref?{...v,category:value}:v)});
   }
   const limit=all.length>=500;
   function actions(tile=false) {
@@ -156,7 +173,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
         <WorkLink video={video} href={link?.href}/>}
       <select aria-label={'Category for '+title} value={ref.category} onChange={e=>assign(ref,e.target.value)}>
         <option value="">{folderTitle(ref.folder)} · No category</option>
-        {(work[ref.folder]||[]).map(v=><option key={v}>{v}</option>)}
+        {categoryOptions(ref.folder)}
       </select>
       {image?<PhotoTools label={title} src={src} change={id=>replacePhoto(ref,id)}/>:
         <button onClick={()=>open({type:kind==='link'?'link':'video',item:ref})}>Replace {kind}</button>}
@@ -237,7 +254,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
         </>}
         <label>Category<select value={group} onChange={e=>setGroup(e.target.value)}>
           <option value="">No category</option>
-          {(work[popup.type==='video'?'videos':target]||[]).map(v=><option key={v}>{v}</option>)}
+          {categoryOptions(popup.type==='video'?'videos':target)}
         </select></label>
         {popup.type==='video'?<YouTubeInput current={edit?youtubeId(list[edit.index]):''} apply={applyVideo}/>:
           <button className="primary" onClick={applyLink}>Save link</button>}
