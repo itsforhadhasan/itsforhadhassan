@@ -100,7 +100,7 @@ export function validate(page, publish, lookup) {
   if (publish) check(/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(page.email), 'Enter a valid email.');
   list(page.projects, 50);
   for (const p of page.projects) {
-    const {links=[],...base}=p;
+    const {links=[],extraVideos=[],memeImages=[],...base}=p;
     obj(base, initial.projects[0]);
     list(links,10);
     for(const link of links){
@@ -118,6 +118,15 @@ export function validate(page, publish, lookup) {
       media(item.id);
     }
     video(p.video);
+    list(extraVideos,9);
+    check(!extraVideos.length || p.video, 'Choose the first video.');
+    const seen = new Set([p.video]);
+    for (const id of extraVideos) {
+      check(typeof id === 'string' && /^(https:\/\/|yt:)/.test(id), 'Choose a video link.');
+      video(id);
+      check(!seen.has(id), 'This video is already in the project.');
+      seen.add(id);
+    }
     check(typeof p.visible === 'boolean' && ['custom', ...initial.projects.map(x => x.illustration)].includes(p.illustration), 'Invalid project type.');
     text(p.name, 'project name');
     text(p.category, p.name + ' / category');
@@ -127,6 +136,11 @@ export function validate(page, publish, lookup) {
     address(p.href);
     list(p.images, 10);
     for (const id of p.images) { check(id, 'Empty photo.'); media(id); }
+    list(memeImages,20);
+    check(!memeImages.length || p.illustration === 'amar-salon', 'Check the post type.');
+    for (const id of memeImages) {
+      check(p.images.includes(id) || p.removedImages.some(item=>item.id===id), 'Check the meme photo.');
+    }
     list(p.technologies, 20);
     for (const tag of p.technologies) text(tag, 'tag', 80);
   }
@@ -154,7 +168,11 @@ export function publicPage(source) {
   page.salon = page.salon.map((id,i)=>page.removed.posts[i] ? '' : id);
   for (const project of page.projects) {
     project.removedImages = [];
-    if (project.videoRemoved) project.video = '';
+    if (project.memeImages) project.memeImages = project.memeImages.filter(id=>project.images.includes(id));
+    if (project.videoRemoved) {
+      project.video = project.extraVideos?.shift() || '';
+      if (project.video) project.videoRemoved = false;
+    }
   }
   return page;
 }

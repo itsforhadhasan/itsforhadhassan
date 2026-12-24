@@ -112,6 +112,8 @@ h1 { font-size: clamp(34px, 5vw, 66px); line-height: 1.06; font-weight: 500; let
 .contact .section-heading h2 { color: #2347c9; }
 .project-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 32px; }
 .project { display: flex; flex-direction: column; min-width: 0; }
+.project-media-stack { display:grid; min-width:0; gap:14px; }
+.project-media-stack .project-video { margin:0; }
 .cover { display: grid; place-items: center; overflow: hidden; aspect-ratio: 1.85; border-radius: 12px; }
 .care { background: #F97316; }
 .health { background: #dfebe4; }

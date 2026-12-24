@@ -239,3 +239,33 @@ button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
 .password-field>div {position:relative}
 .password-field input:not([type=checkbox],[type=file]) {padding-right:68px}
 .password-field button {position:absolute;right:4px;inset-block:4px;padding:2px 10px;border:0;background:transparent;color:var(--blue)}
+
+/* Project media */
+#project-media {scroll-margin-top:var(--editor-top,112px)}
+.media-actions {display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.media-actions :is(.file,button) {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px}
+.media-actions .file {color:white;background:var(--blue);border-color:var(--blue)}
+.media-actions .file:hover {background:#1938ac}
+.media-actions button {color:var(--blue);background:#f3f6ff;border-color:#bfccfa}
+.summary .media-actions {margin-top:9px}
+:is(.summary,.media-row) .media-actions :is(.file,button) {font-size:13px;padding:7px 11px;min-height:36px;gap:5px}
+.gallery-heading {font-size:16px;font-weight:600;padding-top:18px;margin:18px 0 0;border-top:1px solid var(--line)}
+.gallery select {width:100%;padding:8px;background:white;border:1px solid #d3d6d2;border-radius:8px;color:var(--ink);font:inherit;font-size:14px}
+.video-dialog {width:min(520px,94vw);overflow-wrap:anywhere}
+.video-dialog .row,.video-entry .row {flex-wrap:wrap;gap:8px}
+.video-dialog .yt-input {padding-bottom:0}
+.video-dialog .yt-input input {min-width:0}
+.video-entry {padding-top:15px;margin-top:15px;border-top:1px solid var(--line);overflow-wrap:anywhere;scroll-margin-top:110px}
+.video-entry .yt-frame {max-width:380px;margin-top:12px}
+.video-entry a {display:inline-block;margin-top:8px}
+@media(max-width:640px) {
+  .media-actions {gap:6px}
+  #project-media .media-actions {width:100%}
+  #project-media .media-actions :is(.file,button) {flex:1;padding:9px}
+  .summary .media-actions :is(.file,button) {padding:7px}
+  .summary .media-actions svg {display:none}
+  .media-row .media-actions {order:1;width:100%}
+  .media-row .media-actions :is(.file,button) {flex:1}
+  .video-dialog .yt-input .row input[type=url] {flex-basis:100%}
+  .video-dialog .yt-input button {width:100%}
+}

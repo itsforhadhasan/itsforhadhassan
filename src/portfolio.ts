@@ -3,6 +3,8 @@ import content from './content.json';
 export type PortfolioProject = Omit<(typeof content.projects)[number], 'images'|'removedImages'> & {
   links?:{label:string;href:string}[];
   images: string[];
+  memeImages?: string[];
+  extraVideos?: string[];
   removedImages: {id: string; index: number}[];
 };
 export type Portfolio = Omit<typeof content, 'projects'> & { projects: PortfolioProject[] };

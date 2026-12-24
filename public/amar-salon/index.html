@@ -93,7 +93,12 @@ function preview(n){
  zoom(false)
  if(!dialog.open){dialog.showModal();$('close').focus()}
 }
-links().forEach(link=>link.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||!dialog.showModal)return;e.preventDefault();preview(links().indexOf(link))}))
+document.addEventListener('click',e=>{
+ const link=e.target.closest('.tile')
+ if(!link||e.ctrlKey||e.metaKey||e.shiftKey||!dialog.showModal)return
+ e.preventDefault()
+ preview(links().indexOf(link))
+})
 $('prev').onclick=()=>preview(index-1)
 $('next').onclick=()=>preview(index+1)
 $('close').onclick=()=>dialog.close()

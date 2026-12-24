@@ -337,6 +337,52 @@ test('remove and restore photos, covers and the CV without losing the saved file
   assert.deepEqual(db.read(),before);
   assert.deepEqual((await call(db,'/Forhad-Hassan-CV.pdf')).result,db.file(pdf));
 });
+test('new salon posts and video links stay in the draft until publish',t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const salon=p=>p.projects.find(item=>item.illustration==='amar-salon');
+  const project=salon(page);
+  const image=db.upload(readFileSync(new URL('../public/intro-cover.jpg',import.meta.url))).id;
+  project.images=[image];
+  project.memeImages=[image];
+  project.video='yt:A1b2C3d4e5z';
+  project.extraVideos=['https://example.org/reel','yt:Z9q8L7b6A5w'];
+  db.change({revision:0,action:'draft',page});
+  assert.deepEqual(db.read(),initial);
+  db.change({revision:1,action:'publish',page});
+  assert.deepEqual(salon(db.read()),project);
+  assert.deepEqual(db.read().salon,initial.salon);
+  project.images=[];
+  project.removedImages=[{id:image,index:0}];
+  project.videoRemoved=true;
+  db.change({revision:2,action:'publish',page});
+  const visible=salon(db.read());
+  assert.deepEqual(visible.memeImages,[]);
+  assert.equal(visible.video,'https://example.org/reel');
+  assert.deepEqual(visible.extraVideos,['yt:Z9q8L7b6A5w']);
+  assert.deepEqual(salon(db.state().published),project);
+});
+
+test('project video and post fields reject bad links, duplicates and unrelated media',async t=>{
+  const db=session(t);
+  for (const change of [
+    p=>p.extraVideos=['javascript:alert(1)'],
+    p=>p.extraVideos=['https://user:pass@example.org/video'],
+    p=>p.extraVideos=['yt:short'],
+    p=>p.extraVideos=[p.video],
+    p=>p.extraVideos=['https://example.org/1','https://example.org/1'],
+    p=>p.extraVideos=Array.from({length:10},(_,n)=>'https://example.org/'+n),
+    p=>p.memeImages=['not-in-the-gallery'],
+  ]) {
+    const page=structuredClone(initial);
+    const project=page.projects.find(item=>item.illustration==='amar-salon');
+    project.video='yt:A1b2C3d4e5z';
+    change(project);
+    assert.equal((await call(db,'/api/save',{revision:0,page,action:'draft'})).statusCode,400);
+  }
+  assert.deepEqual(db.read(),initial);
+});
+
 test('removed items require valid flags and recoverable files',async t=>{
   const db=session(t);
   for (const change of [

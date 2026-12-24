@@ -8,6 +8,7 @@ import { online, Removal, MediaBusy, PhotoTools, VideoEditor, originalCover, ass
 import { AccountSettings, Login } from './account';
 import { Storage, TransferBar, verifyLive } from './publishing';
 import { youtubeId, youtubeCover } from './youtube';
+import {ProjectVideos, VideoDialog, type VideoTarget} from './project-videos';
 import './admin.css';
 
 type EditorState = {
@@ -37,7 +38,7 @@ function Field({label, value, change, rows, hint, placeholder}: {
 }
 
 function Upload({label, onFiles, multiple, pdf}: {label:string; onFiles:(files:File[])=>void; multiple?:boolean; pdf?:boolean}) {
-  return <label className="btn file">{label}
+  return <label className="btn file">{multiple && <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={icons['Photos & video']}/></svg>}{label}
     <input type="file" accept={pdf ? 'application/pdf' : imageTypes} multiple={multiple}
       onChange={e=>{ const files = Array.from(e.target.files ?? []); e.target.value=''; if(files.length) onFiles(files); }} />
   </label>;
@@ -89,6 +90,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   const [message,setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy,setBusy] = useState(false);
+  const [videoTarget,setVideoTarget] = useState<VideoTarget|null>(null);
   const [preview,setPreview] = useState(false);
   const {projects,profile,job,about,skillGroups,contacts,film,salon,removed} = page;
   const project = index !== null ? projects[index] : null;
@@ -131,8 +133,9 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       } else setMessage(action==='draft'?'Draft saved':action==='publish'?'Updated locally':'Draft discarded');
     });
   }
-  function upload(files:File[], target:'cv'|'gallery') {
+  function upload(files:File[], target:'cv'|'gallery', slot=index) {
     void run(async()=>{
+      const project=slot===null ? null : projects[slot];
       if(target==='gallery' && project && files.length + project.images.length > 10) throw new Error('Choose up to 10 images per project.');
       const ids:string[]=[];
       for (const file of files) {
@@ -142,7 +145,12 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         if(!offline && id.endsWith('.pdf') !== (target==='cv')) throw new Error('Check the file type.');
         ids.push(id);
       }
-      if (target==='gallery' && project && index!==null) update(index,{images:[...new Set([...project.images,...ids])],removedImages:project.removedImages.filter(x=>!ids.includes(x.id))});
+      if (target==='gallery' && project && slot!==null) {
+        const images=[...new Set([...project.images,...ids])];
+        update(slot,{images,removedImages:project.removedImages.filter(x=>!ids.includes(x.id))});
+        if (index!==slot) showMedia(slot);
+        setMessage(images.length===project.images.length?'Already in this gallery':'Images added · Not published');
+      }
       else if(target!=='gallery') set({profile:{...profile,[target]:ids[0]},removed:{...removed,cv:false}});
     });
   }
@@ -164,9 +172,96 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   </div>;
   const poster=removed.poster ? '' : film.poster ? asset(film.poster) : film.video ? '' : originalCover;
   const setPoster=(poster:string)=>set({film:{...film,poster},removed:{...removed,poster:false}});
+  function mediaActions(p:PortfolioProject,i:number) {
+    const full=p.video && !p.videoRemoved && p.extraVideos?.length===9;
+    return <div className="media-actions">
+      {p.images.length<10 ? <Upload label="Add images" multiple onFiles={files=>upload(files,'gallery',i)}/> : <button disabled>10/10 images</button>}
+      <button disabled={!!full} onClick={()=>setVideoTarget({project:i})}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4Z"/></svg>
+        {full?'10/10 videos':'Add video'}
+      </button>
+    </div>;
+  }
+  function showMedia(i:number) {
+    navigate('Projects',i);
+    requestAnimationFrame(()=>{
+      const panel=document.getElementById('project-media');
+      const header=document.querySelector('header');
+      if(header) panel?.style.setProperty('--editor-top',(header.offsetHeight+12)+'px');
+      panel?.scrollIntoView();
+    });
+  }
   function editProject(p: PortfolioProject,i:number) {
-    const change=(values:Partial<PortfolioProject>)=>update(i,values);
+    const isSalon=p.illustration==='amar-salon';
+    const change=(values:Partial<PortfolioProject>)=>{
+      if(values.images && p.memeImages){
+        const keep=new Set([...values.images,...(values.removedImages??p.removedImages).map(item=>item.id)]);
+        values.memeImages=(values.memeImages??p.memeImages).filter(id=>keep.has(id));
+      }
+      update(i,values);
+    };
     return <>
+      <div className="panel" id="project-media">
+        <div className="row spread">
+          <h2>{isSalon?'Amar Salon posts':'Project media'}</h2>
+          {mediaActions(p,i)}
+        </div>
+        <p>{isSalon?'Add a product post or meme. ':''}Choose images or paste a video link. YouTube Unlisted works too.</p>
+        <h3 className="gallery-heading">{isSalon?'Added images':'Images'} · {p.images.length}/10</h3>
+        <p>The first photo is the cover. {online?'Photos are optimized before upload.':'Use JPG, PNG or WebP files up to 6 MB each.'}</p>
+        {!p.images.length && p.illustration!=='custom' && <div className="row original-img">
+          {thumbnail(p,salon,removed.posts) && <img src={thumbnail(p,salon,removed.posts)} alt={p.name}/>}
+          {p.illustration!=='amar-salon' && thumbnail(p) &&
+            <PhotoTools label="project cover" src={thumbnail(p)!} change={id=>change({images:[id],removedImages:p.removedImages.filter(x=>x.id!==id)})}/>}
+          <Removal label="cover" removed={p.coverRemoved} toggle={()=>change({coverRemoved:!p.coverRemoved})}/>
+        </div>}
+        <div className="gallery">{p.images.map((id,n)=><div key={id}>
+          <img src={asset(id)} alt={'Photo '+(n+1)} />
+          {isSalon && <select aria-label={'Post type for photo '+(n+1)} value={p.memeImages?.includes(id)?'meme':'product'}
+            onChange={e=>change({memeImages:e.target.value==='meme'?[...(p.memeImages||[]),id]:p.memeImages?.filter(v=>v!==id)})}>
+            <option value="product">Product post</option><option value="meme">Meme</option>
+          </select>}
+          <PhotoTools label={'photo '+(n+1)} src={asset(id)} change={next=>change({
+            images:[...new Set(p.images.map((image,k)=>n===k?next:image))],
+            removedImages:p.removedImages.filter(x=>x.id!==next),
+            ...(isSalon && p.memeImages ? {memeImages:[...new Set(p.memeImages.map(v=>v===id?next:v))]} : {})
+          })}/>
+          <button disabled={!n} onClick={()=>change({images:[id,...p.images.filter(x=>x!==id)]})}>{n ? 'Set cover' : 'Cover'}</button>
+          <button className="remove-media" aria-label={'Remove photo '+(n+1)} onClick={()=>change({
+            images:p.images.filter(x=>x!==id),
+            removedImages:[{id,index:n},...p.removedImages].slice(0,10),
+            coverRemoved:p.images.length===1 || p.coverRemoved,
+          })}>Remove</button>
+        </div>)}</div>
+        {!!p.removedImages.length && <div className="restore-list">
+          <strong>Removed photos</strong>
+          <small>{p.images.length>=10?'Remove a photo to make space before restoring.':'Restore any of the last ten photos you removed.'}</small>
+          {p.removedImages.map(({id,index:position})=><div className="row original-img" key={id}>
+            <img alt="Removed photo" src={asset(id)}/>
+            <Removal label="photo" removed disabled={p.images.length>=10} toggle={()=>{
+              const images=[...p.images];images.splice(position,0,id);
+              change({images,removedImages:p.removedImages.filter(x=>x.id!==id)});
+            }}/>
+          </div>)}
+        </div>}
+        {isSalon && <section className="original-posts">
+        <h3 className="gallery-heading">Original posts</h3>
+        <div className="gallery">{salonKeys.map((key,k)=>{
+          const src=salon[k]?asset(salon[k]):'../amar-salon/'+key+'.webp';
+          const hidden=removed.posts[k];
+          const show=(value:boolean)=>({...removed,posts:removed.posts.map((prev,n)=>n===k?!value:prev)});
+          const updatePost=(id:string)=>set({salon:salon.map((prev,n)=>n===k?id:prev),removed:show(true)});
+          return <div key={key}>
+            <strong>{k<5?'Product post '+(k+1):'Meme '+(k-4)}</strong>
+            {hidden ? <span className="removed-post">Removed</span> : <img src={src} alt={key}/>}
+            <PhotoTools label={key.toUpperCase()} src={src} ratio={1} removed={hidden} replaceLabel={hidden?"Add photo":"Replace"} change={updatePost}/>
+            <Removal label="post" removed={hidden} toggle={()=>set({removed:show(hidden)})}/>
+            {salon[k] && !hidden && <button onClick={()=>updatePost('')}>Use original</button>}
+          </div>
+        })}</div>
+        </section>}
+      </div>
+      <ProjectVideos project={p} change={change} replace={replace=>setVideoTarget({project:i,replace})}/>
       <div className="panel form">
         <Field label="Project name" value={p.name} change={name=>change({name})} />
         <Field label="Category" placeholder="Social media design" value={p.category} change={category=>change({category})} />
@@ -191,55 +286,6 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
           <small>Separate items with commas.</small></label>
         <label className="row toggle"><input type="checkbox" checked={p.visible} onChange={()=>change({visible:!p.visible})} /> Show in projects</label>
       </div>
-      <div className="panel" id="project-media">
-        <div className="row spread"><h2>Project gallery · {p.images.length}/10</h2>
-          {p.images.length<10 && <Upload label="Add images" multiple onFiles={files=>upload(files,'gallery')}/>}</div>
-        <p>The first photo is the cover. {online?'Photos are optimized before upload.':'Use JPG, PNG or WebP files up to 6 MB each.'}</p>
-        {!p.images.length && p.illustration!=='custom' && <div className="row original-img">
-          {thumbnail(p,salon,removed.posts) && <img src={thumbnail(p,salon,removed.posts)} alt={p.name}/>}
-          {p.illustration!=='amar-salon' && thumbnail(p) &&
-            <PhotoTools label="project cover" src={thumbnail(p)!} change={id=>change({images:[id],removedImages:p.removedImages.filter(x=>x.id!==id)})}/>}
-          <Removal label="cover" removed={p.coverRemoved} toggle={()=>change({coverRemoved:!p.coverRemoved})}/>
-        </div>}
-        <div className="gallery">{p.images.map((id,n)=><div key={id}>
-          <img src={asset(id)} alt={'Photo '+(n+1)} />
-          <PhotoTools label={'photo '+(n+1)} src={asset(id)} change={next=>change({images:[...new Set(p.images.map((image,k)=>n===k?next:image))],removedImages:p.removedImages.filter(x=>x.id!==next)})}/>
-          <button disabled={!n} onClick={()=>change({images:[id,...p.images.filter(x=>x!==id)]})}>{n ? 'Set cover' : 'Cover'}</button>
-          <button className="remove-media" aria-label={'Remove photo '+(n+1)} onClick={()=>change({
-            images:p.images.filter(x=>x!==id),
-            removedImages:[{id,index:n},...p.removedImages].slice(0,10),
-            coverRemoved:p.images.length===1 || p.coverRemoved,
-          })}>Remove</button>
-        </div>)}</div>
-        {!!p.removedImages.length && <div className="restore-list">
-          <strong>Removed photos</strong>
-          <small>{p.images.length>=10?'Remove a photo to make space before restoring.':'Restore any of the last ten photos you removed.'}</small>
-          {p.removedImages.map(({id,index:position})=><div className="row original-img" key={id}>
-            <img alt="Removed photo" src={asset(id)}/>
-            <Removal label="photo" removed disabled={p.images.length>=10} toggle={()=>{
-              const images=[...p.images];images.splice(position,0,id);
-              change({images,removedImages:p.removedImages.filter(x=>x.id!==id)});
-            }}/>
-          </div>)}
-        </div>}
-      </div>
-      {p.illustration==='amar-salon' && <section className="panel">
-        <h2>Amar Salon posts</h2><p>Change the five product posts and five memes on the project page.</p>
-        <div className="gallery">{salonKeys.map((key,k)=>{
-          const src=salon[k]?asset(salon[k]):'../amar-salon/'+key+'.webp';
-          const hidden=removed.posts[k];
-          const show=(value:boolean)=>({...removed,posts:removed.posts.map((prev,n)=>n===k?!value:prev)});
-          const updatePost=(id:string)=>set({salon:salon.map((prev,n)=>n===k?id:prev),removed:show(true)});
-          return <div key={key}>
-            <strong>{k<5?'Product post '+(k+1):'Meme '+(k-4)}</strong>
-            {hidden ? <span className="removed-post">Removed</span> : <img src={src} alt={key}/>}
-            <PhotoTools label={key.toUpperCase()} src={src} ratio={1} removed={hidden} replaceLabel={hidden?"Add photo":"Replace"} change={updatePost}/>
-            <Removal label="post" removed={hidden} toggle={()=>set({removed:show(hidden)})}/>
-            {salon[k] && !hidden && <button onClick={()=>updatePost('')}>Use original</button>}
-          </div>
-        })}</div>
-      </section>}
-      <VideoEditor key={p.video+String(p.videoRemoved)} id={p.video} removed={p.videoRemoved} toggle={()=>change({videoRemoved:!p.videoRemoved})} change={video=>change({video,videoRemoved:false})}/>
       <div className="row spread"><button className="danger" onClick={()=>{
         if(confirm('Remove this project from the draft?')){set({projects:projects.filter((_,n)=>n!==i)});navigate('Projects');}
       }}>Remove project</button><button onClick={()=>navigate('Projects')}>Back to projects</button></div>
@@ -294,7 +340,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
               <button disabled={i===projects.length-1} aria-label={'Move '+p.name+' down'} onClick={()=>move(i,1)}>↓</button>
             </div>
             <div className={'thumb '+(p.images.length?'custom':p.illustration)}>{thumbnail(p,salon,removed.posts) ? <img src={thumbnail(p,salon,removed.posts)} alt=""/> : (p.name[0]||'+')}</div>
-            <div className="summary"><small>{p.category || 'Uncategorized'}</small><h2>{p.name || 'Untitled project'}</h2></div>
+            <div className="summary"><small>{p.category || 'Uncategorized'}</small><h2>{p.name || 'Untitled project'}</h2>{mediaActions(p,i)}</div>
             <button className="visibility" role="switch" aria-label={'Show '+p.name} aria-checked={p.visible} onClick={()=>update(i,{visible:!p.visible})}><i/>{p.visible?'Visible':'Hidden'}</button>
             <button onClick={()=>navigate('Projects',i)}>Edit</button>
           </article>)}
@@ -323,7 +369,8 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
             {projects.map((p,n)=><div className="row media-row" key={n}>
               {thumbnail(p,salon,removed.posts)&&<img src={thumbnail(p,salon,removed.posts)} alt=""/>}
               <strong>{p.name||'Untitled project'}</strong>
-              <button onClick={()=>{navigate('Projects',n);requestAnimationFrame(()=>document.getElementById('project-media')?.scrollIntoView());}}>Edit media</button>
+              {mediaActions(p,n)}
+              <button onClick={()=>showMedia(n)}>Edit media</button>
             </div>)}
           </div>
         </>}
@@ -378,6 +425,15 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         </footer>
       </main>
     </div>
+    {videoTarget && <VideoDialog project={projects[videoTarget.project]} replace={videoTarget.replace}
+      close={()=>setVideoTarget(null)} change={fields=>{
+        update(videoTarget.project,fields);
+        if(index!==videoTarget.project) navigate('Projects',videoTarget.project);
+        setMessage('Video saved in editor · Not published');
+        const selected=fields.video ?? fields.extraVideos?.[videoTarget.replace===undefined?fields.extraVideos.length-1:videoTarget.replace-1];
+        requestAnimationFrame(()=>Array.from(document.querySelectorAll<HTMLElement>('.video-entry'))
+          .find(el=>el.dataset.video===selected)?.scrollIntoView({block:'center'}));
+      }}/>}
     {preview && <Preview page={page} close={()=>setPreview(false)}/>}
   </div></MediaBusy.Provider>;
 }

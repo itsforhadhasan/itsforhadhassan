@@ -154,15 +154,17 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
   const reel = project.illustration === 'victory-day';
   const salon = project.illustration === 'amar-salon';
   const selected = salonPreview(removedPosts);
-  const count = removedPosts.filter(hidden=>!hidden).length;
-  const external=project.video.startsWith('https://');
-  const code=youtubeId(project.video);
-  const movie = !project.videoRemoved && project.video;
-  const linkText = salon && count < 10 && project.linkText === 'View all 10 posts'
+  const count = removedPosts.filter(hidden=>!hidden).length + project.images.length;
+  const [movie='',...moreVideos] = [project.videoRemoved?'':project.video,...(project.extraVideos||[])].filter(Boolean);
+  const external=movie.startsWith('https://');
+  const code=youtubeId(movie);
+  const bundled = initial.projects.find(p=>p.illustration==='amar-salon');
+  const description = salon && project.description===bundled?.description && (project.images.length || removedPosts.some(Boolean))
+    ? project.description.replace('five product posts and five memes','social media posts') : project.description;
+  const linkText = salon && count !== 10 && project.linkText === 'View all 10 posts'
     ? (count === 1 ? 'View 1 post' : 'View '+count+' posts') : project.linkText;
-  return <article className={reel || salon ? 'project reel' : 'project'}>
-    {movie && !external && (code?<Player key={code} code={code} title={project.name+' video'}/>:<video className="project-video" src={media(project.video)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>)}
-    {project.images.length ? <Gallery project={project} /> : movie || project.coverRemoved || (salon && !count) ? null : project.illustration === 'custom' ?
+  const player = movie && !external && (code?<Player key={code} code={code} title={project.name+' video'}/>:<video className="project-video" src={media(movie)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>);
+  const visual = project.images.length ? <Gallery project={project} /> : movie || project.coverRemoved || (salon && !count) ? null : project.illustration === 'custom' ?
       <div className="word-cover">{project.name}</div> :
       salon ? <a className={'salon-cover tiles-'+selected.length} href={url(project.href)} aria-label={project.name}>
       {selected.map(i => <img key={i} src={posts[i] ? media(posts[i]) : './amar-salon/' + salonKeys[i] + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
@@ -170,17 +172,20 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
       <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" width="1672" height="941" />
     </a> : <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
       <div className="cover-object"><div className="imprint"><img src={care ? probinLogo : healthLogo} alt="" loading="lazy" /></div></div>
-    </div>}
+    </div>;
+  return <article className={reel || salon ? 'project reel' : 'project'}>
+    {player && visual ? <div className="project-media-stack">{player}{visual}</div> : player || visual}
     <div className="project-body">
       <p className="eyebrow">{project.category}</p>
       <h3>{project.name}</h3>
-      <p className="project-description">{project.description}</p>
+      <p className="project-description">{description}</p>
       {!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>}
       <div className="project-links">
-        {movie && external && <a className="project-link" href={project.video} target="_blank" rel="noreferrer">Watch video <Arrow diagonal /></a>}
+        {movie && external && <a className="project-link" href={movie} target="_blank" rel="noreferrer">Watch video <Arrow diagonal /></a>}
+        {moreVideos.map((id,n)=><a className="project-link" key={id} href={youtubeId(id)?youtubeLink(youtubeId(id)):id} target="_blank" rel="noreferrer">Watch video {n+2} <Arrow diagonal /></a>)}
         {project.links?.map((item,n)=>item.href.startsWith('https://')&&<a className="project-link" key={n} href={item.href} target="_blank" rel="noreferrer">{item.label} <Arrow diagonal /></a>)}
         {movie && code && <a className="text-link" href={youtubeLink(code)} target="_blank" rel="noreferrer">YouTube ↗</a>}
-        {project.href && (!salon||count>0) && <a className="project-link" href={url(project.href)}>{linkText} <Arrow diagonal /></a>}
+        {project.href && (!salon||count>0||movie) && <a className="project-link" href={url(project.href)}>{linkText} <Arrow diagonal /></a>}
         {reel && <a className="text-link" href="./victory-day/">Project details</a>}
       </div>
     </div>

@@ -85,6 +85,16 @@
     if(section!=='intro')for(const link of project.links||[]){
       if(link.href.startsWith('https://'))document.querySelector('main').append(outside(link.href,link.label));
     }
+    if (section !== 'intro') {
+      for (const [i, id] of (project.extraVideos || []).entries()) {
+        const video = youtube(id, project.name + ' video ' + (i+2));
+        if (video) {
+          if (video.tagName === 'IFRAME') video.loading = 'lazy';
+          else video.textContent = 'Watch video ' + (i+2) + ' ↗';
+          document.querySelector('main').append(video);
+        }
+      }
+    }
     if (section === 'salon') {
       document.title=project.name+' | '+name;
       if(project.name!=='Amar Salon ERP')document.querySelector('h1').textContent=project.name;
@@ -110,20 +120,46 @@
         image.src = tile.href;
         image.alt = 'Amar Salon · ' + tile.querySelector('.caption').lastChild.textContent;
       });
+      // The first five labels in each group belong to the original designs.
+      const next = {product:6, memes:6};
+      for (const photo of project.images) {
+        const meme = project.memeImages?.includes(photo);
+        const group = meme ? 'memes' : 'product';
+        const label = meme ? 'Meme' : 'Product post';
+        const tile = document.createElement('a');
+        tile.className = 'tile extra-tile';
+        tile.href = file(photo);
+        tile.dataset.id = (meme ? 'M' : 'P') + String(next[group]++).padStart(2,'0');
+        const image = document.createElement('img');
+        image.src = tile.href;
+        image.loading = 'lazy';
+        image.alt = project.name + ' · ' + label + ' ' + tile.dataset.id;
+        const caption = document.createElement('span');
+        caption.className = 'caption';
+        const number = document.createElement('span');
+        number.textContent = tile.dataset.id;
+        caption.append(number, label);
+        tile.append(image, caption);
+        document.querySelector('#'+group+' .spread').append(tile);
+      }
+      if (project.description === originalSalon && (project.images.length || page.removed.posts.some(Boolean))) {
+        const lead = document.querySelector('.lead');
+        lead.textContent = lead.textContent.replace('ten square posts','posts');
+      }
       for (const id of ['product','memes']) {
         const section = document.getElementById(id);
         const grid = section.querySelector('.spread');
         const visible = Array.from(grid.querySelectorAll('.tile'));
         const nav = document.querySelector('nav a[href="#'+id+'"]');
         nav.querySelector('small').textContent = String(visible.length).padStart(2,'0');
-        if (visible.length < 5) {
+        if (visible.length < 5 || grid.querySelector('.extra-tile')) {
           grid.replaceChildren(...visible);
           grid.classList.add('reduced');
           section.hidden = !visible.length;
           nav.hidden = !visible.length;
         }
       }
-      if (page.removed.posts.every(Boolean)) {
+      if (page.removed.posts.every(Boolean) && !project.images.length && (!project.video || project.videoRemoved) && !project.extraVideos?.length) {
         const note = document.createElement('p');
         note.textContent = 'No posts are currently available.';
         document.querySelector('main').append(note);
@@ -148,6 +184,18 @@
         cover.setAttribute('aria-label',project.linkText);
       }else{cover.removeAttribute('href');button.remove()}
       if (project.images[0]) cover.querySelector('img').src = file(project.images[0]);
+      const first = project.video && !project.videoRemoved ? 0 : 1;
+      for (const id of project.images.slice(first)) {
+        const photo = document.createElement('a');
+        photo.href = file(id);
+        const image = document.createElement('img');
+        image.src = photo.href;
+        image.alt = project.name + ' image ' + (project.images.indexOf(id)+1);
+        image.loading = 'lazy';
+        image.style.cssText = 'width:100%;height:auto;border-radius:12px';
+        photo.append(image);
+        document.querySelector('main').append(photo);
+      }
       if (project.video && !project.videoRemoved) {
         const embedded=youtube(project.video,project.name);
         if(embedded){cover.replaceWith(embedded);return;}

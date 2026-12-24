@@ -35,7 +35,13 @@ The live editor uses private Vercel Blob storage. Removing a file hides it from 
 
 The public media archive holds 1 GB (1,000,000,000 bytes). **Storage & sync** warns at 800 MB. Uploads and private drafts use Vercel Blob first. GitHub Actions copies published images and PDFs to `archive/media` twice an hour. The next editor login or storage check verifies up to 20 copies against their file hashes and releases the matching temporary copies from Blob. Files that do not fit stay on Vercel. Older archived files count toward the limit and remain public.
 
-Under **Projects**, choose **Link project**. Enter the name, main link and button label. Use **Add work link** for up to ten extra links. Visitors must have access to each destination. Other HTTPS video links open in a new tab. YouTube links play inline.
+Open **Projects** and find the project you want to change. You can also open **Edit** to see its media first.
+
+- **Add images** lets you choose one or more photos. Each project has room for ten gallery images. The first one is the cover. For Amar Salon, choose **Product post** or **Meme** under each new photo. The ten original posts stay separate.
+- **Add video** opens a box for a YouTube or HTTPS link. Click **Use video**. You can add up to ten videos per project. Adding a video keeps the other videos. Use **Replace video** to change one.
+- **Preview** shows the changes. **Save draft** keeps them private. **Publish** updates the live site.
+
+For a project that only needs links, choose **Link project**. Enter the name, main link and button label. Use **Add work link** for up to ten extra links. Visitors must have access to each destination. The first YouTube video can play on the project card. Other videos on the card open in a new tab.
 
 For large videos, upload the video in YouTube Studio. Choose Unlisted and allow embedding. In Photos & video or a project, paste the link and click **Use video**. Check the preview, then publish. Anyone with the link can watch it. The public site and GitHub backup include the video ID.
 
@@ -74,7 +80,7 @@ Do not share the server through a tunnel or a public network.
 
 Open **Photos & video** to change the profile photo, the main video or its cover.
 Choose **Edit media** next to a project to change its photos or add a video.
-For Amar Salon, you can also replace each of the ten posts.
+For Amar Salon, you can also replace each of the ten original posts.
 
 - Choose **Edit photo** to crop, zoom, rotate or adjust the light and contrast. Choose **Apply photo** to keep the result in the editor.
 - Use JPG, PNG or WebP files up to 6 MB each.
