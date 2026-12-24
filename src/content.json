@@ -1,0 +1,135 @@
+{
+  "profile": {
+    "name": "Forhad Hassan",
+    "location": "Dhaka, Bangladesh",
+    "headline": "Digital marketing\n& branding",
+    "intro": "I work in digital marketing at SinodTech and am a final-year Computer Science and Engineering student at United International University.",
+    "photo": "",
+    "cv": ""
+  },
+  "job": {
+    "role": "Digital Marketing",
+    "company": "SinodTech",
+    "url": "https://www.sinodtech.com/",
+    "period": "Nov 2026 – Present",
+    "location": "Gulshan, Dhaka, Bangladesh",
+    "responsibilities": "Product and service management\nDigital marketing\nSales and client relationship management\nBusiness brand development"
+  },
+  "projects": [
+    {
+      "name": "Amar Salon ERP",
+      "category": "Social media design",
+      "description": "I designed five product posts and five memes for Amar Salon’s Facebook page. A barber carrying a giant receipt shows how the software cuts paperwork. A Bangla joke asks why anyone still flips through a notebook to find a booking.",
+      "technologies": [
+        "Social media design",
+        "Copywriting",
+        "Meme marketing"
+      ],
+      "href": "./amar-salon/",
+      "linkText": "View all 10 posts",
+      "illustration": "amar-salon",
+      "visible": true,
+      "images": []
+    },
+    {
+      "name": "Victory Day 2026 for SinodTech",
+      "category": "Social media video",
+      "description": "I created a Facebook reel for Bangladesh’s Victory Day. A red circle becomes the backdrop for the National Martyrs’ Memorial as its green lines rise into view.",
+      "technologies": [
+        "Motion graphics",
+        "Google Antigravity",
+        "CapCut"
+      ],
+      "href": "https://www.facebook.com/reel/1452064597074810",
+      "linkText": "Watch on Facebook",
+      "illustration": "victory-day",
+      "visible": true,
+      "images": []
+    },
+    {
+      "name": "PROBIN NIBASH",
+      "category": "Mobile interface design",
+      "description": "I designed more than 30 mobile screens for elderly care home administrators. The app covers resident records, meals, finances, health records, appointments, and donations, including payment flows for cards and mobile banking.",
+      "technologies": [
+        "Figma",
+        "UI/UX design",
+        "User flows"
+      ],
+      "href": "https://www.figma.com/design/mGKXiMinf3GuMY40j38fJ4/oldage_caregiver?node-id=626-275",
+      "linkText": "View Figma design",
+      "illustration": "probin-logo",
+      "visible": true,
+      "images": []
+    },
+    {
+      "name": "Health Chain",
+      "category": "Healthcare application",
+      "description": "I developed a JavaFX healthcare portal with dashboards for administrators, hospitals, doctors, and patients. It includes appointment booking, email verification, and chat support.",
+      "technologies": [
+        "Java",
+        "JavaFX",
+        "MySQL",
+        "Maven"
+      ],
+      "href": "https://github.com/itsforhadhasan/Health-Chain",
+      "linkText": "View source on GitHub",
+      "illustration": "health-chain-logo",
+      "visible": true,
+      "images": []
+    }
+  ],
+  "about": {
+    "bio": "I work at SinodTech and study Computer Science and Engineering at United International University. My interests include search visibility, paid campaigns, and how landing page design influences the way people use websites.\n\nMy project work includes designing 30+ mobile screens in Figma for Probin Nibash and building Health Chain, a JavaFX healthcare portal.",
+    "degree": "B.Sc. in Computer Science and Engineering",
+    "university": "United International University",
+    "url": "https://www.uiu.ac.bd/",
+    "year": "Final year",
+    "course": "UI/UX Design",
+    "provider": "CDIP, United International University",
+    "duration": "Four-month course completed",
+    "roles": "Digital Marketing, SEO, Paid Media, and Software Engineering",
+    "availability": "On-site or hybrid in Dhaka, Bangladesh. Open to remote roles based in Bangladesh.",
+    "languages": "Bangla and English"
+  },
+  "skillGroups": [
+    {
+      "name": "Digital marketing & branding",
+      "skills": "Digital marketing, branding, SEO, answer engine optimization (AEO), generative engine optimization (GEO), Google AI Overview optimization, Meta Ads, Google Ads, and email marketing."
+    },
+    {
+      "name": "AI, web & deployment",
+      "skills": "AI prompt engineering, AI-assisted software development, HTML, CSS, PHP, SQL, JavaScript, TypeScript, React, Tailwind CSS, website and software deployment, and cPanel management."
+    },
+    {
+      "name": "Design",
+      "skills": "Foundational UI/UX design, Figma, wireframing, and prototyping."
+    },
+    {
+      "name": "Sales & research",
+      "skills": "Client acquisition, B2B sales, relationship management, market analysis, market research, negotiation, networking, problem-solving, and time management."
+    }
+  ],
+  "email": "forhadhasan3344@gmail.com",
+  "contacts": [
+    {
+      "label": "Call 01886929175",
+      "href": "tel:+8801886929175"
+    },
+    {
+      "label": "WhatsApp 01776329173",
+      "href": "https://wa.me/8801776329173"
+    },
+    {
+      "label": "LinkedIn",
+      "href": "https://www.linkedin.com/in/forhad-hassan-a2991a229/"
+    },
+    {
+      "label": "GitHub",
+      "href": "https://github.com/itsforhadhasan"
+    },
+    {
+      "label": "Facebook",
+      "href": "https://www.facebook.com/forhad.Nosa"
+    }
+  ]
+}

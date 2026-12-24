@@ -1,0 +1,67 @@
+import { check, maxUpload, types } from './content.mjs';
+
+async function body(req, max) {
+  check(Number(req.headers['content-length'] || 0) <= max, 'File too large.', 413);
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    check(total <= max, 'File too large.', 413);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+// Local only. The browser must be on the same loopback origin for all editor operations.
+export function api(store, origin) {
+  const host = new URL(origin).host;
+  return async (req, res, next) => {
+    const json = data => {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify(data));
+    };
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      check(req.headers.host === host, 'Use the local editor address.', 403);
+      const path = new URL(req.url, origin).pathname;
+      if (path === '/Forhad-Hassan-CV.pdf' || path.startsWith('/api/media/')) {
+        check(['GET','HEAD'].includes(req.method), 'Read only.', 405);
+        const id = path.startsWith('/api/') ? path.slice(11) :
+          (new URL(req.url, origin).searchParams.has('original') ? '' : store.read().profile.cv);
+        if (!id) {
+          res.setHeader('Content-Type', 'application/pdf');
+          return next();
+        }
+        const data = store.file(id);
+        const ext = id.split('.').at(-1);
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        res.setHeader('Content-Type', types[ext]);
+        res.setHeader('Content-Length', data.length);
+        if (ext === 'pdf') res.setHeader('Content-Disposition', 'attachment; filename="Forhad-Hassan-CV.pdf"');
+        return res.end(req.method === 'HEAD' ? undefined : data);
+      }
+      if (!path.startsWith('/api/')) return next();
+      if (path === '/api/portfolio' && req.method === 'GET') return json(store.read());
+      check(req.method === 'POST', 'Method not allowed.', 405);
+      check(req.headers.origin === origin && req.headers['x-portfolio-editor'] === '1' &&
+        (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin'), 'Open the editor on this computer.', 403);
+      if (path === '/api/upload') {
+        check(req.headers['content-type'] === 'application/octet-stream', 'Choose a supported file.', 415);
+        return json(store.upload(await body(req, maxUpload)));
+      }
+      check(req.headers['content-type'] === 'application/json', 'Send JSON.', 415);
+      const data = JSON.parse((await body(req, 512 * 1024)).toString());
+      if (path === '/api/editor') return json(store.state());
+      if (path === '/api/version') return json(store.version(data.id));
+      if (path === '/api/save') return json(store.change(data));
+      check(false, 'Not found.', 404);
+    } catch (error) {
+      res.statusCode = error.status || (error instanceof SyntaxError ? 400 : 500);
+      json({ error: error.status ? error.message : 'Could not process this change.' });
+    }
+  };
+}

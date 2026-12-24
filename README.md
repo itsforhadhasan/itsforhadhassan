@@ -17,15 +17,38 @@ I work in digital marketing at SinodTech and study Computer Science and Engineer
 - [Probin Nibash](https://www.figma.com/design/mGKXiMinf3GuMY40j38fJ4/oldage_caregiver?node-id=626-275) — 30+ mobile screens and payment flows for elderly care home staff.
 - [Health Chain](https://github.com/itsforhadhasan/Health-Chain) — JavaFX healthcare portal with role-based dashboards, appointment booking, email verification, and support chat.
 
-## Development
+## Try the portfolio editor
 
-The portfolio uses React, TypeScript, Tailwind CSS, and Vite. A [GitHub Pages deployment](https://itsforhadhasan.github.io/itsforhadhassan/) is also available.
+This branch runs on your own computer. It does not change the live website.
+
+Use Node.js 22.13 or later. Open a terminal in this folder and run these commands.
 
 ```sh
 npm ci
-npm run dev
+npm run editor
 ```
 
-Use `npm run build` to type-check and create the static site in `dist/`. Run `npm run preview` to serve that build locally.
+On Windows, you can also open **Portfolio Editor.cmd** after you install the packages.
 
-Project and contact links are in `src/portfolio.ts`. The page components are in `src/main.tsx`, the color and layout styles are in `src/styles.css`, and the CV is in `public/Forhad-Hassan-CV.pdf`.
+- [Open the editor](http://127.0.0.1:4180/admin/) to change text, contact links, photos, projects and the CV.
+- Choose **Save draft** to keep your changes for later.
+- Choose **Preview** to see the page before you save it.
+- Choose **Publish locally** to update the [local website](http://127.0.0.1:4180/). The live website stays the same.
+- Open **History** to load an older version. Preview it and publish it locally to bring it back.
+
+Keep the terminal open while you use the editor. Press Ctrl+C to stop it.
+The local server only listens on this computer. Anyone using this computer can edit the site.
+Do not share the server through a tunnel or a public network.
+
+## Files and backups
+
+The editor uses SQLite. It saves the draft, recent versions and uploads in `.portfolio-data/`.
+Close the editor server before copying this folder for a backup. Git ignores this folder.
+Do not put passwords or private documents in the editor.
+
+The public page uses React, TypeScript, Tailwind CSS and Vite. The first version of the page is in `src/content.json`.
+The editor changes a local copy. It does not change that file.
+The video and the separate project pages still use their original files.
+
+Run `npm test` to check the editor. Run `npm run build` to check the types and build the site.
+A static host shows the original page. Online editing needs a private login and a shared database first.
