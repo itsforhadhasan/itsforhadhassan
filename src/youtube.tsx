@@ -35,13 +35,20 @@ export function Player({code,title,poster,active,onPlay}:{code:string;title:stri
 export function YouTubeInput({current,apply}:{current:string;apply:(value:string)=>void}) {
   const [value,setValue]=useState('');
   const code=parseYouTube(value);
+  let link='';
+  try{
+    const url=new URL(value.trim());
+    if(url.protocol==='https:' && !url.username && !url.password && !/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(url.hostname))link=url.href;
+  }catch{ /* Wait until the URL is complete. */ }
+  const pick=code?'yt:'+code:link;
   return <div className="yt-input">
-    <div><strong>YouTube link</strong>
-      <div className="row"><input aria-label="YouTube link" type="url" placeholder="Paste a YouTube or Shorts link" value={value}
-        onChange={e=>setValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && code){e.preventDefault();apply('yt:'+code);setValue('')}}}/>
-        <button type="button" className="primary" disabled={!code} onClick={()=>{apply('yt:'+code);setValue('')}}>Use video</button></div>
+    <div><strong>Video link · YouTube or other website</strong>
+      <div className="row"><input aria-label="Video link" type="url" placeholder="YouTube, Drive, Facebook or any https:// link" value={value}
+        onChange={e=>setValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && pick){e.preventDefault();apply(pick);setValue('')}}}/>
+        <button type="button" className="primary" disabled={!pick} onClick={()=>{apply(pick);setValue('')}}>Use video</button></div>
     </div>
-    {value && !code && <small role="alert">Enter a YouTube video link, not a channel or playlist.</small>}
+    {value && !pick && <small role="alert">Use a YouTube video or a valid HTTPS link.</small>}
+    {link && <small>Other links open in a new tab. <a href={link} target="_blank" rel="noreferrer">Test link ↗</a></small>}
     {code && <div className="row"><img src={youtubeCover(code)} alt="" width="96" height="54"/>
       <a href={youtubeLink(code)} target="_blank" rel="noreferrer">Check video ↗</a></div>}
     <small>For large videos, upload as Unlisted in <a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio ↗</a>. Allow embedding. Only the link goes into this portfolio.</small>

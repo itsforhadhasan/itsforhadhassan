@@ -2,8 +2,11 @@ import { readFileSync } from 'node:fs';
 
 export const initial = JSON.parse(readFileSync(new URL('../src/content.json', import.meta.url), 'utf8'));
 export const maxUpload = 6 * 1024 * 1024;
-// Limit one public snapshot, leaving room for the site and its bundled assets.
-export const backupLimit = 750 * 1024 * 1024;
+// Decimal GB. Only unique archived photos and PDFs count.
+export const backupLimit = 1_000_000_000;
+export function fitsArchive(used, size) {
+  return Number.isSafeInteger(size) && size > 0 && used + size <= backupLimit;
+}
 export function backupUsage(bytes) {
   if (bytes > backupLimit) return 'over';
   return bytes >= backupLimit * 0.8 ? 'warning' : 'ok';
@@ -70,7 +73,14 @@ export function validate(page, publish, lookup) {
   check(['photo','video','poster','cv'].every(key=>bool(page.removed[key])) &&
     Array.isArray(page.removed.posts) && page.removed.posts.length === 10 && page.removed.posts.every(bool),
     'Check the media visibility settings.');
-  const video = id => check(id === '' || (typeof id === 'string' && (/^yt:[A-Za-z0-9_-]{11}$/.test(id) || (mediaPattern.test(id) && id.endsWith('.mp4') && lookup(id)))), 'Choose an MP4 or YouTube video.');
+  const video = id => {
+    if(typeof id==='string' && id.startsWith('https://')){
+      text(id,'video link',2000);
+      address(id);
+      return;
+    }
+    check(id === '' || (typeof id === 'string' && (/^yt:[A-Za-z0-9_-]{11}$/.test(id) || (mediaPattern.test(id) && id.endsWith('.mp4') && lookup(id)))), 'Choose a valid video link.');
+  };
   obj(page.film, initial.film);
   video(page.film.video);
   media(page.film.poster);
@@ -90,7 +100,16 @@ export function validate(page, publish, lookup) {
   if (publish) check(/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(page.email), 'Enter a valid email.');
   list(page.projects, 50);
   for (const p of page.projects) {
-    obj(p, initial.projects[0]);
+    const {links=[],...base}=p;
+    obj(base, initial.projects[0]);
+    list(links,10);
+    for(const link of links){
+      obj(link,{label:'',href:''});
+      text(link.label,'work link label',80);
+      text(link.href,'work URL',1500);
+      check(!link.href || link.href.startsWith('https://'),'Use an https:// work link.');
+      address(link.href);
+    }
     check(bool(p.videoRemoved) && bool(p.coverRemoved),'Check the project visibility settings.');
     list(p.removedImages,10);
     for (const item of p.removedImages) {
@@ -102,7 +121,7 @@ export function validate(page, publish, lookup) {
     check(typeof p.visible === 'boolean' && ['custom', ...initial.projects.map(x => x.illustration)].includes(p.illustration), 'Invalid project type.');
     text(p.name, 'project name');
     text(p.category, p.name + ' / category');
-    text(p.description, p.name + ' / description', 3000);
+    text(p.description, p.name + ' / description', 3000, !p.href && !links.length && !p.video);
     text(p.href, 'project link', 1500, false);
     text(p.linkText, 'link label', 100, Boolean(p.href));
     address(p.href);

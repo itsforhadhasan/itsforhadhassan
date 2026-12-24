@@ -1,5 +1,7 @@
 import { get, put, head, del, list, BlobNotFoundError } from '@vercel/blob';
 import { createHash } from 'node:crypto';
+import { archiveIndex, verifiedCopy, reconcile } from '../server/archive.mjs';
+import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { check, initial, publicPage, validate, mediaPattern, types, fileType, maxVideo, maxUpload } from '../server/schema.mjs';
 import { processVideo } from '../server/video.mjs';
@@ -19,30 +21,33 @@ async function load() {
 function editor({revision,saved,draft,versions}) {
   return {revision,saved,draft,published:versions[0].page,publicHash:sha(JSON.stringify(publicPage(versions[0].page))),history:versions.map(({id,stamp})=>({id,stamp}))};
 }
-async function storage() {
-  const published=new Set();
-  const page=publicPage((await load()).state.versions[0].page);
-  validate(page,true,id=>{if(!id.endsWith('.mp4'))published.add('media/'+id);return true});
-  let snapshotBytes=0;
+async function storage(mode='size') {
+  const index=mode==='size'?null:await archiveIndex(true).catch(()=>null);
+  const snapshotBytes=index?Object.values(index).reduce((n,v)=>n+v,0):null;
+  const items=[];
   const stats={bytes:0,photos:0,movies:0,files:0,limit:1_000_000_000};
   let cursor;
   do {
     const result=await list({limit:1000,cursor});
     for(const item of result.blobs){
       stats.bytes+=item.size;
-      if(published.has(item.pathname)) snapshotBytes+=item.size;
+      if(mode==='sync') items.push(item);
       if(item.pathname.startsWith('media/')) stats.files++;
       if(item.pathname.endsWith('.mp4')) stats.movies+=item.size;
       if(/\.(webp|png|jpg)$/.test(item.pathname)) stats.photos+=item.size;
     }
     cursor=result.hasMore?result.cursor:undefined;
   } while(cursor);
+  if(mode==='sync')return {moved:index?await reconcile(index,items,del):0};
   return {...stats,snapshotBytes,backupLimit,backupStatus:backupUsage(snapshotBytes)};
 }
 async function exists(id){
   check(typeof id==='string' && mediaPattern.test(id),'Invalid upload.');
   try {await head('media/'+id);return true}
-  catch(error){if(error instanceof BlobNotFoundError)return false;throw error}
+  catch(error){if(error instanceof BlobNotFoundError){
+    if(id.endsWith('.mp4'))return false;
+    return !!(await archiveIndex().catch(()=>({})))[id];
+  }throw error}
 }
 async function space(added){
   const {bytes,limit}=await storage();
@@ -95,7 +100,17 @@ const store={
 };
 async function serve(req,res,id) {
   check(typeof id==='string' && mediaPattern.test(id),'File not found.',404);
-  const item=await head('media/'+id);
+  let item;
+  try {item=await head('media/'+id)}
+  catch(error){
+    if(!(error instanceof BlobNotFoundError) || id.endsWith('.mp4'))throw error;
+    const bytes=await verifiedCopy(id).catch(()=>null);
+    check(bytes,'Archived file temporarily unavailable.',503);
+    res.setHeader('Content-Type',types[id.split('.')[1]]);
+    res.setHeader('Content-Length',bytes.length);
+    if(req.method==='HEAD')return res.end();
+    return pipeline(Readable.from([bytes]),res);
+  }
   const headers={Authorization:'Bearer '+process.env.BLOB_READ_WRITE_TOKEN};
   if(req.headers.range) headers.Range=req.headers.range;
   const response=await fetch(item.url,{headers,method:req.method,redirect:'error'});
@@ -160,7 +175,8 @@ export default async function handler(req,res) {
     }
     check(await account.signedIn(req),'Sign in again to continue.',401);
     const data=await body(req);
-    if(route==='storage') return json(await storage());
+    if(route==='storage') return json(await storage('report'));
+    if(route==='sync-archive') return json(await storage('sync'));
     if(route==='check-file'){
       check(Number.isInteger(data.size)&&data.size>0&&data.size<=maxVideo,'Invalid file size.');
       const duplicate=await exists(data.id);

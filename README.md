@@ -33,17 +33,19 @@ The live editor uses private Vercel Blob storage. Removing a file hides it from 
 
 ### Uploads and backups
 
-Each GitHub snapshot can include up to 750 MiB of public images and PDFs. **Storage & sync** warns at 600 MiB. This limit is separate from private storage and Git history.
+The public media archive holds 1 GB (1,000,000,000 bytes). **Storage & sync** warns at 800 MB. Uploads and private drafts use Vercel Blob first. GitHub Actions copies published images and PDFs to `archive/media` twice an hour. The next editor login or storage check verifies up to 20 copies against their file hashes and releases the matching temporary copies from Blob. Files that do not fit stay on Vercel. Older archived files count toward the limit and remain public.
+
+Under **Projects**, choose **Link project**. Enter the name, main link and button label. Use **Add work link** for up to ten extra links. Visitors must have access to each destination. Other HTTPS video links open in a new tab. YouTube links play inline.
 
 For large videos, upload the video in YouTube Studio. Choose Unlisted and allow embedding. In Photos & video or a project, paste the link and click **Use video**. Check the preview, then publish. Anyone with the link can watch it. The public site and GitHub backup include the video ID.
 
-The online editor converts photos to WebP before upload. It checks for duplicate files and retries interrupted transfers twice. Direct MP4 uploads use private storage. Use a YouTube link to avoid storing a video here.
+The online editor converts photos to WebP before upload. It checks for duplicate files and retries interrupted transfers twice. The online editor uses links for new videos. Older MP4 files still play.
 
 **Storage & sync** shows the current file size and warns at 80%. This is not a monthly usage report. Check the Vercel dashboard for usage and transfer limits.
 
 **Live verified** means the public page data matched the saved version and its uploaded files responded without a login. Check YouTube playback separately. If you see **Not verified**, use **Storage & sync → Check again**.
 
-GitHub Actions checks the latest public page twice an hour. It saves changed text, photos, PDFs and video references under `public/published`. It skips drafts, sign-in data and MP4 files. It can miss changes replaced between runs. Deleted posts may stay in Git history. The site can read this snapshot if the API is unavailable. To start a backup by hand, open **Actions → Back up public portfolio → Run workflow**.
+GitHub Actions checks the latest public page twice an hour. It saves text, video links and overflow references under `public/published`. It skips drafts, sign-in data and MP4 files. It can miss changes replaced between runs. Deleted posts may stay in Git history. The site can read this snapshot if the API is unavailable. To start a backup by hand, open **Actions → Back up public portfolio → Run workflow**.
 
 ## Try the local editor
 

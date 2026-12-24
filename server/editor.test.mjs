@@ -5,14 +5,50 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
 import { api } from './api.mjs';
-import { initial, openStore, maxUpload, backupUsage } from './content.mjs';
+import { initial, openStore, maxUpload, fitsArchive, backupUsage } from './content.mjs';
+import { createHash } from 'node:crypto';
+import { reconcile } from './archive.mjs';
+
+test('release a private duplicate only after the GitHub bytes match', async t=>{
+  const bytes=Buffer.from('archive fixture');
+  const id=createHash('sha256').update(bytes).digest('hex')+'.webp';
+  const index={[id]:bytes.length};
+  const files=[{pathname:'media/'+id,size:bytes.length}];
+  const removed=[];
+  const remove=async paths=>removed.push(...paths);
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original});
+  globalThis.fetch=async()=>new Response('different bytes');
+  await reconcile(index,files,remove);
+  assert.deepEqual(removed,[]);
+  globalThis.fetch=async()=>new Response(bytes);
+  await reconcile({},files,remove);
+  assert.deepEqual(removed,[]);
+  await reconcile(index,files,remove);
+  assert.deepEqual(removed,['media/'+id]);
+});
+
+test('link-only projects accept multiple HTTPS links and reject unsafe links',t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const project=page.projects[0];
+  project.links=[{label:'View folder',href:'https://example.org/work'}];
+  project.description='';
+  project.video='https://example.org/video';
+  db.change({revision:0,action:'publish',page});
+  assert.deepEqual(db.read().projects[0].links,project.links);
+  project.links[0].href='javascript:alert(1)';
+  assert.throws(()=>db.change({revision:1,action:'publish',page}));
+});
 
 test('snapshot warning and limit apply to the exact byte count', () => {
-  const mib = 1024 * 1024;
-  assert.equal(backupUsage(600*mib - 1), 'ok');
-  assert.equal(backupUsage(600*mib), 'warning');
-  assert.equal(backupUsage(750*mib), 'warning');
-  assert.equal(backupUsage(750*mib + 1), 'over');
+  const mib = 1000000;
+  assert.ok(fitsArchive(999999999,1));
+  assert.equal(fitsArchive(999999999,2),false);
+  assert.equal(backupUsage(800*mib - 1), 'ok');
+  assert.equal(backupUsage(800*mib), 'warning');
+  assert.equal(backupUsage(1000*mib), 'warning');
+  assert.equal(backupUsage(1000*mib + 1), 'over');
 });
 
 const origin = 'http://127.0.0.1:4180';
@@ -47,7 +83,7 @@ test('YouTube IDs work in both video slots and cannot carry custom embed URLs', 
   db.change({revision:1,action:'publish',page});
   assert.equal(db.read().film.video,'');
   assert.equal(db.read().projects[0].video,'');
-  for(const id of ['yt:short','https://example.org','yt:A1b2C3d4e5z?x=1']){
+  for(const id of ['yt:short','javascript:alert(1)','yt:A1b2C3d4e5z?x=1']){
     page.film.video=id;
     assert.throws(()=>db.change({revision:2,action:'publish',page}));
   }

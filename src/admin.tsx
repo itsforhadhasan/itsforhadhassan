@@ -170,9 +170,22 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       <div className="panel form">
         <Field label="Project name" value={p.name} change={name=>change({name})} />
         <Field label="Category" placeholder="Social media design" value={p.category} change={category=>change({category})} />
-        <Field label="Description" rows={4} value={p.description} change={description=>change({description})}/>
-        <Field label="Project link (optional)" value={p.href} placeholder="https://" change={href=>change({href:href.trim()})}/>
+        <Field label="Description (optional with a link)" rows={4} value={p.description} change={description=>change({description})}/>
+        <div className="wide"><h2>Work links</h2><p>Use a project name and a link instead of uploading files. Check that visitors can open your links.</p></div>
+        <Field label="Main project link (optional)" value={p.href} placeholder="https://" change={href=>change({href:href.trim()})}/>
         <Field label="Link text" value={p.linkText} change={linkText=>change({linkText})}/>
+        {(p.links||[]).map((link,n)=>{
+          const replace=(part:Partial<typeof link>)=>change({links:p.links!.map((v,k)=>k===n?{...v,...part}:v)});
+          return <div className="wide extra-link" key={n}>
+            <Field label={'Button label '+(n+1)} value={link.label} change={label=>replace({label})} placeholder="View design"/>
+            <Field label={'Work URL '+(n+1)} value={link.href} change={href=>replace({href:href.trim()})} placeholder="https://"/>
+            <button className="danger" onClick={()=>change({links:p.links!.filter((_,k)=>k!==n)})}>Remove link</button>
+          </div>
+        })}
+        <div className="wide row spread">
+          <button disabled={(p.links?.length||0)>=10} onClick={()=>change({links:[...(p.links||[]),{label:'',href:''}]})}>＋ Add work link</button>
+          {p.href.startsWith('https://') && <a href={p.href} target="_blank" rel="noreferrer">Test main link ↗</a>}
+        </div>
         <label className="wide">Tools and skills<input key={'tags'+i+state.revision} defaultValue={p.technologies.join(', ')} placeholder="Figma, Photoshop, Copywriting"
           onChange={e=>change({technologies:[...new Set(e.target.value.split(',').map(s=>s.trim()).filter(Boolean))]})}/>
           <small>Separate items with commas.</small></label>
@@ -270,6 +283,10 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
             set({projects:[{...empty},...projects]});navigate('Projects',0);
           }}>＋ Add project</button>}
         </div>
+        {section==='Projects'&&!project && <div className="panel row spread">
+          <div><h2>Have a link to your work?</h2><p>Share a website, Drive folder, Figma design or social post. No upload needed.</p></div>
+          <button onClick={()=>{set({projects:[{...empty,category:'Project',linkText:'View work',coverRemoved:true},...projects]});navigate('Projects',0)}}>＋ Link project</button>
+        </div>}
         {section==='Projects' && (project && index!==null ? editProject(project,index) :
           <div className="list">{projects.map((p,i)=><article key={i} className={'project row '+(!p.visible?'hidden':'')}>
             <div className="order">
@@ -369,6 +386,7 @@ const root = createRoot(document.getElementById('editor')!);
 root.render(<p className="notice">Opening the editor…</p>);
 async function openEditor(username:string) {
   const start=await request<EditorState>('editor');
+  if(online)void request('sync-archive').catch(()=>{});
   root.render(<Editor start={start} user={username}/>);
 }
 if(online) root.render(<Login open={openEditor}/>);

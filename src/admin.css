@@ -209,6 +209,8 @@ button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
 .gallery .remove-media,.gallery .restore-media {flex-basis:100%}
 
 
+.extra-link{display:grid;grid-template-columns:1fr 2fr auto;gap:12px;align-items:end}
+@media(max-width:640px){.extra-link{grid-template-columns:1fr}}
 .sync {max-width:740px}
 .sync .row {margin-block:15px;flex-wrap:wrap;font-size:15px}
 .sync p {margin-block:12px}

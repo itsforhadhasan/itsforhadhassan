@@ -1,10 +1,17 @@
 // Keep the original standalone pages usable on a static host as well.
 (() => {
   const section = document.currentScript.dataset.page;
-  let snapshot=false;
+  let snapshot=false,overflow=[];
   const file = id => location.protocol === 'file:' && id.startsWith('blob:') ? id : !snapshot ? '../api/media/'+id :
-    id.endsWith('.mp4')?'https://forhad-hassan.vercel.app/api/media/'+id:'../published/media/'+id;
+    overflow.includes(id)||id.endsWith('.mp4')?'https://forhad-hassan.vercel.app/api/media/'+id:'https://raw.githubusercontent.com/itsforhadhasan/itsforhadhassan/main/archive/media/'+id;
+  function outside(href,label){
+    const a=document.createElement('a');
+    a.href=href;a.target='_blank';a.rel='noreferrer';a.textContent=label+' ↗';
+    a.style.cssText='display:inline-block;padding:14px 18px;margin:8px;border-radius:10px;background:#2347c9;color:white';
+    return a;
+  }
   function youtube(id,title) {
+    if(id.startsWith('https://'))return outside(id,'Watch video');
     if (!/^yt:[A-Za-z0-9_-]{11}$/.test(id)) return null;
     const frame=document.createElement('iframe');
     frame.title=title;
@@ -45,6 +52,9 @@
         credit.textContent = 'This video is currently unavailable.';
         return;
       }
+      if(film.video.startsWith('https://')){
+        player.pause();player.replaceWith(outside(film.video,'Watch video'));credit.textContent=film.credit;return;
+      }
       const embedded=youtube(film.video,title);
       if(embedded){
         player.pause();
@@ -71,6 +81,9 @@
       else if (film.poster) player.poster = file(film.poster);
       player.addEventListener('loadedmetadata', updateTime);
       updateTime();
+    }
+    if(section!=='intro')for(const link of project.links||[]){
+      if(link.href.startsWith('https://'))document.querySelector('main').append(outside(link.href,link.label));
     }
     if (section === 'salon') {
       document.title=project.name+' | '+name;
@@ -158,7 +171,7 @@
     window.parent.postMessage({type:'ready'},location.protocol==='file:'?'*':location.origin);
   } else if (location.protocol !== 'file:') {
     fetch('../api/portfolio',{cache:'no-store'}).then(r => {if(!r.ok)throw Error();return r.json()})
-      .catch(()=>{snapshot=true;return fetch('../published/page.json',{cache:'no-store'}).then(r=>r.json())}).then(render).catch(()=>{});
+      .catch(async()=>{snapshot=true;overflow=await fetch('../published/overflow.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>[]);return fetch('../published/page.json',{cache:'no-store'}).then(r=>r.json())}).then(render).catch(()=>{});
     if(typeof BroadcastChannel!=='undefined'){
       const channel=new BroadcastChannel('portfolio-published');
       channel.onmessage=()=>location.reload();

@@ -152,6 +152,7 @@ type VideoProps={
   removed:boolean; toggle:()=>void;
 };
 export function VideoEditor({id,change,intro=false,poster,cover,removed,toggle}:VideoProps) {
+  const external=id.startsWith('https://');
   const code=youtubeId(id);
   const src=id?asset(id):intro?originalVideo:'';
   const ref=useRef<HTMLVideoElement>(null);
@@ -195,14 +196,15 @@ export function VideoEditor({id,change,intro=false,poster,cover,removed,toggle}:
   }
   return <section className="panel movie">
     <div className="row spread"><h2>{intro?'Featured video':'Project video'}</h2>
-      <div className="row"><Choose video disabled={busy} label={src&&!removed?'Replace video':'Add video'} onPick={pick}/>
+      <div className="row">{!online && <Choose video disabled={busy} label={src&&!removed?'Replace video':'Add video'} onPick={pick}/>}
         {id && intro && !removed && <button disabled={busy} onClick={()=>{pause();change('');}}>Use original</button>}
         {src && <Removal label="video" removed={removed} disabled={busy} toggle={()=>{pause();toggle();}}/>}
       </div></div>
-    <p>{removed?'Removed from the page. Restore it or add another video.':code?'YouTube · Edit in YouTube Studio.':'Direct upload uses storage · H.264 MP4 · 128 MB / 30 min max'}</p>
+    <p>{removed?'Removed from the page. Restore it or add another video.':external?'External link · Opens in a new tab.':code?'YouTube · Edit in YouTube Studio.':online?'Add a video link below. No file upload needed.':'Direct upload uses storage · H.264 MP4 · 128 MB / 30 min max'}</p>
     {!offline && <YouTubeInput current={removed?'':code} apply={value=>{pause();change(value)}}/>}
     {code && !removed && <Player key={code} code={code} title="YouTube preview" poster={poster}/>}
-    {src && !removed && !code && <div className="cut-grid">
+    {external && !removed && <a href={id} target="_blank" rel="noreferrer">Open current video ↗</a>}
+    {src && !removed && !external && !code && <div className="cut-grid">
       <div>
         <video key={src} ref={ref} src={src} poster={poster||undefined} preload="metadata" controls playsInline muted={mute}
           onLoadedMetadata={e=>{

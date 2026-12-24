@@ -1,6 +1,7 @@
 import content from './content.json';
 
 export type PortfolioProject = Omit<(typeof content.projects)[number], 'images'|'removedImages'> & {
+  links?:{label:string;href:string}[];
   images: string[];
   removedImages: {id: string; index: number}[];
 };
@@ -9,8 +10,9 @@ export const initial: Portfolio = content;
 export const offline = typeof location !== 'undefined' && (location.protocol === 'file:' ||
   (location.href === 'about:srcdoc' && document.baseURI.startsWith('file:')));
 export let snapshot = false;
-export const useSnapshot=(value:boolean)=>{snapshot=value};
-export const media = (id: string) => offline && id.startsWith('blob:') ? id : snapshot ? id.endsWith('.mp4') ? 'https://forhad-hassan.vercel.app/api/media/'+id : './published/media/'+id : './api/media/' + id;
+let overflow=new Set<string>();
+export const useSnapshot=(value:boolean,ids:string[])=>{snapshot=value;overflow=new Set(ids)};
+export const media = (id: string) => offline && id.startsWith('blob:') ? id : snapshot ? overflow.has(id)||id.endsWith('.mp4') ? 'https://forhad-hassan.vercel.app/api/media/'+id : 'https://raw.githubusercontent.com/itsforhadhasan/itsforhadhassan/main/archive/media/'+id : './api/media/' + id;
 export const formatTime = (n: number) => {
   if (!Number.isFinite(n) || n < 0) return '–:––';
   const seconds = Math.round(n);

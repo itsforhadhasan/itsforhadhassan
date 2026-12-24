@@ -15,7 +15,7 @@ async function readLive(expected:Release) {
   return page;
 }
 async function checkMedia(page:unknown) {
-  const files=Array.from(new Set(JSON.stringify(page).match(/[a-f0-9]{64}\.(?:jpg|png|webp|pdf|mp4)/g)||[]));
+  const files=Array.from(new Set(Array.from(JSON.stringify(page).matchAll(/"([a-f0-9]{64}\.(?:jpg|png|webp|pdf|mp4))"/g),m=>m[1])));
   for(let i=0;i<files.length;i+=4){
     await Promise.all(files.slice(i,i+4).map(async id=>{
       const r=await fetch('/api/media/'+id,{method:'HEAD',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
@@ -59,7 +59,7 @@ export function TransferBar() {
     {!progress.failed && <><progress max={100} value={progress.percent}/><b>{progress.percent}%</b></>}</div>;
 }
 
-type Usage={bytes:number;movies:number;photos:number;files:number;limit:number;snapshotBytes:number;backupLimit:number;backupStatus:'ok'|'warning'|'over'};
+type Usage={bytes:number;movies:number;photos:number;files:number;limit:number;snapshotBytes:number|null;backupLimit:number;backupStatus:'ok'|'warning'|'over'};
 export function Storage({release}:{release:Release}) {
   const [usage,setUsage]=useState<Usage>();
   const [error,setError]=useState('');
@@ -69,7 +69,7 @@ export function Storage({release}:{release:Release}) {
   async function refresh(){
     setBusy(true);setError('');setLive('Checking…');setBackup('Checking…');
     await Promise.all([
-      request<Usage>('storage').then(setUsage).catch(()=>setError('Storage usage is unavailable.')),
+      request('sync-archive').then(()=>request<Usage>('storage')).then(setUsage).catch(()=>setError('Storage usage is unavailable.')),
       verifyLive(release).then(()=>setLive('Verified · Version '+release.history[0].id)).catch(()=>setLive('Not verified · Reload and check again')),
       fetch('https://raw.githubusercontent.com/itsforhadhasan/itsforhadhassan/main/public/published/page.json?check='+Date.now(),
         {credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
@@ -91,14 +91,16 @@ export function Storage({release}:{release:Release}) {
       <a href={repository+'/actions/workflows/published.yml'} target="_blank" rel="noreferrer">View backup runs or run one now ↗</a>
     </section>
     <section className="panel">
-      <h2>Public images and PDFs</h2>
+      <h2>GitHub · Photos and PDFs</h2>
       {error && <p role="alert">{error}</p>}
       {usage && <>
-        <div className="row spread"><strong>GitHub backup</strong><span>{(usage.snapshotBytes/1048576).toFixed(2)} of {usage.backupLimit/1048576} MiB</span></div>
+        {usage.snapshotBytes===null ? <p>GitHub usage unavailable. Stored files are unchanged.</p> : <>
+        <div className="row spread"><strong>GitHub first</strong><span>{size(usage.snapshotBytes)} of 1 GB</span></div>
         <progress max={usage.backupLimit} value={usage.snapshotBytes} aria-label="Public backup size"/>
-        {usage.backupStatus!=='ok' && <p className="alert">{usage.backupStatus==='over'?'The latest files exceed the backup limit. Reduce image sizes to resume backups.':'You have used at least 80% of the backup limit.'}</p>}
-        <p>Counts each published image or PDF once. Excludes videos, drafts and Git history.</p>
-        <h2>Private storage</h2>
+        {usage.backupStatus!=='ok' && <p className="alert">{usage.backupStatus==='over'?'New files will stay on Vercel.':'At least 80% used. Files that do not fit will stay on Vercel.'}</p>}
+        </>}
+        <p>Published images and PDFs move to GitHub after verification. Files that do not fit stay on Vercel. Older archived files still count. Links use no media storage.</p>
+        <h2>Vercel · Private storage and overflow</h2>
         <div className="row spread"><strong>{size(usage.bytes)} of 1 GB</strong><span>{percent===0 && usage.bytes>0?'<0.1':percent}%</span></div>
         <progress max={usage.limit} value={usage.bytes} aria-label="Current storage"/>
         {percent>=80 && <p className="alert">Storage is nearly full. Use YouTube links for new videos.</p>}
