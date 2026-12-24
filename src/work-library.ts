@@ -20,7 +20,8 @@ export function library(p:PortfolioProject,hidden:boolean[]):WorkLibrary {
 export function videos(p:PortfolioProject) {
   return [p.videoRemoved?'':p.video,...(p.extraVideos||[])].filter(Boolean);
 }
-export const folderTitle=(folder:Folder)=>folder==='images'?'Images':'Videos';
+export const folderTitle=(folder:Folder)=>({images:'Images',videos:'Videos',audio:'Audio'})[folder];
+export const isAudioURL=(href:string)=>/^https:\/\/[^?#]+\.(?:mp3|wav|ogg|m4a|aac|flac|opus)(?:[?#]|$)/i.test(href);
 export const matches=(ref:WorkRef,folder:Folder|'all',category:string)=>
   folder==='all'||(ref.folder===folder && (!category || ref.category===category));
 

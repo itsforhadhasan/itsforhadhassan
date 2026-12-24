@@ -43,3 +43,7 @@ body:has(.library-dialog[open],.library-viewer[open]){overflow:hidden}
 .library-category+.library-category{margin-top:22px;padding-top:18px}
 .library-card strong{font-size:14px}
 }
+
+.library-card .library-audio{width:100%;max-width:100%;display:block;margin-bottom:12px}
+.library-card:has(.library-audio){padding:14px 10px;border-radius:12px;background:#f2f5f8}
+@media(max-width:600px){.library-card:has(.library-audio){grid-column:1/-1}}

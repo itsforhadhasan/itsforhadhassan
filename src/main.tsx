@@ -6,7 +6,7 @@ import healthLogo from './health-chain-logo.png';
 import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
 import {projectCover,manualCover,coverSource,savedPreview} from './project-covers';
-import {library as projectLibrary} from './work-library';
+import {library as projectLibrary, videos, isAudioURL} from './work-library';
 import { Player, youtubeId, youtubeLink } from './youtube';
 
 const navigation = [
@@ -130,27 +130,6 @@ function url(value: string) {
   return /^(https:\/\/|tel:)/i.test(value) || ['./amar-salon/', './victory-day/', './intro/'].includes(value) ? value : undefined;
 }
 
-function Gallery({ project, cover }: { project: PortfolioProject; cover:string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [index, setIndex] = useState(0);
-  const count = project.images.length;
-  const go = (step: number) => setIndex(i => (i + step + count) % count);
-  return <>
-    <button type="button" className="gallery-cover" onClick={() => { setIndex(0); dialog.current?.showModal(); }}>
-      <img src={cover||media(project.images[0])} onError={e=>{const src=media(project.images[0]);if(e.currentTarget.getAttribute('src')!==src)e.currentTarget.src=src}} alt={project.name} loading="lazy" />
-      <span>{count > 1 ? 'View ' + count + ' images' : 'View image'} ↗</span>
-    </button>
-    <dialog aria-label={project.name} ref={dialog} className="gallery-view" onKeyDown={e => {
-      if (e.key === 'ArrowRight') go(1);
-      if (e.key === 'ArrowLeft') go(-1);
-    }}>
-      <div><strong>{project.name}</strong><button onClick={() => dialog.current?.close()}>Close ×</button></div>
-      <img src={media(project.images[index] || project.images[0])} alt={project.name + ' image ' + (index+1)} loading="lazy" />
-      {count > 1 && <div><button onClick={() => go(-1)}>← Previous</button>{index+1} / {count}<button onClick={() => go(1)}>Next →</button></div>}
-    </dialog>
-  </>;
-}
-
 declare global {
   interface Window {
     renderProjectWork:(element:HTMLElement,project:PortfolioProject,posts:string[],file:typeof media,base:string)=>void;
@@ -163,8 +142,8 @@ function ProjectCard({ project, posts, removedPosts, wide }: { wide:boolean; pro
   const salon = project.illustration === 'amar-salon';
   const selected = salonPreview(removedPosts);
   const dialog=useRef<HTMLDialogElement>(null);
+  const details=useRef<HTMLDialogElement>(null);
   const content=useRef<HTMLDivElement>(null);
-  const library=project.work;
   const work=projectLibrary(project,removedPosts);
   const total=work.entries.length;
   const openWork=()=>{
@@ -175,63 +154,76 @@ function ProjectCard({ project, posts, removedPosts, wide }: { wide:boolean; pro
     dialog.current.showModal();
     dialog.current.scrollTop=0;
   };
-  const [movie='',...moreVideos] = [project.videoRemoved?'':project.video,...(project.extraVideos||[])].filter(Boolean);
-  const external=movie.startsWith('https://');
-  const code=youtubeId(movie);
   const bundled = initial.projects.find(p=>p.illustration==='amar-salon');
   const description = salon && project.description===bundled?.description && (project.images.length || removedPosts.some(Boolean))
     ? project.description.replace('five product posts and five memes','social media posts') : project.description;
-  const linkText=salon && project.linkText==='View all 10 posts'?'Project details':
-    !project.linkText.trim() || /^view work$/i.test(project.linkText.trim())?'Open project':project.linkText;
-  const href=url(project.href);
   const cover=projectCover(project,media);
   const [failed,setFailed]=useState<string[]>([]);
   const first=project.images[0]?media(project.images[0]):'';
   const image=[cover,first].find(src=>src&&!failed.includes(src))||'';
-  // A custom card cover should not replace the work shown inside the dialog.
   const preview=[savedPreview(coverSource(project)),image].find(src=>src&&!failed.includes(src));
-  const player = !library && movie && !external && (code?<Player key={code} code={code} poster={image||undefined} title={project.name+' video'}/>:<video className="project-video" poster={image||undefined} src={media(movie)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>);
-  const picture=<img src={image||undefined} alt={project.name} loading="lazy" onError={()=>setFailed(prev=>[...prev,image])}/>;
   const style='linked-cover'+(salon&&image===cover&&!manualCover(project)&&!project.coverSource?' salon-banner':'');
-  const visual = !library && project.images.length ? <Gallery project={project} cover={cover}/> :
-    player ? null : image ?
-      <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name}>{picture}</button> :
-    project.illustration === 'custom' || (salon && !selected.length) ?
-      <div className="word-cover">{project.name}</div> :
-      salon ? <a className={'salon-cover tiles-'+selected.length} href={url(project.href)} aria-label={project.name} onClick={library?e=>{e.preventDefault();openWork()}:undefined}>
-      {selected.map(i => <img key={i} src={posts[i] ? media(posts[i]) : './amar-salon/' + salonKeys[i] + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
-    </a> : reel ? <a className="reel-cover" href={url(project.href)} aria-label={project.name}>
-      <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" width="1672" height="941" />
-    </a> : <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
-      <div className="cover-object"><div className="imprint"><img src={care ? probinLogo : healthLogo} alt="" loading="lazy" /></div></div>
-    </div>;
+  const visual=image ?
+    <img src={image} alt="" loading="lazy" onError={()=>setFailed(prev=>[...prev,image])}/> :
+    salon && selected.length ? <span className={'salon-cover tiles-'+selected.length}>
+      {selected.map(i=><img key={i} src={posts[i]?media(posts[i]):'./amar-salon/'+salonKeys[i]+'.webp'} alt="" loading="lazy" />)}
+    </span> : reel ? <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" /> :
+    care || project.illustration==='health-chain-logo' ? <span className={'cover '+(care?'care':'health')}>
+      <span className="cover-object"><span className="imprint"><img src={care?probinLogo:healthLogo} alt="" loading="lazy" /></span></span>
+    </span> : <span className="word-cover">{project.name}</span>;
+  const detailPage=salon?'./amar-salon/':reel?'./victory-day/':undefined;
+  const href=url(project.href);
+  const mainLink=href && href!==detailPage && !project.links?.some(item=>item.href===href) &&
+    !videos(project).some(id=>(youtubeId(id)?youtubeLink(youtubeId(id)):id)===href) ? href : '';
+  const label=project.linkText.trim();
+  const linkText=!label || /^(view work|view all 10 posts|project details)$/i.test(label)?'Open project':label;
+  const skills=!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">
+    {project.technologies.map(tool=><li key={tool}>{tool}</li>)}
+  </ul>;
   return <article className={wide ? 'project reel' : 'project'}>
-    {player && visual ? <div className="project-media-stack">{player}{visual}</div> : player || visual}
+    <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">{visual}</button>
     <div className="project-body">
       <p className="eyebrow">{project.category}</p>
       <h3>{project.name}</h3>
-      <p className="project-description">{description}</p>
-      {!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>}
+      {description && <p className="project-description">{description}</p>}
+      {skills}
       <div className="project-links">
         <button type="button" className="project-link work-action" aria-haspopup="dialog" onClick={openWork}>
           View work{total>0?' ('+total+')':''} <Arrow diagonal />
         </button>
-        <dialog className={'library-dialog'+(total?'':' work-preview')} ref={dialog} aria-label={project.name+' work'} onClose={()=>content.current?.replaceChildren()}>
-          <div className="library-head"><strong>{project.name}</strong><button type="button" onClick={()=>dialog.current?.close()}>Close ×</button></div>
-          {total ? <div ref={content}/> : <div className="work-summary">
-            {preview && <img alt={project.name+' preview'} src={preview} loading="lazy" onError={()=>setFailed(prev=>[...prev,preview])}/>}
-            {project.description && <p>{description}</p>}
-            {href && <a className="primary" href={href} target="_blank" rel="noopener noreferrer">{linkText} <Arrow diagonal /></a>}
-          </div>}
-        </dialog>
-        {!library && movie && external && <a className="project-link" href={movie} target="_blank" rel="noreferrer">Watch video <Arrow diagonal /></a>}
-        {!library && moreVideos.map((id,n)=><a className="project-link" key={id} href={youtubeId(id)?youtubeLink(youtubeId(id)):id} target="_blank" rel="noreferrer">Watch video {n+2} <Arrow diagonal /></a>)}
-        {!library && project.links?.map((item,n)=>item.href.startsWith('https://')&&<a className="project-link" key={n} href={item.href} target="_blank" rel="noreferrer">{item.label} <Arrow diagonal /></a>)}
-        {!library && movie && code && <a className="text-link" href={youtubeLink(code)} target="_blank" rel="noreferrer">YouTube ↗</a>}
-        {href && <a className="project-link" href={href}>{linkText} <Arrow diagonal /></a>}
-        {reel && <a className="text-link" href="./victory-day/">Project details</a>}
+        {detailPage ? <a className="project-link" href={detailPage}>Project details <Arrow diagonal /></a> :
+          <button type="button" className="project-link" aria-haspopup="dialog" onClick={()=>details.current?.showModal()}>Project details <Arrow diagonal /></button>}
       </div>
     </div>
+    <dialog className={'library-dialog'+(total?'':' work-preview')} data-items={total} ref={dialog} aria-label={project.name+' work'}
+      onClose={event=>{
+        if(event.target!==event.currentTarget)return;
+        content.current?.replaceChildren();
+        event.currentTarget.querySelectorAll<HTMLMediaElement>('audio,video').forEach(node=>node.pause());
+      }}>
+      <div className="library-head"><strong>{project.name}</strong><button type="button" onClick={()=>dialog.current?.close()}>Close ×</button></div>
+      <div className={'work-summary'+(total?' with-gallery':'')}>
+        {!total && preview && <img alt={project.name+' preview'} src={preview} loading="lazy" onError={()=>setFailed(prev=>[...prev,preview])}/>}
+        {mainLink && <>
+          {isAudioURL(mainLink) && <audio controls preload="none" src={mainLink} aria-label={linkText}/>}
+          {/^https:\/\/[^?#]+\.(mp4|webm)(?:[?#]|$)/i.test(mainLink) &&
+            <video controls playsInline preload="none" src={mainLink} aria-label={linkText}/>}
+          <a className={total?'text-link':'primary'} href={mainLink} target="_blank" rel="noopener noreferrer">{linkText} <Arrow diagonal /></a>
+        </>}
+        {!total && !mainLink && !preview && <p>{description||'No work has been added yet.'}</p>}
+      </div>
+      {total>0 && <div ref={content}/>}
+    </dialog>
+    {!detailPage && <dialog ref={details} className="library-dialog work-preview project-details" aria-label={project.name+' details'}>
+      <div className="library-head"><strong>Project details</strong><button type="button" onClick={()=>details.current?.close()}>Close ×</button></div>
+      <div className="work-summary">
+        {image && <img alt="" src={image} loading="lazy"/>}
+        <div><p className="eyebrow">{project.category}</p><h3>{project.name}</h3></div>
+        {description && <p>{description}</p>}
+        {skills}
+        <button type="button" className="primary" onClick={()=>{details.current?.close();openWork()}}>View work <Arrow diagonal /></button>
+      </div>
+    </dialog>}
   </article>;
 }
 

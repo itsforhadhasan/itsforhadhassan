@@ -5,14 +5,14 @@ import {WorkLink} from './project-videos';
 import {salonKeys, type Portfolio, type PortfolioProject, type Folder, type WorkRef, type WorkLibrary} from './portfolio';
 import {library, matches, folderTitle, normalizedVideos, removeWork, restoreRef, videos} from './work-library';
 
-type DialogState={type:'video'|'link'|'category'; item?:WorkRef; rename?:string};
+type DialogState={type:'video'|'audio'|'link'|'category'; item?:WorkRef; rename?:string};
 type Props={
   project:PortfolioProject; page:Portfolio;
   change:(part:Partial<PortfolioProject>,page?:Partial<Portfolio>)=>void;
   upload:(files:File[],category:string)=>void;
   openVideo:boolean; clearOpen:()=>void;
 };
-const folders:Folder[]=['images','videos'];
+const folders:Folder[]=['images','videos','audio'];
 
 function Popup({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
@@ -51,7 +51,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
   const close=()=>{setPopup(null);setError('');clearOpen()};
   function switchTo(f:Folder|'all',name=''){setFolder(f);setCategory(name)}
   function open(state:DialogState){
-    const f=state.item?.folder || (state.type==='video'?'videos':active);
+    const f=state.item?.folder || (state.type==='video'?'videos':state.type==='audio'?'audio':active);
     const old=state.item?.kind==='link'?links[state.item.index]:undefined;
     setTarget(f);
     setGroup(state.item?.category??(f===active?category:''));
@@ -66,12 +66,15 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
   // Offer categories from the other folder without creating any until one is used.
   function categoryOptions(f:Folder) {
     const own=work[f]||[];
-    const other=work[f==='images'?'videos':'images']||[];
     const keys=new Set(own.map(name=>name.normalize('NFC').toLowerCase()));
-    const shared=own.length<50?other.filter(name=>!keys.has(name.normalize('NFC').toLowerCase())):[];
+    const shared=own.length<50?folders.filter(other=>other!==f).flatMap(other=>work[other]||[]).filter(name=>{
+      const key=name.normalize('NFC').toLowerCase();
+      if(keys.has(key))return false;
+      keys.add(key);return true;
+    }):[];
     return <>
       {own.map(name=><option key={name}>{name}</option>)}
-      {shared.length>0&&<optgroup label={f==='images'?'From Videos':'From Images'}>
+      {shared.length>0&&<optgroup label="Other folders">
         {shared.map(name=><option key={name}>{name}</option>)}
       </optgroup>}
     </>;
@@ -141,11 +144,12 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
   function actions(tile=false) {
     return <div className={'media-actions'+(tile?' add-tile':'')}>
       {tile&&<strong>＋ Add work</strong>}
-      {folder!=='videos' && <label className="btn file"><span aria-hidden="true">＋</span>Add images
+      {(folder==='all'||folder==='images') && <label className="btn file"><span aria-hidden="true">＋</span>Add images
         <input type="file" multiple accept={photoTypes} disabled={limit} onChange={e=>{
           const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)upload(files,category);
         }}/></label>}
-      {folder!=='images' && <button disabled={limit} onClick={()=>open({type:'video'})}><span aria-hidden="true">▷</span> Add video</button>}
+      {(folder==='all'||folder==='videos') && <button disabled={limit} onClick={()=>open({type:'video'})}><span aria-hidden="true">▷</span> Add video</button>}
+      {(folder==='all'||folder==='audio') && <button disabled={limit} onClick={()=>open({type:'audio'})}>Add audio</button>}
       <button id={tile?undefined:'add-client-link'} disabled={limit} onClick={()=>open({type:'link'})}><span aria-hidden="true">↗</span> Add link</button>
     </div>;
   }
@@ -160,13 +164,13 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
     return <article className="work-cell" key={kind+i}>
       <strong title={title}>{title}</strong>
       {image?<a className="work-thumb" href={src} target="_blank" rel="noreferrer"><img alt={title} src={src}/></a>:
-        <WorkLink video={video} href={link?.href}/>}
+        <WorkLink video={video} href={link?.href} audio={ref.folder==='audio'}/>}
       <select aria-label={'Category for '+title} value={ref.category} onChange={e=>assign(ref,e.target.value)}>
         <option value="">{folderTitle(ref.folder)} · No category</option>
         {categoryOptions(ref.folder)}
       </select>
       {image?<PhotoTools label={title} src={src} change={id=>replacePhoto(ref,id)}/>:
-        <button onClick={()=>open({type:kind==='link'?'link':'video',item:ref})}>Replace {kind}</button>}
+        <button onClick={()=>open({type:ref.folder==='audio'?'audio':kind==='link'?'link':'video',item:ref})}>Replace {ref.folder==='audio'?'audio':kind}</button>}
       {kind==='image'&&<button onClick={()=>save({...work,cover:work.cover===i?-1:i},{coverImage:'',coverRemoved:false})}>
         {work.cover===i?'Reset cover':'Set cover'}</button>}
       {kind==='post'&&salon[i]&&<button onClick={()=>post(i,'')}>Use original</button>}
@@ -177,7 +181,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
   const removedVideo=p.videoRemoved && p.video && !list.length;
   return <section className="panel client-work" id="project-media">
     <div className="row spread"><h2>Client work</h2>{actions()}</div>
-    <p>Choose Set cover to use an image instead of the project link preview.</p>
+    <p>{folder==='audio'?'Add a public audio link to show it inside View work.':'Choose Set cover to use an image instead of the project link preview.'}</p>
     <div className="work-folders">
       <button aria-pressed={folder==='all'} onClick={()=>switchTo('all')}>All work <span>{all.length}</span></button>
       {folders.map(f=><button key={f} aria-pressed={folder===f} onClick={()=>{
@@ -185,7 +189,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
         switchTo(f);
       }}>
         <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M2 5h8l2 3h10v12H2z M2 11h20"/></svg>
-        {work[f]?folderTitle(f):'Create '+folderTitle(f)+' folder'} <span>{all.filter(item=>item.folder===f).length}</span>
+        {work[f]!==null?folderTitle(f):'Create '+folderTitle(f)+' folder'} <span>{all.filter(item=>item.folder===f).length}</span>
       </button>)}
     </div>
     {folder!=='all'&&<div className="work-groups">
@@ -199,7 +203,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
       {!all.some(v=>v.folder===folder) && !types.length &&
         <button className="danger" onClick={()=>{save({...work,[folder]:null});switchTo('all')}}>Remove empty folder</button>}
     </div>}
-    {folder==='all'&&<small>Open Images or Videos to create and manage categories.</small>}
+    {folder==='all'&&<small>Open Images, Videos or Audio to manage categories.</small>}
     {limit&&<p role="alert">This project has 500 items. Remove one to add another.</p>}
     <div className="gallery work-grid">{visible.map(cell)}{!limit&&actions(true)}</div>
     {(removedPosts.length>0||p.removedImages.length>0||removedVideo)&&<details className="work-restore">
@@ -250,19 +254,20 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
         <label>Category name<input required maxLength={60} value={label} placeholder={folder==='videos'?'Reels':'Campaigns'} onChange={e=>setLabel(e.target.value)}/></label>
         <button className="primary">Save category</button>
       </form>:<>
-        {popup.type==='link' && <>
+        {(popup.type==='link'||popup.type==='audio') && <>
           <label>Link text (optional)<input value={label} placeholder="View campaign" maxLength={80} onChange={e=>setLabel(e.target.value)}/></label>
-          <label>Work URL<input type="url" value={href} placeholder="https://" onChange={e=>setHref(e.target.value)}/></label>
-          <label>Folder<select value={target} onChange={e=>{setTarget(e.target.value as Folder);setGroup('')}}>
+          <label>{target==='audio'?'Audio URL':'Work URL'}<input type="url" value={href} placeholder={target==='audio'?'https://example.com/sample.mp3':'https://'} onChange={e=>setHref(e.target.value)}/></label>
+          {target==='audio'&&<small>Paste a direct MP3, WAV or M4A link to show a player. Other links open the audio page.</small>}
+          {popup.type==='link'&&<label>Folder<select value={target} onChange={e=>{setTarget(e.target.value as Folder);setGroup('')}}>
             {folders.map(f=><option key={f} value={f}>{folderTitle(f)}</option>)}
-          </select></label>
+          </select></label>}
         </>}
         <label>Category<select value={group} onChange={e=>setGroup(e.target.value)}>
           <option value="">No category</option>
           {categoryOptions(popup.type==='video'?'videos':target)}
         </select></label>
         {popup.type==='video'?<YouTubeInput current={edit?youtubeId(list[edit.index]):''} apply={applyVideo}/>:
-          <button className="primary" onClick={applyLink}>Save link</button>}
+          <button className="primary" onClick={applyLink}>{target==='audio'?'Save audio':'Save link'}</button>}
       </>}
       {error && <p role="alert" className="alert">{error}</p>}
     </Popup>}

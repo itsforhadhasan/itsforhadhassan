@@ -313,3 +313,7 @@ button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
   .client-work .work-cell .file,.client-work .work-cell button {font-size:12px;padding:7px 4px}
   #project-media .work-grid .add-tile :is(.file,button) {padding:7px 4px;font-size:12px;gap:3px}
 }
+
+.work-cell audio {display:block;width:100%;max-width:100%;align-self:center}
+.work-cell:has(audio){min-width:0;grid-column:1/-1}
+@media(min-width:720px){.work-cell:has(audio){grid-column:span 2}}

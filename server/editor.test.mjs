@@ -113,6 +113,33 @@ test('release a private duplicate only after the GitHub bytes match', async t=>{
   assert.deepEqual(removed,['media/'+id]);
 });
 
+test('audio links keep their own categories across draft, publish and removal',t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const project=page.projects.at(-1);
+  const link={label:'Voice sample',href:'https://example.org/sample.mp3?version=1'};
+  const entry={kind:'link',index:0,folder:'audio',category:'Voiceovers'};
+  project.links=[link];
+  project.work={images:null,videos:[],audio:['Voiceovers','Unused'],entries:[entry],cover:-1};
+  db.change({revision:0,action:'draft',page});
+  assert.ok(!db.read().projects.at(-1).links);
+  db.change({revision:1,action:'publish',page});
+  const live=db.read().projects.at(-1);
+  assert.deepEqual(live.links,[link]);
+  assert.deepEqual(live.work.audio,['Voiceovers']);
+  assert.deepEqual(live.work.entries,[entry]);
+  assert.equal(live.href,project.href);
+  entry.folder='other';
+  assert.throws(()=>db.change({revision:2,action:'publish',page}));
+  entry.folder='audio';
+  link.href='javascript:alert(1)';
+  assert.throws(()=>db.change({revision:2,action:'publish',page}));
+  project.links=[];
+  project.work.entries=[];
+  db.change({revision:2,action:'publish',page});
+  assert.equal(db.read().projects.at(-1).work.audio,null);
+});
+
 test('link-only projects accept multiple HTTPS links and reject unsafe links',t=>{
   const db=session(t);
   const page=structuredClone(initial);

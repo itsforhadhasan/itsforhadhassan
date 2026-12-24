@@ -63,13 +63,13 @@ window.renderProjectWork = function(root,project,posts,file,base) {
     grid.replaceChildren();
     photos=[];
     const filtered=folder==='all'?list:list.filter(ref=>ref.folder===folder);
-    for(const name of ['all','images','videos']){
+    for(const name of ['all','images','videos','audio']){
       const size=name==='all'?list.length:list.filter(item=>item.folder===name).length;
-      if(size)tab(tabs,({all:'All work',images:'Images',videos:'Videos'})[name]+' · '+size,name===folder,()=>{folder=name});
+      if(size)tab(tabs,({all:'All work',images:'Images',videos:'Videos',audio:'Audio'})[name]+' · '+size,name===folder,()=>{folder=name});
     }
     // Preserve the order set in the editor. One category can contain both media types.
     const sections=new Map();
-    const names=folder==='all'?[...(work.images||[]),...(work.videos||[])]:work[folder]||[];
+    const names=folder==='all'?[...(work.images||[]),...(work.videos||[]),...(work.audio||[])]:work[folder]||[];
     const keyOf=name=>name.trim().normalize('NFC').toLowerCase();
     for(const name of names){
       const key=keyOf(name);
@@ -96,8 +96,8 @@ window.renderProjectWork = function(root,project,posts,file,base) {
       if(category!==null&&category!==key)continue;
       const section=element('div','library-category');
       if(named){
-        const counts={image:0,video:0,link:0};
-        for(const item of items)counts[item.kind==='post'?'image':item.kind]++;
+        const counts={image:0,video:0,'audio track':0,link:0};
+        for(const item of items)counts[item.folder==='audio'?'audio track':item.kind==='post'?'image':item.kind]++;
         const summary=Object.entries(counts).filter(([,n])=>n)
           .map(([type,n])=>n+' '+type+(n===1?'':'s')).join(' · ');
         const heading=element('div','library-heading');
@@ -139,7 +139,19 @@ window.renderProjectWork = function(root,project,posts,file,base) {
         player.src=file(video);player.controls=true;player.preload='metadata';player.playsInline=true;
         card.append(player,element('strong','',title));
       }else{
-        if(id){
+        const url=new URL(href);
+        const audio=/\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i.test(url.pathname);
+        const movie=/\.(mp4|webm)$/i.test(url.pathname);
+        if(audio||movie){
+          const player=element(audio?'audio':'video',audio?'library-audio':'library-thumb');
+          player.src=href;
+          player.controls=true;
+          player.preload='none';
+          player.setAttribute('aria-label',title);
+          if(movie)player.playsInline=true;
+          player.onerror=()=>player.remove();
+          card.append(player);
+        }else if(id){
           const play=action('',()=>{
             const player=element('iframe','library-thumb');
             player.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1';
@@ -157,8 +169,7 @@ window.renderProjectWork = function(root,project,posts,file,base) {
         }
         const link=element('a','library-url');
         link.href=href;link.title=href;link.target='_blank';link.rel='noopener noreferrer';
-        if(!id)link.append(element('b','library-thumb',video?'▷':'↗'));
-        const url=new URL(href);
+        if(!id&&!audio&&!movie)link.append(element('b','library-thumb',ref.folder==='audio'?'♫':video?'▷':'↗'));
         const short=url.hostname.replace(/^www\./,'')+(url.pathname==='/'&&!url.search?'':'/…');
         link.append(element('strong','',title),element('span','',short+' ↗'));
         card.append(link);

@@ -26,7 +26,9 @@ Open **Edit** and find **Project cover**. The four original projects include sav
 
 ### Work folders
 
-Every project shows **View work**. When you add images, videos or links to a folder, this button opens the gallery. If the project has only a main link, visitors see a preview and can open that link. You can change the cover without adding it to a folder.
+Each project card has two actions. **View work** shows the images, videos, audio and project links. **Project details** opens the project page or a summary with the description and skills. The cover opens **View work**.
+
+Choose **Add audio** and paste a public HTTPS link. Direct audio links such as MP3, WAV and M4A show a player and a link. Links to other audio pages open in a new tab. You can replace, remove and group audio links in the **Audio** folder.
 
 - [Probin Nibash](https://www.figma.com/design/mGKXiMinf3GuMY40j38fJ4/oldage_caregiver?node-id=626-275) — 30+ mobile screens and payment flows for elderly care home staff.
 - [Health Chain](https://github.com/itsforhadhasan/Health-Chain) — JavaFX healthcare portal with role-based dashboards, appointment booking, email verification, and support chat.
@@ -53,7 +55,7 @@ The public media archive holds 1 GB (1,000,000,000 bytes). **Storage & sync** wa
 
 Open **Projects** and choose **Work folders** or **Edit** next to a client. **All work** shows the whole collection. The last tile lets you add more work. For Amar Salon, the ten original posts appear in this same grid.
 
-1. Open **Images** or **Videos**. Each project starts with both folders.
+1. Open **Images**, **Videos** or **Audio**.
 2. Choose **Add category**, type a name like “Campaigns” or “Reels”, and save it. Choose a category to see its work or add to it.
 3. Choose **Add images** for photos or **Add video** for a YouTube or HTTPS video link. Click **Use video** to keep the link. Choose **Add link** in either folder for other work. Visitors see a short label and the website name. The link opens the full address in a new tab.
 4. Use the menu under an item to change its category. You can also replace or remove the item. **Set cover** changes the project cover. Adding new work keeps the current cover.
@@ -103,7 +105,7 @@ Do not share the server through a tunnel or a public network.
 ## Edit photos and videos
 
 Open **Photos & video** to change the profile photo, the main video or its cover.
-Choose **Work folders** next to a project to manage its images, videos and links.
+Choose **Work folders** next to a project to manage its images, videos, audio and links.
 For Amar Salon, you can also replace each of the ten original posts.
 
 - Choose **Edit photo** to crop, zoom, rotate or adjust the light and contrast. Choose **Apply photo** to keep the result in the editor.

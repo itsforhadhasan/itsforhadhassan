@@ -218,7 +218,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         <Field label="Project name" value={p.name} change={name=>change({name})} />
         <Field label="Project category" placeholder="Social media design" value={p.category} change={category=>change({category})} />
         <Field label="Description (optional with media or a link)" rows={4} value={p.description} change={description=>change({description})}/>
-        <div className="wide"><h2>Work links</h2><p>Use a project name and a link instead of uploading files. Check that visitors can open your links.</p></div>
+        <div className="wide"><h2>Work links</h2><p>The main link appears inside View work. Make sure visitors can open it.</p></div>
         <Field label="Main project link (optional)" value={p.href} placeholder="https://" change={href=>change({href:href.trim()})}/>
         <Field label="Link text" value={p.linkText} change={linkText=>change({linkText})}/>
         <div className="wide row spread">

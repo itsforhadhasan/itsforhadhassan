@@ -154,9 +154,12 @@ export function validate(page, publish, lookup) {
       check(p.images.includes(id) || p.removedImages.some(item=>item.id===id), 'Check the meme photo.');
     }
     if (work!==undefined) {
-      obj(work,{images:0,videos:0,entries:0,cover:0});
+      const fields={images:0,videos:0,entries:0,cover:0};
+      const hasAudio=work?.audio!==undefined;
+      obj(work,hasAudio?{...fields,audio:0}:fields);
+      const folders=hasAudio?['images','videos','audio']:['images','videos'];
       check(Number.isInteger(work.cover)&&work.cover>=-1&&work.cover<p.images.length,'Choose a project cover.');
-      for(const folder of ['images','videos']){
+      for(const folder of folders){
         const names=work[folder];
         if(names===null)continue;
         list(names,50);
@@ -180,7 +183,7 @@ export function validate(page, publish, lookup) {
       for(const entry of work.entries) {
         obj(entry,{kind:0,index:0,folder:0,category:0});
         const {kind,index,folder,category}=entry;
-        check(['images','videos'].includes(folder)&&Array.isArray(work[folder]),'Choose a work folder.');
+        check(folders.includes(folder)&&Array.isArray(work[folder]),'Choose a work folder.');
         check(typeof kind==='string'&&Number.isInteger(index)&&expected.delete(kind+':'+index),'Check the work item.');
         check(kind==='link'||folder===(kind==='video'?'videos':'images'),'Move this item to the correct folder.');
         check(category===''||work[folder].includes(category),'Choose a category from this folder.');
@@ -215,7 +218,8 @@ export function publicPage(source) {
   for (const project of page.projects) {
     project.removedImages = [];
     if(project.work) {
-      for(const key of ['images','videos']){
+      for(const key of ['images','videos','audio']){
+        if(project.work[key]===undefined)continue;
         const used=new Set(project.work.entries.filter(ref=>ref.folder===key).map(ref=>ref.category));
         project.work[key]=used.size?project.work[key].filter(name=>used.has(name)):null;
       }

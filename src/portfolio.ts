@@ -1,6 +1,6 @@
 import content from './content.json';
 
-export type Folder='images'|'videos';
+export type Folder='images'|'videos'|'audio';
 export type WorkRef={
   kind:'post'|'image'|'video'|'link';
   index:number;
@@ -10,6 +10,7 @@ export type WorkRef={
 export type WorkLibrary={
   images:string[]|null;
   videos:string[]|null;
+  audio?:string[]|null;
   entries:WorkRef[];
   cover:number;
 };
