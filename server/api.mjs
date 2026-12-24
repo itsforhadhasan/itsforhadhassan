@@ -31,8 +31,13 @@ export function api(store, origin) {
       const path = new URL(req.url, origin).pathname;
       if (path === '/Forhad-Hassan-CV.pdf' || path.startsWith('/api/media/')) {
         check(['GET','HEAD'].includes(req.method), 'Read only.', 405);
-        const id = path.startsWith('/api/') ? path.slice(11) :
-          (new URL(req.url, origin).searchParams.has('original') ? '' : store.read().profile.cv);
+        let id = path.slice(11);
+        if (path === '/Forhad-Hassan-CV.pdf') {
+          const page = store.read();
+          const original = new URL(req.url, origin).searchParams.has('original');
+          check(original || !page.removed.cv, 'This CV is unavailable.', 404);
+          id = original ? '' : page.profile.cv;
+        }
         if (!id) {
           res.setHeader('Content-Type', 'application/pdf');
           return next();

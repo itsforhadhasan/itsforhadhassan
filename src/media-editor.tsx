@@ -63,7 +63,7 @@ function Choose({label,video,onPick,disabled}:{label:string; video?:boolean; onP
 
 const untouched={angle:0, zoom:1, x:0, y:0, brightness:100, contrast:100};
 const ratios=[['Original',0],['1:1',1],['4:5',4/5],['16:9',16/9],['9:16',9/16]] as const;
-type PhotoProps={src:string; label:string; change:(id:string)=>void; ratio?:number; replaceLabel?:string};
+type PhotoProps={src:string; label:string; change:(id:string)=>void; ratio?:number; replaceLabel?:string; removed?:boolean};
 
 function CropDialog({src,label,change,ratio=0,close}:PhotoProps & {close:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null);
@@ -128,17 +128,25 @@ export function PhotoTools(props:PhotoProps) {
   const [edit,setEdit]=useState(false);
   const {busy,run,error}=useTask();
   return <>
-    <button disabled={busy} onClick={()=>setEdit(true)}>Edit photo</button>
+    {!props.removed && <button disabled={busy} onClick={()=>setEdit(true)}>Edit photo</button>}
     <Choose disabled={busy} label={busy?'Uploading…':props.replaceLabel || 'Replace'} onPick={f=>run(async()=>props.change(await imageId(f)))}/>
     {edit && <CropDialog {...props} close={()=>setEdit(false)}/>}
     {error && <small className="alert" role="alert">{error}</small>}
   </>;
 }
 
+export function Removal({label,removed,toggle,disabled=false}:{
+  label:string; removed:boolean; toggle:()=>void; disabled?:boolean;
+}) {
+  return <button type="button" className={removed?'restore-media':'remove-media'}
+    disabled={disabled} onClick={toggle}>{removed?'Restore ':'Remove '}{label}</button>;
+}
+
 type VideoProps={
   id:string; change:(id:string,clip?:boolean)=>void; intro?:boolean; poster?:string; cover?:(id:string)=>void;
+  removed:boolean; toggle:()=>void;
 };
-export function VideoEditor({id,change,intro=false,poster,cover}:VideoProps) {
+export function VideoEditor({id,change,intro=false,poster,cover,removed,toggle}:VideoProps) {
   const src=id?asset(id):intro?originalVideo:'';
   const ref=useRef<HTMLVideoElement>(null);
   const [duration,setDuration]=useState(0);
@@ -181,11 +189,12 @@ export function VideoEditor({id,change,intro=false,poster,cover}:VideoProps) {
   }
   return <section className="panel movie">
     <div className="row spread"><h2>{intro?'Featured video':'Project video'}</h2>
-      <div className="row"><Choose video disabled={busy} label={src?'Replace video':'Add video'} onPick={pick}/>
-        {id && <button disabled={busy} onClick={()=>{pause();change('');}}>{intro?'Use original':'Remove video'}</button>}
+      <div className="row"><Choose video disabled={busy} label={src&&!removed?'Replace video':'Add video'} onPick={pick}/>
+        {id && intro && !removed && <button disabled={busy} onClick={()=>{pause();change('');}}>Use original</button>}
+        {src && <Removal label="video" removed={removed} disabled={busy} toggle={()=>{pause();toggle();}}/>}
       </div></div>
-    <p>H.264 MP4 · Up to 128 MB · Up to 30 minutes</p>
-    {src && <div className="cut-grid">
+    <p>{removed?'Removed from the page. Restore it or add another video.':'H.264 MP4 · Up to 128 MB · Up to 30 minutes'}</p>
+    {src && !removed && <div className="cut-grid">
       <div>
         <video key={src} ref={ref} src={src} poster={poster||undefined} preload="metadata" controls playsInline muted={mute}
           onLoadedMetadata={e=>{
@@ -224,7 +233,7 @@ export function VideoEditor({id,change,intro=false,poster,cover}:VideoProps) {
         <small>{offline?'Use Portfolio Editor.cmd to apply a cut or mute the saved video.':'Apply a clip to create a new video. Save your draft to keep it.'}</small>
       </div>
     </div>}
-    {failed && <p className="alert">This file cannot play. Choose an H.264 MP4.</p>}
+    {failed && !removed && <p className="alert">This file cannot play. Choose an H.264 MP4.</p>}
     {busy && <p role="status">Processing video… Keep this page open.</p>}
     {notice && <p role="status">{notice}</p>}
     {error && <p className="alert" role="alert">{error}</p>}

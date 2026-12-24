@@ -136,8 +136,8 @@ test('older drafts, published data and history gain media fields without losing 
   const path=join(dir,'old.sqlite');
   openStore(path).close();
   const legacy=structuredClone(initial);
-  delete legacy.film; delete legacy.salon;
-  legacy.projects.forEach(p=>delete p.video);
+  delete legacy.film; delete legacy.salon; delete legacy.removed;
+  legacy.projects.forEach(p=>{delete p.video;delete p.videoRemoved;delete p.coverRemoved;delete p.removedImages;});
   legacy.profile.name='Saved profile';
   const db=new DatabaseSync(path);
   db.prepare('UPDATE versions SET page=? WHERE id=1').run(JSON.stringify(legacy));
@@ -151,6 +151,8 @@ test('older drafts, published data and history gain media fields without losing 
   assert.equal(store.version(1).projects[0].video,'');
   const page=store.state().draft;
   assert.deepEqual(page.film,initial.film);
+  assert.deepEqual(page.removed,initial.removed);
+  assert.deepEqual(page.projects,initial.projects);
   assert.equal(page.salon.length,10);
   store.change({action:'publish',revision:0,page});
   assert.equal(store.read().profile.name,'Unpublished');
@@ -222,6 +224,65 @@ test('cut the introduction, replace a video, mute the new clip, seek and restore
   assert.equal(range.headers['Content-Range'],'bytes 5-17/'+bytes.length);
   assert.deepEqual(range.result,bytes.subarray(5,18));
   assert.equal((await call(db,'/api/media/'+id,null,{range:'bytes=100000000-'})).statusCode,416);
-  db.change({action:'publish',revision:1,page:db.version(1)});
+  const hidden=structuredClone(page);
+  hidden.removed.video=true;
+  hidden.projects[1].videoRemoved=true;
+  db.change({action:'publish',revision:1,page:hidden});
+  assert.equal(db.read().film.video,'');
+  assert.equal(db.read().projects[1].video,'');
+  const restored=db.state().published;
+  restored.removed.video=false;
+  restored.projects[1].videoRemoved=false;
+  db.change({action:'publish',revision:2,page:restored});
+  assert.deepEqual(db.read(),page);
+  db.change({action:'publish',revision:3,page:db.version(1)});
+  assert.deepEqual(db.read(),initial);
+});
+
+test('remove and restore photos, covers and the CV without losing the saved files',async t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const image=db.upload(readFileSync(new URL('../public/intro-cover.jpg',import.meta.url))).id;
+  const pdf=db.upload(readFileSync(new URL('../public/Forhad-Hassan-CV.pdf',import.meta.url))).id;
+  page.profile.photo=image;page.profile.cv=pdf;page.film.poster=image;
+  page.salon[0]=image;
+  page.projects[0].images=[image];
+  db.change({revision:0,action:'publish',page});
+  const before=structuredClone(page);
+  Object.assign(page.removed,{photo:true,cv:true,poster:true,video:true});
+  page.removed.posts[0]=true;
+  page.projects[0].images=[];
+  page.projects[0].removedImages=[{id:image,index:0}];
+  page.projects[0].coverRemoved=true;
+  db.change({revision:1,action:'draft',page});
+  assert.deepEqual(db.read(),before);
+  db.change({revision:2,action:'publish',page});
+  const view=db.read();
+  assert.equal(view.profile.photo,'');
+  assert.equal(view.profile.cv,'');
+  assert.equal(view.film.poster,'');
+  assert.equal(view.salon[0],'');
+  assert.deepEqual(view.projects[0].removedImages,[]);
+  assert.equal((await call(db,'/Forhad-Hassan-CV.pdf')).statusCode,404);
+  const restored=db.state().published;
+  assert.deepEqual(restored,page);
+  const item=restored.projects[0].removedImages.pop();
+  restored.projects[0].images.splice(item.index,0,item.id);
+  restored.projects[0].coverRemoved=false;
+  restored.removed=structuredClone(initial.removed);
+  db.change({revision:3,action:'publish',page:restored});
+  assert.deepEqual(db.read(),before);
+  assert.deepEqual((await call(db,'/Forhad-Hassan-CV.pdf')).result,db.file(pdf));
+});
+test('removed items require valid flags and recoverable files',async t=>{
+  const db=session(t);
+  for (const change of [
+    p=>p.removed.photo='false',p=>p.removed.posts.pop(),p=>p.removed.posts[0]=null,
+    p=>p.projects[0].videoRemoved=1, p=>p.projects[1].removedImages.push({id:'missing',index:0}),
+  ]) {
+    const page=structuredClone(initial);
+    change(page);
+    assert.equal((await call(db,'/api/save',{revision:0,page,action:'draft'})).statusCode,400);
+  }
   assert.deepEqual(db.read(),initial);
 });

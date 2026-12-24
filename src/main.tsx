@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import portrait from './professional-portrait.jpg';
 import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
-import { initial, lines, media, formatTime, salonKeys, offline, type Portfolio, type PortfolioProject } from './portfolio';
+import { initial, lines, media, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
 
 const navigation = [
@@ -15,7 +15,7 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg aria-hidden="true" className={diagonal ? 'arrow diagonal' : 'arrow'} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>;
 }
 
-function Header({ name }: { name: string }) {
+function Header({ name, showFilm }: { name: string; showFilm:boolean }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -34,17 +34,17 @@ function Header({ name }: { name: string }) {
       <a href="#top" className="wordmark" aria-label={name + ', back to top'} onClick={() => setOpen(false)}>{name.trim().split(' ')[0].toLowerCase()}<span>.</span></a>
       <button type="button" className="menu-toggle" aria-controls="navigation" aria-expanded={open} ref={toggle} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'} <span aria-hidden="true">{open ? '×' : '+'}</span></button>
       <nav id="navigation" aria-label="Main navigation" data-open={open}>
-        {navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}{href === '#contact' && <Arrow diagonal />}</a>)}
+        {navigation.filter(([,href])=>showFilm || href!=='#featured').map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}{href === '#contact' && <Arrow diagonal />}</a>)}
       </nav>
     </div>
   </header>;
 }
 
-function Hero({ profile, company, preview, film }: { film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
+function Hero({ profile, company, preview, film, removed }: { removed: Portfolio['removed']; film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
   const split = company ? profile.intro.indexOf(company) : -1;
   const player = useRef<HTMLVideoElement>(null);
   const movie = film.video ? media(film.video) : './forhad-intro.mp4?v=e0d4bb68';
-  const poster = film.poster ? media(film.poster) : film.video ? undefined : './intro-cover.jpg?v=e0d4bb68';
+  const poster = removed.poster ? undefined : film.poster ? media(film.poster) : film.video ? undefined : './intro-cover.jpg?v=e0d4bb68';
   const [duration,setDuration] = useState(film.video ? NaN : 63);
   const [playing, setPlaying] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -63,15 +63,15 @@ function Hero({ profile, company, preview, film }: { film: Portfolio['film']; pr
     void video.play().catch(() => video.focus());
   }
 
-  return <section className="hero wrap" aria-labelledby="intro-title">
+  return <section className={removed.video?'hero wrap text-only':'hero wrap'} aria-labelledby="intro-title">
     <div className="hero-heading">
       <div className="intro-name">
-        <img src={profile.photo ? media(profile.photo) : portrait} alt={profile.name} width="56" height="56" />
+        {!removed.photo && <img src={profile.photo ? media(profile.photo) : portrait} alt={profile.name} width="56" height="56" />}
         <div><strong>{profile.name}</strong><span>{profile.location}</span></div>
       </div>
       <h1 id="intro-title">{profile.headline}</h1>
     </div>
-    <figure className="featured-film" id="featured" aria-labelledby="film-heading">
+    {!removed.video && <figure className="featured-film" id="featured" aria-labelledby="film-heading">
       <figcaption>
         <h2 id="film-heading">Featured video</h2>
         <a href={preview?movie:"./intro/"} aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
@@ -88,15 +88,15 @@ function Hero({ profile, company, preview, film }: { film: Portfolio['film']; pr
         {unavailable ? <a href={movie}>Open the MP4 directly</a> : film.video ? formatTime(duration) : 'English captions'}
         <span>{film.credit}</span>
       </p>
-    </figure>
+    </figure>}
     <div className="hero-details">
       <p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
       <div className="hero-actions">
-        <button className="primary watch-intro" type="button" onClick={toggleIntro} aria-controls="intro-player">
+        {!removed.video && <button className="primary watch-intro" type="button" onClick={toggleIntro} aria-controls="intro-player">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg>
           {playing ? 'Pause intro' : 'Watch intro'} <span>{formatTime(duration)}</span>
-        </button>
-        <a className="text-link" href={preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <span aria-hidden="true">↓</span></a>
+        </button>}
+        {!removed.cv && <a className="text-link" href={preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <span aria-hidden="true">↓</span></a>}
         <a className="browse-work" href="#work">Explore projects <Arrow /></a>
       </div>
     </div>
@@ -143,16 +143,21 @@ function Gallery({ project }: { project: PortfolioProject }) {
   </>;
 }
 
-function ProjectCard({ project, posts }: { project: PortfolioProject; posts:string[] }) {
+function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProject; posts:string[]; removedPosts:boolean[] }) {
   const care = project.illustration === 'probin-logo';
   const reel = project.illustration === 'victory-day';
   const salon = project.illustration === 'amar-salon';
+  const selected = salonPreview(removedPosts);
+  const count = removedPosts.filter(hidden=>!hidden).length;
+  const movie = !project.videoRemoved && project.video;
+  const linkText = salon && count < 10 && project.linkText === 'View all 10 posts'
+    ? (count === 1 ? 'View 1 post' : 'View '+count+' posts') : project.linkText;
   return <article className={reel || salon ? 'project reel' : 'project'}>
-    {project.video && <video className="project-video" src={media(project.video)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>}
-    {project.video && !project.images.length ? null : project.images.length ? <Gallery project={project} /> : project.illustration === 'custom' ?
+    {movie && <video className="project-video" src={media(project.video)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>}
+    {project.images.length ? <Gallery project={project} /> : movie || project.coverRemoved || (salon && !count) ? null : project.illustration === 'custom' ?
       <div className="word-cover">{project.name}</div> :
-      salon ? <a className="salon-cover" href={url(project.href)} aria-label={project.name}>
-      {['p01', 'p02', 'm05'].map(id => <img key={id} src={posts[salonKeys.indexOf(id)] ? media(posts[salonKeys.indexOf(id)]) : './amar-salon/' + id + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
+      salon ? <a className={'salon-cover tiles-'+selected.length} href={url(project.href)} aria-label={project.name}>
+      {selected.map(i => <img key={i} src={posts[i] ? media(posts[i]) : './amar-salon/' + salonKeys[i] + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
     </a> : reel ? <a className="reel-cover" href={url(project.href)} aria-label={project.name}>
       <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" width="1672" height="941" />
     </a> : <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
@@ -164,17 +169,17 @@ function ProjectCard({ project, posts }: { project: PortfolioProject; posts:stri
       <p className="project-description">{project.description}</p>
       {!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>}
       <div className="project-links">
-        {project.href && <a className="project-link" href={url(project.href)}>{project.linkText} <Arrow diagonal /></a>}
+        {project.href && (!salon||count>0) && <a className="project-link" href={url(project.href)}>{linkText} <Arrow diagonal /></a>}
         {reel && <a className="text-link" href="./victory-day/">Project details</a>}
       </div>
     </div>
   </article>;
 }
 
-function Work({ projects, salon }: Pick<Portfolio, 'projects'|'salon'>) {
+function Work({ projects, salon, removed }: Pick<Portfolio, 'projects'|'salon'|'removed'>) {
   return <section className="work section-pad wrap" id="work" aria-labelledby="work-title">
     <div className="section-heading"><h2 id="work-title">Selected projects</h2></div>
-    <div className="project-grid">{projects.filter(p => p.visible).map((project,i) => <ProjectCard project={project} posts={salon} key={i} />)}</div>
+    <div className="project-grid">{projects.filter(p => p.visible).map((project,i) => <ProjectCard project={project} posts={salon} removedPosts={removed.posts} key={i} />)}</div>
   </section>;
 }
 
@@ -250,11 +255,11 @@ function App() {
 
   return <div id="top">
     <a className="skip" href="#intro-title">Skip to content</a>
-    <Header name={page.profile.name} />
+    <Header name={page.profile.name} showFilm={!page.removed.video} />
     <main>
-      <Hero key={page.film.video} film={page.film} profile={page.profile} company={page.job.company} preview={preview} />
+      <Hero removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview} />
       <Experience job={page.job} />
-      <Work salon={page.salon} projects={page.projects} />
+      <Work removed={page.removed} salon={page.salon} projects={page.projects} />
       <About about={page.about} skillGroups={page.skillGroups} />
     </main>
     <Contact contacts={page.contacts} email={page.email} name={page.profile.name} />

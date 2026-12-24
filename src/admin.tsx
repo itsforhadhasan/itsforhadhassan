@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { initial, offline, salonKeys, type Portfolio, type PortfolioProject } from './portfolio';
+import { initial, offline, salonKeys, salonPreview, type Portfolio, type PortfolioProject } from './portfolio';
 import portrait from './professional-portrait.jpg';
 import probin from './probin-nibash.png';
 import health from './health-chain-logo.png';
-import { MediaBusy, PhotoTools, VideoEditor, originalCover, asset, photoTypes as imageTypes, request } from './media-editor';
+import { Removal, MediaBusy, PhotoTools, VideoEditor, originalCover, asset, photoTypes as imageTypes, request } from './media-editor';
 import './admin.css';
 
 type EditorState = {
@@ -21,7 +21,7 @@ const icons = {
   History: 'M3 5v5h5 M3 10a9 9 0 1 1 2 8 M12 7v6l3 2',
 };
 type Section = keyof typeof icons;
-const empty: PortfolioProject = {name:'', category:'', href:'', linkText:'View project', description:'', technologies:[], images:[], illustration:'custom', video:'', visible:true};
+const empty: PortfolioProject = {name:'', category:'', href:'', linkText:'View project', description:'', technologies:[], images:[], illustration:'custom', video:'', visible:true, videoRemoved:false, coverRemoved:false, removedImages:[]};
 const date = (stamp: string) => new Date(stamp).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
 const errorText = (err: unknown) => err instanceof Error ? err.message : 'Try again.';
 function Field({label, value, change, rows, hint, placeholder}: {
@@ -38,10 +38,15 @@ function Upload({label, onFiles, multiple, pdf}: {label:string; onFiles:(files:F
   </label>;
 }
 
-function thumbnail(project: PortfolioProject, salon?:string[]) {
+function thumbnail(project: PortfolioProject, salon?:string[], removedPosts:boolean[]=[]) {
   if (project.images.length) return asset(project.images[0]);
+  if(project.coverRemoved) return;
   switch (project.illustration) {
-    case 'amar-salon': return salon?.[0] ? asset(salon[0]) : '../amar-salon/p01.webp';
+    case 'amar-salon': {
+      const i=salonPreview(removedPosts)[0];
+      if(i===undefined) return;
+      return salon?.[i]?asset(salon[i]):'../amar-salon/'+salonKeys[i]+'.webp';
+    }
     case 'victory-day': return '../sinodtech-victory-day.jpg';
     case 'probin-logo': return probin;
     case 'health-chain-logo': return health;
@@ -78,7 +83,7 @@ function Editor({start}: {start:EditorState}) {
   const [error, setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [preview,setPreview] = useState(false);
-  const {projects,profile,job,about,skillGroups,contacts,film,salon} = page;
+  const {projects,profile,job,about,skillGroups,contacts,film,salon,removed} = page;
   const project = index !== null ? projects[index] : null;
   const dirty = JSON.stringify(page) !== JSON.stringify(state.draft ?? state.published);
   const changed = JSON.stringify(page) !== JSON.stringify(state.published);
@@ -126,8 +131,8 @@ function Editor({start}: {start:EditorState}) {
         if(!offline && id.endsWith('.pdf') !== (target==='cv')) throw new Error('Check the file type.');
         ids.push(id);
       }
-      if (target==='gallery' && project && index!==null) update(index,{images:[...new Set([...project.images,...ids])]});
-      else if(target!=='gallery') set({profile:{...profile,[target]:ids[0]}});
+      if (target==='gallery' && project && index!==null) update(index,{images:[...new Set([...project.images,...ids])],removedImages:project.removedImages.filter(x=>!ids.includes(x.id))});
+      else if(target!=='gallery') set({profile:{...profile,[target]:ids[0]},removed:{...removed,cv:false}});
     });
   }
   function fields(part:'profile'|'job'|'about', schema:[string,string,number?,string?][]) {
@@ -135,13 +140,19 @@ function Editor({start}: {start:EditorState}) {
     return schema.map(([key,label,rows,hint])=><Field key={key} label={label} hint={hint} rows={rows} value={values[key]}
       change={value=>set({[part]:{...values,[key]:value}})}/>);
   }
-  const profilePhoto=<div className="panel row media"><img src={profile.photo ? asset(profile.photo):portrait} alt="Profile" />
-    <div><h2>Profile photo</h2><p>JPG, PNG or WebP · Up to 6 MB</p></div>
-    <PhotoTools label="profile photo" src={profile.photo?asset(profile.photo):portrait} ratio={1}
-      change={photo=>set({profile:{...profile,photo}})} replaceLabel="Change photo"/>
-    {profile.photo && <button onClick={()=>set({profile:{...profile,photo:''}})}>Use original</button>}
+  function toggle(key:'photo'|'cv'|'video'|'poster') {
+    set({removed:{...removed,[key]:!removed[key]}});
+  }
+  const profilePhoto=<div className="panel row media">
+    {!removed.photo && <img src={profile.photo ? asset(profile.photo):portrait} alt="Profile" />}
+    <div><h2>Profile photo</h2><p>{removed.photo?'Removed from the page.':'JPG, PNG or WebP · Up to 6 MB'}</p></div>
+    <PhotoTools label="profile photo" src={profile.photo?asset(profile.photo):portrait} ratio={1} removed={removed.photo}
+      change={photo=>set({profile:{...profile,photo},removed:{...removed,photo:false}})} replaceLabel={removed.photo?'Add photo':'Change photo'}/>
+    {profile.photo && !removed.photo && <button onClick={()=>set({profile:{...profile,photo:''}})}>Use original</button>}
+    <Removal label="photo" removed={removed.photo} toggle={()=>toggle('photo')}/>
   </div>;
-  const poster=film.poster ? asset(film.poster) : film.video ? '' : originalCover;
+  const poster=removed.poster ? '' : film.poster ? asset(film.poster) : film.video ? '' : originalCover;
+  const setPoster=(poster:string)=>set({film:{...film,poster},removed:{...removed,poster:false}});
   function editProject(p: PortfolioProject,i:number) {
     const change=(values:Partial<PortfolioProject>)=>update(i,values);
     return <>
@@ -160,32 +171,51 @@ function Editor({start}: {start:EditorState}) {
         <div className="row spread"><h2>Project gallery · {p.images.length}/10</h2>
           {p.images.length<10 && <Upload label="Add images" multiple onFiles={files=>upload(files,'gallery')}/>}</div>
         <p>The first photo is the cover. Use JPG, PNG or WebP files up to 6 MB each.</p>
-        {!p.images.length && p.illustration!=='amar-salon' && thumbnail(p) && <div className="row original-img">
-          <img src={thumbnail(p)} alt={p.name}/>
-          <PhotoTools label="project cover" src={thumbnail(p)!} change={id=>change({images:[id]})}/>
+        {!p.images.length && p.illustration!=='custom' && <div className="row original-img">
+          {thumbnail(p,salon,removed.posts) && <img src={thumbnail(p,salon,removed.posts)} alt={p.name}/>}
+          {p.illustration!=='amar-salon' && thumbnail(p) &&
+            <PhotoTools label="project cover" src={thumbnail(p)!} change={id=>change({images:[id],removedImages:p.removedImages.filter(x=>x.id!==id)})}/>}
+          <Removal label="cover" removed={p.coverRemoved} toggle={()=>change({coverRemoved:!p.coverRemoved})}/>
         </div>}
-        {p.illustration!=='custom' && <p>Leave the gallery empty to use the built-in design.</p>}
         <div className="gallery">{p.images.map((id,n)=><div key={id}>
           <img src={asset(id)} alt={'Photo '+(n+1)} />
-          <PhotoTools label={'photo '+(n+1)} src={asset(id)} change={next=>change({images:[...new Set(p.images.map((image,k)=>n===k?next:image))]})}/>
+          <PhotoTools label={'photo '+(n+1)} src={asset(id)} change={next=>change({images:[...new Set(p.images.map((image,k)=>n===k?next:image))],removedImages:p.removedImages.filter(x=>x.id!==next)})}/>
           <button disabled={!n} onClick={()=>change({images:[id,...p.images.filter(x=>x!==id)]})}>{n ? 'Set cover' : 'Cover'}</button>
-          <button title="Remove image" aria-label={'Remove photo '+(n+1)} onClick={()=>change({images:p.images.filter(x=>x!==id)})}>×</button>
+          <button className="remove-media" aria-label={'Remove photo '+(n+1)} onClick={()=>change({
+            images:p.images.filter(x=>x!==id),
+            removedImages:[{id,index:n},...p.removedImages].slice(0,10),
+            coverRemoved:p.images.length===1 || p.coverRemoved,
+          })}>Remove</button>
         </div>)}</div>
+        {!!p.removedImages.length && <div className="restore-list">
+          <strong>Removed photos</strong>
+          <small>{p.images.length>=10?'Remove a photo to make space before restoring.':'Restore any of the last ten photos you removed.'}</small>
+          {p.removedImages.map(({id,index:position})=><div className="row original-img" key={id}>
+            <img alt="Removed photo" src={asset(id)}/>
+            <Removal label="photo" removed disabled={p.images.length>=10} toggle={()=>{
+              const images=[...p.images];images.splice(position,0,id);
+              change({images,removedImages:p.removedImages.filter(x=>x.id!==id)});
+            }}/>
+          </div>)}
+        </div>}
       </div>
       {p.illustration==='amar-salon' && <section className="panel">
         <h2>Amar Salon posts</h2><p>Change the five product posts and five memes on the project page.</p>
         <div className="gallery">{salonKeys.map((key,k)=>{
           const src=salon[k]?asset(salon[k]):'../amar-salon/'+key+'.webp';
-          const updatePost=(id:string)=>set({salon:salon.map((prev,n)=>n===k?id:prev)});
+          const hidden=removed.posts[k];
+          const show=(value:boolean)=>({...removed,posts:removed.posts.map((prev,n)=>n===k?!value:prev)});
+          const updatePost=(id:string)=>set({salon:salon.map((prev,n)=>n===k?id:prev),removed:show(true)});
           return <div key={key}>
             <strong>{k<5?'Product post '+(k+1):'Meme '+(k-4)}</strong>
-            <img src={src} alt={key}/>
-            <PhotoTools label={key.toUpperCase()} src={src} ratio={1} change={updatePost}/>
-            {salon[k] && <button onClick={()=>updatePost('')}>Use original</button>}
+            {hidden ? <span className="removed-post">Removed</span> : <img src={src} alt={key}/>}
+            <PhotoTools label={key.toUpperCase()} src={src} ratio={1} removed={hidden} replaceLabel={hidden?"Add photo":"Replace"} change={updatePost}/>
+            <Removal label="post" removed={hidden} toggle={()=>set({removed:show(hidden)})}/>
+            {salon[k] && !hidden && <button onClick={()=>updatePost('')}>Use original</button>}
           </div>
         })}</div>
       </section>}
-      <VideoEditor key={p.video} id={p.video} change={video=>change({video})}/>
+      <VideoEditor key={p.video+String(p.videoRemoved)} id={p.video} removed={p.videoRemoved} toggle={()=>change({videoRemoved:!p.videoRemoved})} change={video=>change({video,videoRemoved:false})}/>
       <div className="row spread"><button className="danger" onClick={()=>{
         if(confirm('Remove this project from the draft?')){set({projects:projects.filter((_,n)=>n!==i)});navigate('Projects');}
       }}>Remove project</button><button onClick={()=>navigate('Projects')}>Back to projects</button></div>
@@ -230,7 +260,7 @@ function Editor({start}: {start:EditorState}) {
               <button disabled={!i} aria-label={'Move '+p.name+' up'} onClick={()=>move(i,-1)}>↑</button>
               <button disabled={i===projects.length-1} aria-label={'Move '+p.name+' down'} onClick={()=>move(i,1)}>↓</button>
             </div>
-            <div className={'thumb '+(p.images.length?'custom':p.illustration)}>{thumbnail(p,salon) ? <img src={thumbnail(p,salon)} alt=""/> : (p.name[0]||'+')}</div>
+            <div className={'thumb '+(p.images.length?'custom':p.illustration)}>{thumbnail(p,salon,removed.posts) ? <img src={thumbnail(p,salon,removed.posts)} alt=""/> : (p.name[0]||'+')}</div>
             <div className="summary"><small>{p.category || 'Uncategorized'}</small><h2>{p.name || 'Untitled project'}</h2></div>
             <button className="visibility" role="switch" aria-label={'Show '+p.name} aria-checked={p.visible} onClick={()=>update(i,{visible:!p.visible})}><i/>{p.visible?'Visible':'Hidden'}</button>
             <button onClick={()=>navigate('Projects',i)}>Edit</button>
@@ -238,25 +268,27 @@ function Editor({start}: {start:EditorState}) {
           {!projects.length && <p className="panel">Use Add project to start your collection.</p>}</div>)}
         {section==='Photos & video' && <>
           {profilePhoto}
-          <VideoEditor key={film.video} id={film.video} intro poster={poster}
-            cover={poster=>set({film:{...film,poster}})}
-            change={(video,clip)=>set({film:video?{video,poster:clip?film.poster:'',credit:clip?film.credit:''}:{...initial.film}})}/>
-          <div className="panel row media movie-cover">
+          <VideoEditor key={film.video+String(removed.video)} id={film.video} intro poster={poster}
+            removed={removed.video} toggle={()=>toggle('video')}
+            cover={setPoster}
+            change={(video,clip)=>set({removed:{...removed,video:false,poster:clip?removed.poster:false},film:video?{video,poster:clip?film.poster:'',credit:clip?film.credit:''}:{...initial.film}})}/>
+          {!removed.video && <><div className="panel row media movie-cover">
             {poster && <img src={poster} alt="Video cover"/>}
-            <div><h2>Video cover</h2><p>{poster?'16:9 works best.':'Choose an image or use a video frame.'}</p></div>
-            {poster ? <PhotoTools label="video cover" src={poster} ratio={16/9} change={poster=>set({film:{...film,poster}})} replaceLabel="Change cover"/>
+            <div><h2>Video cover</h2><p>{removed.poster?'Removed from the video.':poster?'16:9 works best.':'Choose an image or use a video frame.'}</p></div>
+            {poster ? <PhotoTools label="video cover" src={poster} ratio={16/9} change={setPoster} replaceLabel="Change cover"/>
               : <Upload label="Add cover" onFiles={files=>run(async()=>{
                 if(files[0].size>6*1024*1024 || !imageTypes.split(',').includes(files[0].type))throw new Error('Choose an image up to 6 MB.');
                 const {id}=await request<{id:string}>('upload',files[0]);
-                set({film:{...film,poster:id}});
+                setPoster(id);
               })}/>}
-            {film.poster && <button onClick={()=>set({film:{...film,poster:''}})}>{film.video?'Remove cover':'Use original'}</button>}
+            {(poster || removed.poster) && <Removal label="cover" removed={removed.poster} toggle={()=>toggle('poster')}/>}
+            {film.poster && !film.video && !removed.poster && <button onClick={()=>setPoster('')}>Use original</button>}
           </div>
           <div className="panel"><Field label="Video credit (optional)" value={film.credit} change={credit=>set({film:{...film,credit}})}/>
-            {film.video && <p>The original captions only appear with the original video.</p>}</div>
+            {film.video && <p>The original captions only appear with the original video.</p>}</div></>}
           <div className="panel"><h2>Project photos and videos</h2>
             {projects.map((p,n)=><div className="row media-row" key={n}>
-              {thumbnail(p,salon)&&<img src={thumbnail(p,salon)} alt=""/>}
+              {thumbnail(p,salon,removed.posts)&&<img src={thumbnail(p,salon,removed.posts)} alt=""/>}
               <strong>{p.name||'Untitled project'}</strong>
               <button onClick={()=>{navigate('Projects',n);requestAnimationFrame(()=>document.getElementById('project-media')?.scrollIntoView());}}>Edit media</button>
             </div>)}
@@ -265,10 +297,11 @@ function Editor({start}: {start:EditorState}) {
         {section==='Profile & CV' && <>
           {profilePhoto}
           <div className="panel form">{fields('profile',[['name','Full name'],['location','Location'],['headline','Headline',2],['intro','Introduction',4]])}</div>
-          <div className="panel row media"><div><h2>CV</h2><a href={profile.cv ? asset(profile.cv) : '/Forhad-Hassan-CV.pdf?original=1'} download="Forhad-Hassan-CV.pdf">Download {profile.cv?'new':'original'} PDF ↓</a>
+          <div className="panel row media"><div><h2>CV</h2>{removed.cv?<p>Removed from the page.</p>:<a href={profile.cv ? asset(profile.cv) : '/Forhad-Hassan-CV.pdf?original=1'} download="Forhad-Hassan-CV.pdf">Download {profile.cv?'new':'original'} PDF ↓</a>}
             <p>PDF only · Up to 6 MB</p></div>
-            <Upload label="Replace CV" pdf onFiles={files=>upload(files,'cv')}/>
-            {profile.cv && <button onClick={()=>set({profile:{...profile,cv:''}})}>Use original</button>}</div>
+            <Upload label={removed.cv?"Add CV":"Replace CV"} pdf onFiles={files=>upload(files,'cv')}/>
+            <Removal label="CV" removed={removed.cv} toggle={()=>toggle('cv')}/>
+            {profile.cv && !removed.cv && <button onClick={()=>set({profile:{...profile,cv:''}})}>Use original</button>}</div>
         </>}
         {section==='Experience' && <div className="panel form">{fields('job',[
           ['role','Job title'],['company','Company'],['url','Company website'],['period','Dates'],['location','Location'],['responsibilities','Responsibilities',6,'One item per line.']

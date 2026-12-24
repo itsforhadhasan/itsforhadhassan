@@ -33,6 +33,9 @@ footer a,.back{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:830px){.brand-links{margin-top:6px}}
 @media(max-width:540px){nav{column-gap:16px}.brand-links{gap:0 18px}.brand-links a{font-size:14px}.tools button{min-height:44px}.tools strong{overflow-wrap:anywhere}.caption{align-items:baseline}.bar{flex-wrap:wrap;gap:0 8px}}
 @media(max-width:410px){nav{column-gap:19px}nav a{font-size:13px;gap:4px}.tools>div{gap:4px}.tools button{padding:8px}.tools strong{max-width:48%}}
+[hidden]{display:none!important}
+.spread.reduced{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.spread.reduced .tile{max-width:530px}
 </style>
 </head>
 <body id="top">
@@ -74,21 +77,23 @@ footer a,.back{display:inline-flex;align-items:center;min-height:44px}
 <div class="tools"><button id="prev">← Previous</button><span id="position" aria-live="polite"></span><button id="next">Next →</button></div>
 </div></dialog>
 <script>
-const $=id=>document.getElementById(id), links=[...document.querySelectorAll('.tile')],dialog=$('view'),stage=$('detail').parentElement
+const $=id=>document.getElementById(id), links=()=>[...document.querySelectorAll('.tile')],dialog=$('view'),stage=$('detail').parentElement
 let index=0
 function zoom(state){stage.classList.toggle('zoom',state); $('zoom').textContent=state?'Fit':'Zoom';$('zoom').setAttribute('aria-pressed',String(state));stage.scrollTop=0;stage.scrollLeft=0}
 function preview(n){
- index=(n+links.length)%links.length
- const link=links[index]
+ const visible=links()
+ if(!visible.length)return
+ index=(n+visible.length)%visible.length
+ const link=visible[index]
  $('detail').src=link.href
  $('detail').alt=link.querySelector('img').alt
  $('description').textContent=link.dataset.id+' / '+link.querySelector('.caption').lastChild.textContent
- $('position').textContent=(index+1)+' of '+links.length
+ $('position').textContent=(index+1)+' of '+visible.length
  $('full').href=link.href
  zoom(false)
  if(!dialog.open){dialog.showModal();$('close').focus()}
 }
-links.forEach((link,n)=>link.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||!dialog.showModal)return;e.preventDefault();preview(n)}))
+links().forEach(link=>link.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||!dialog.showModal)return;e.preventDefault();preview(links().indexOf(link))}))
 $('prev').onclick=()=>preview(index-1)
 $('next').onclick=()=>preview(index+1)
 $('close').onclick=()=>dialog.close()
@@ -98,7 +103,7 @@ dialog.addEventListener('keydown',e=>{if(!stage.classList.contains('zoom')&&['Ar
 const jump=[...document.querySelectorAll('nav a[href^="#"]')]
 function current(){
  const threshold=window.innerHeight*.42
- const active= $('memes').getBoundingClientRect().top<threshold ? 1 : 0
+ const active= !$('memes').hidden && ($('product').hidden || $('memes').getBoundingClientRect().top<threshold) ? 1 : 0
  jump.forEach((a,i)=>a.setAttribute('aria-current',String(i===active)))
 }
 window.addEventListener('scroll',current,{passive:true})

@@ -30,7 +30,10 @@
       "illustration": "amar-salon",
       "visible": true,
       "images": [],
-      "video": ""
+      "video": "",
+      "coverRemoved": false,
+      "videoRemoved": false,
+      "removedImages": []
     },
     {
       "name": "Victory Day 2026 for SinodTech",
@@ -46,7 +49,10 @@
       "illustration": "victory-day",
       "visible": true,
       "images": [],
-      "video": ""
+      "video": "",
+      "coverRemoved": false,
+      "videoRemoved": false,
+      "removedImages": []
     },
     {
       "name": "PROBIN NIBASH",
@@ -62,7 +68,10 @@
       "illustration": "probin-logo",
       "visible": true,
       "images": [],
-      "video": ""
+      "video": "",
+      "coverRemoved": false,
+      "videoRemoved": false,
+      "removedImages": []
     },
     {
       "name": "Health Chain",
@@ -79,7 +88,10 @@
       "illustration": "health-chain-logo",
       "visible": true,
       "images": [],
-      "video": ""
+      "video": "",
+      "coverRemoved": false,
+      "videoRemoved": false,
+      "removedImages": []
     }
   ],
   "about": {
@@ -152,5 +164,23 @@
     "",
     "",
     ""
-  ]
+  ],
+  "removed": {
+    "photo": false,
+    "video": false,
+    "poster": false,
+    "cv": false,
+    "posts": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  }
 }

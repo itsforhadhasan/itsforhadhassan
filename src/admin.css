@@ -199,3 +199,11 @@ iframe.mobile {max-width:390px}
   .heading h1 {font-size:32px}
   .movie-cover.media img {width:110px}
 }
+
+button.remove-media {color:#9b362d;border-color:#e5c7bf;background:#fffaf8}
+button.remove-media:not(:disabled):hover {color:#802217;border-color:#c6867a;background:#ffece6}
+button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
+.restore-list {border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.restore-list .original-img {margin-top:10px;padding-top:10px}
+.removed-post {display:grid;place-items:center;width:100%;aspect-ratio:1;background:#f2f3f0;color:var(--muted);border:1px dashed #bcc3bd;border-radius:9px;font-size:14px}
+.gallery .remove-media,.gallery .restore-media {flex-basis:100%}

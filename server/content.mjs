@@ -13,7 +13,13 @@ function unpack(json) {
   const page = JSON.parse(json);
   page.film ??= { ...initial.film };
   page.salon ??= [...initial.salon];
-  for (const project of page.projects) project.video ??= '';
+  page.removed ??= structuredClone(initial.removed);
+  for (const project of page.projects) {
+    project.video ??= '';
+    project.coverRemoved ??= false;
+    project.videoRemoved ??= false;
+    project.removedImages ??= [];
+  }
   return page;
 }
 
@@ -55,6 +61,11 @@ function validate(page, publish, lookup) {
       'A file is missing or has the wrong format. Upload it again.');
   };
   obj(page, initial);
+  obj(page.removed, initial.removed);
+  const bool = value => typeof value === 'boolean';
+  check(['photo','video','poster','cv'].every(key=>bool(page.removed[key])) &&
+    Array.isArray(page.removed.posts) && page.removed.posts.length === 10 && page.removed.posts.every(bool),
+    'Check the media visibility settings.');
   const video = id => check(id === '' || (typeof id === 'string' && mediaPattern.test(id) && id.endsWith('.mp4') && lookup(id)), 'Choose an MP4 video.');
   obj(page.film, initial.film);
   video(page.film.video);
@@ -76,6 +87,13 @@ function validate(page, publish, lookup) {
   list(page.projects, 50);
   for (const p of page.projects) {
     obj(p, initial.projects[0]);
+    check(bool(p.videoRemoved) && bool(p.coverRemoved),'Check the project visibility settings.');
+    list(p.removedImages,10);
+    for (const item of p.removedImages) {
+      obj(item,{id:'',index:0});
+      check(item.id && Number.isInteger(item.index) && item.index>=0 && item.index<10,'Invalid removed photo.');
+      media(item.id);
+    }
     video(p.video);
     check(typeof p.visible === 'boolean' && ['custom', ...initial.projects.map(x => x.illustration)].includes(p.illustration), 'Invalid project type.');
     text(p.name, 'project name');
@@ -123,6 +141,16 @@ export function openStore(filename) {
     read() {
       const page = current();
       page.projects = page.projects.filter(p => p.visible);
+      // Keep removed files available to the editor and history, out of the public response.
+      if (page.removed.photo) page.profile.photo = '';
+      if (page.removed.cv) page.profile.cv = '';
+      if (page.removed.video) page.film.video = '';
+      if (page.removed.poster || page.removed.video) page.film.poster = '';
+      page.salon = page.salon.map((id,i)=>page.removed.posts[i] ? '' : id);
+      for (const project of page.projects) {
+        project.removedImages = [];
+        if (project.videoRemoved) project.video = '';
+      }
       return page;
     },
     version(id) {

@@ -1,6 +1,9 @@
 import content from './content.json';
 
-export type PortfolioProject = Omit<(typeof content.projects)[number], 'images'> & { images: string[] };
+export type PortfolioProject = Omit<(typeof content.projects)[number], 'images'|'removedImages'> & {
+  images: string[];
+  removedImages: {id: string; index: number}[];
+};
 export type Portfolio = Omit<typeof content, 'projects'> & { projects: PortfolioProject[] };
 export const initial: Portfolio = content;
 export const offline = typeof location !== 'undefined' && (location.protocol === 'file:' ||
@@ -12,4 +15,6 @@ export const formatTime = (n: number) => {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
 export const salonKeys = ['p01','p02','p03','p04','p05','m01','m02','m03','m04','m05'];
+export const salonPreview = (removed:boolean[]) =>
+  [0,1,9,2,3,4,5,6,7,8].filter(index=>!removed[index]).slice(0,3);
 export const lines = (text: string) => text.split('\n').map(line => line.trim()).filter(Boolean);

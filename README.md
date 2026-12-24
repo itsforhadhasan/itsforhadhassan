@@ -54,6 +54,10 @@ For Amar Salon, you can also replace each of the ten posts.
 - Pause the main video and choose **Use frame as cover** to pick a cover. You can also upload a picture.
 - The original captions stay with the original video. A different video or clip will not show those captions.
 
+Choose **Remove** to take a photo, video, cover, post or CV off the page. Choose **Restore** to bring it back.
+The editor keeps the last ten removed gallery photos for each project.
+**Use original** brings back the built-in file. Removing a file from the page does not erase it from the computer.
+
 Save your draft after you apply a change. This keeps the original files safe.
 Run `npm run offline` to make the offline HTML preview. Open `offline-preview/Editor preview.html` to try changes. Open **Portfolio Editor.cmd** to save them.
 

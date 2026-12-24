@@ -224,3 +224,12 @@ h1 { font-size: clamp(34px, 5vw, 66px); line-height: 1.06; font-weight: 500; let
 .gallery-view button { padding: 10px; color: var(--blue); white-space: nowrap; }
 
 .project-video { width:100%; max-height:540px; aspect-ratio:16/9; object-fit:contain; background:#101722; border-radius:12px; margin-bottom:14px; }
+
+.hero.text-only {align-items:center}
+.hero.text-only .hero-heading,.hero.text-only .hero-details {align-self:center}
+.hero.text-only .hero-details .intro-text {margin-top:0}
+@media(max-width:830px){.hero.text-only .hero-details{margin-top:22px}}
+.salon-cover.tiles-1 {grid-template-columns:1fr;justify-items:center}
+.salon-cover.tiles-1 img {max-width:70%}
+.salon-cover.tiles-2 {grid-template-columns:repeat(2,1fr)}
+.salon-cover.tiles-2 img:first-child {grid-row:auto}
