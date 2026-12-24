@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client';
 import portrait from './professional-portrait.jpg';
 import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
-import { initial, lines, media, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
+import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
+import { Player, youtubeId, youtubeLink } from './youtube';
 
 const navigation = [
   ['Featured', '#featured'],
@@ -43,13 +44,15 @@ function Header({ name, showFilm }: { name: string; showFilm:boolean }) {
 function Hero({ profile, company, preview, film, removed }: { removed: Portfolio['removed']; film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
   const split = company ? profile.intro.indexOf(company) : -1;
   const player = useRef<HTMLVideoElement>(null);
-  const movie = film.video ? media(film.video) : './forhad-intro.mp4?v=e0d4bb68';
+  const code=youtubeId(film.video);
+  const movie = code ? youtubeLink(code) : film.video ? media(film.video) : './forhad-intro.mp4?v=e0d4bb68';
   const poster = removed.poster ? undefined : film.poster ? media(film.poster) : film.video ? undefined : './intro-cover.jpg?v=e0d4bb68';
   const [duration,setDuration] = useState(film.video ? NaN : 63);
   const [playing, setPlaying] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   function toggleIntro() {
+    if(code){setPlaying(true);document.getElementById('intro-player')?.scrollIntoView({block:'nearest'});return}
     const video = player.current;
     if (!video || video.error) {
       window.location.assign(preview?movie:'./intro/');
@@ -76,6 +79,7 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
         <h2 id="film-heading">Featured video</h2>
         <a href={preview?movie:"./intro/"} aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
       </figcaption>
+      {code ? <div id="intro-player"><Player title={'Meet '+profile.name} code={code} poster={poster} active={playing} onPlay={()=>setPlaying(true)}/></div> :
       <video ref={player} id="intro-player" width="1920" height="1080" poster={poster}
         preload="metadata" controls playsInline src={movie} onLoadedMetadata={e=>setDuration(e.currentTarget.duration)}
         aria-label={"Meet " + profile.name}
@@ -83,9 +87,9 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
         onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setUnavailable(true); }}>
         {!film.video && <track kind="captions" label="English" srcLang="en" src="./intro.vtt?v=e0d4bb68" />}
         <a href={movie}>Watch my introduction</a>
-      </video>
+      </video>}
       <p className="film-note">
-        {unavailable ? <a href={movie}>Open the MP4 directly</a> : film.video ? formatTime(duration) : 'English captions'}
+        {code ? <a href={movie} target="_blank" rel="noreferrer">Watch on YouTube ↗</a> : unavailable ? <a href={movie}>Open the MP4 directly</a> : film.video ? formatTime(duration) : 'English captions'}
         <span>{film.credit}</span>
       </p>
     </figure>}
@@ -93,10 +97,10 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
       <p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
       <div className="hero-actions">
         {!removed.video && <button className="primary watch-intro" type="button" onClick={toggleIntro} aria-controls="intro-player">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg>
-          {playing ? 'Pause intro' : 'Watch intro'} <span>{formatTime(duration)}</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing&&!code ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg>
+          {playing&&!code ? 'Pause intro' : 'Watch intro'} {!code && <span>{formatTime(duration)}</span>}
         </button>}
-        {!removed.cv && <a className="text-link" href={preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <span aria-hidden="true">↓</span></a>}
+        {!removed.cv && <a className="text-link" href={snapshot && profile.cv ? media(profile.cv) : preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <span aria-hidden="true">↓</span></a>}
         <a className="browse-work" href="#work">Explore projects <Arrow /></a>
       </div>
     </div>
@@ -149,11 +153,12 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
   const salon = project.illustration === 'amar-salon';
   const selected = salonPreview(removedPosts);
   const count = removedPosts.filter(hidden=>!hidden).length;
+  const code=youtubeId(project.video);
   const movie = !project.videoRemoved && project.video;
   const linkText = salon && count < 10 && project.linkText === 'View all 10 posts'
     ? (count === 1 ? 'View 1 post' : 'View '+count+' posts') : project.linkText;
   return <article className={reel || salon ? 'project reel' : 'project'}>
-    {movie && <video className="project-video" src={media(project.video)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>}
+    {movie && (code?<Player key={code} code={code} title={project.name+' video'}/>:<video className="project-video" src={media(project.video)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>)}
     {project.images.length ? <Gallery project={project} /> : movie || project.coverRemoved || (salon && !count) ? null : project.illustration === 'custom' ?
       <div className="word-cover">{project.name}</div> :
       salon ? <a className={'salon-cover tiles-'+selected.length} href={url(project.href)} aria-label={project.name}>
@@ -169,6 +174,7 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
       <p className="project-description">{project.description}</p>
       {!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>}
       <div className="project-links">
+        {movie && code && <a className="text-link" href={youtubeLink(code)} target="_blank" rel="noreferrer">YouTube ↗</a>}
         {project.href && (!salon||count>0) && <a className="project-link" href={url(project.href)}>{linkText} <Arrow diagonal /></a>}
         {reel && <a className="text-link" href="./victory-day/">Project details</a>}
       </div>
@@ -220,6 +226,7 @@ const preview = window.parent !== window && (offline || new URLSearchParams(loca
 
 function App() {
   const [page, setPage] = useState<Portfolio>(initial);
+  const [ready,setReady]=useState(offline || preview || location.hostname!=='forhad-hassan.vercel.app');
   useEffect(() => {
     if (preview) {
       const receive = (event: MessageEvent) => {
@@ -231,16 +238,35 @@ function App() {
       return () => window.removeEventListener('message', receive);
     }
     if(offline) return;
-    const controller = new AbortController();
-    const refresh = () => {
-      fetch('./api/portfolio', { cache:'no-store', signal: controller.signal })
-        .then(res => res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null)
-        .then(data => { if (data?.profile && !controller.signal.aborted) setPage(data); })
-        .catch(() => { /* The bundled page is also available on static hosts. */ });
+    let controller:AbortController|undefined, hadLive=false;
+    const refresh = async () => {
+      controller?.abort();
+      controller=new AbortController();
+      const signal=controller.signal;
+      for(const fallback of [false,true]){
+        if(signal.aborted || (fallback && hadLive)) return;
+        try {
+          const res=await fetch(fallback?'./published/page.json':'./api/portfolio',{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
+          if(!res.ok) continue;
+          const data=await res.json();
+          if(!signal.aborted && data?.profile){
+            useSnapshot(fallback);
+            hadLive=!fallback;
+            setPage(data);
+            setReady(true);
+            return;
+          }
+        } catch { /* Keep the last known page if the network is unavailable. */ }
+      }
+      if(!signal.aborted) setReady(true);
     };
-    refresh();
+    const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('portfolio-published'):null;
+    channel?.addEventListener('message',refresh);
+    const restore=(event:PageTransitionEvent)=>{if(event.persisted)void refresh()};
+    void refresh();
     window.addEventListener('focus', refresh);
-    return () => { controller.abort(); window.removeEventListener('focus', refresh); };
+    window.addEventListener('pageshow',restore);
+    return () => { controller?.abort();channel?.close();window.removeEventListener('pageshow',restore);window.removeEventListener('focus', refresh); };
   }, []);
   useEffect(() => {
     document.title = page.profile.name + ' | ' + page.profile.headline.replace(/\s+/g,' ') + ' Portfolio';
@@ -251,8 +277,9 @@ function App() {
     // Return links from project pages can resolve before React mounts the sections.
     const section = window.location.hash.slice(1);
     if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'instant' });
-  }, []);
+  }, [ready]);
 
+  if(!ready)return <div className="wrap" style={{paddingBlock:40}} role="status">Loading portfolio…</div>;
   return <div id="top">
     <a className="skip" href="#intro-title">Skip to content</a>
     <Header name={page.profile.name} showFilm={!page.removed.video} />

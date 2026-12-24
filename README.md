@@ -29,7 +29,19 @@ Open **Account** to change your password. If you forget it, choose **Forgot pass
 To undo a change, open the version history, load a saved version and publish it again.
 Sign out when you finish.
 
-The live editor uses private Vercel Blob storage. Removing a file hides it from the page. Older versions may still need it. Original files in this public repository stay public.
+The live editor uses private Vercel Blob storage. Removing a file hides it from the page. Older versions may still need it.
+
+### Uploads and backups
+
+For large videos, upload the video in YouTube Studio. Choose Unlisted and allow embedding. In Photos & video or a project, paste the link and click **Use video**. Check the preview, then publish. Anyone with the link can watch it. The public site and GitHub backup include the video ID.
+
+The online editor converts photos to WebP before upload. It checks for duplicate files and retries interrupted transfers twice. Direct MP4 uploads use private storage. Use a YouTube link to avoid storing a video here.
+
+**Storage & sync** shows the current file size and warns at 80%. This is not a monthly usage report. Check the Vercel dashboard for usage and transfer limits.
+
+**Live verified** means the public page data matched the saved version and its uploaded files responded without a login. Check YouTube playback separately. If you see **Not verified**, use **Storage & sync → Check again**.
+
+GitHub Actions checks the latest public page twice an hour. It saves changed text, photos, PDFs and video references under `public/published`. It skips drafts, sign-in data and MP4 files. It can miss changes replaced between runs. Deleted posts may stay in Git history. The site can read this snapshot if the API is unavailable. To start a backup by hand, open **Actions → Back up public portfolio → Run workflow**.
 
 ## Try the local editor
 

@@ -64,7 +64,7 @@ export function validate(page, publish, lookup) {
   check(['photo','video','poster','cv'].every(key=>bool(page.removed[key])) &&
     Array.isArray(page.removed.posts) && page.removed.posts.length === 10 && page.removed.posts.every(bool),
     'Check the media visibility settings.');
-  const video = id => check(id === '' || (typeof id === 'string' && mediaPattern.test(id) && id.endsWith('.mp4') && lookup(id)), 'Choose an MP4 video.');
+  const video = id => check(id === '' || (typeof id === 'string' && (/^yt:[A-Za-z0-9_-]{11}$/.test(id) || (mediaPattern.test(id) && id.endsWith('.mp4') && lookup(id)))), 'Choose an MP4 or YouTube video.');
   obj(page.film, initial.film);
   video(page.film.video);
   media(page.film.poster);

@@ -1,4 +1,4 @@
-import { get, put, head, del } from '@vercel/blob';
+import { get, put, head, del, list, BlobNotFoundError } from '@vercel/blob';
 import { createHash } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { check, initial, publicPage, validate, mediaPattern, types, fileType, maxVideo, maxUpload } from '../server/schema.mjs';
@@ -16,7 +16,31 @@ async function load() {
   return {state:await new Response(result.stream).json(),etag:result.blob.etag};
 }
 function editor({revision,saved,draft,versions}) {
-  return {revision,saved,draft,published:versions[0].page,history:versions.map(({id,stamp})=>({id,stamp}))};
+  return {revision,saved,draft,published:versions[0].page,publicHash:sha(JSON.stringify(publicPage(versions[0].page))),history:versions.map(({id,stamp})=>({id,stamp}))};
+}
+async function storage() {
+  const stats={bytes:0,photos:0,movies:0,files:0,limit:1_000_000_000};
+  let cursor;
+  do {
+    const result=await list({limit:1000,cursor});
+    for(const item of result.blobs){
+      stats.bytes+=item.size;
+      if(item.pathname.startsWith('media/')) stats.files++;
+      if(item.pathname.endsWith('.mp4')) stats.movies+=item.size;
+      if(/\.(webp|png|jpg)$/.test(item.pathname)) stats.photos+=item.size;
+    }
+    cursor=result.hasMore?result.cursor:undefined;
+  } while(cursor);
+  return stats;
+}
+async function exists(id){
+  check(typeof id==='string' && mediaPattern.test(id),'Invalid upload.');
+  try {await head('media/'+id);return true}
+  catch(error){if(error instanceof BlobNotFoundError)return false;throw error}
+}
+async function space(added){
+  const {bytes,limit}=await storage();
+  check(bytes+added<=limit*0.95,'This upload would use the storage reserve. Try a smaller file or a YouTube link.',413);
 }
 async function save({state,etag},{revision,action,page}) {
   check(revision===state.revision,'A newer edit exists. Reload before saving.',409);
@@ -25,7 +49,10 @@ async function save({state,etag},{revision,action,page}) {
   if(action!=='discard') {
     const files = new Set();
     validate(page,action==='publish',id=>!!files.add(id));
-    for(const id of files) await head('media/'+id);
+    const ids=[...files];
+    for(let i=0;i<ids.length;i+=6) await Promise.all(ids.slice(i,i+6).map(async id=>{
+      check(await exists(id),'An uploaded file is missing. Please upload it again.',409);
+    }));
   }
   if(action==='publish') {
     const versions=state.versions;
@@ -54,6 +81,8 @@ const store={
     check(data.length<=(video?maxVideo:maxUpload),'File is too large.',413);
     const ext=video?'mp4':fileType(data);
     const id=sha(data)+'.'+ext;
+    if(await exists(id)) return {id,duplicate:true};
+    await space(data.length);
     await put('media/'+id,data,{...access,allowOverwrite:true,contentType:types[ext],multipart:data.length>32*1024*1024});
     return {id};
   }
@@ -104,8 +133,12 @@ export default async function handler(req,res) {
     if(['GET','HEAD'].includes(req.method)) {
       check(['portfolio','media','cv'].includes(route),'Not found.',404);
       if(route==='media' && await account.signedIn(req)) return await serve(req,res,q.id);
-      const page=publicPage((await load()).state.versions[0].page);
-      if(route==='portfolio') return json(page);
+      const version=(await load()).state.versions[0];
+      const page=publicPage(version.page);
+      if(route==='portfolio') {
+        res.setHeader('X-Portfolio-Version', String(version.id));
+        return json(page);
+      }
       if(route==='cv') {
         check(!page.removed.cv,'CV unavailable.',404);
         if(!page.profile.cv) {res.writeHead(302,{Location:'/original-cv.pdf'});return res.end()}
@@ -121,21 +154,30 @@ export default async function handler(req,res) {
     }
     check(await account.signedIn(req),'Sign in again to continue.',401);
     const data=await body(req);
+    if(route==='storage') return json(await storage());
+    if(route==='check-file'){
+      check(Number.isInteger(data.size)&&data.size>0&&data.size<=maxVideo,'Invalid file size.');
+      const duplicate=await exists(data.id);
+      if(!duplicate) await space(data.size*(data.size>3145728?2:1));
+      return json({duplicate});
+    }
     if(route==='part') {
       check(Buffer.isBuffer(data),'Invalid upload.');
-      await put(partName(q.group,Number(q.index)),data,{...access,ttlDays:1});
+      await put(partName(q.group,Number(q.index)),data,{...access,ttlDays:1,allowOverwrite:true});
       return json({ok:true});
     }
     if(route==='finish') {
       const {group,count,kind}=data;
       check(['upload','video'].includes(kind) && Number.isInteger(count) && count>0 && count<=(kind==='video'?43:2),'Invalid file.');
       const paths=Array.from({length:count},(_,i)=>partName(group,i));
+      if(data.id && await exists(data.id)) {await del(paths).catch(()=>{});return json({id:data.id,duplicate:true})}
       const buffers=[];
-      try {
-        for(const name of paths) buffers.push(await bytes(name));
-        const raw=Buffer.concat(buffers);
-        return json(await (kind==='video'?processVideo(store,raw):store.upload(raw)));
-      } finally {await del(paths).catch(()=>{})}
+      for(const name of paths) buffers.push(await bytes(name));
+      const raw=Buffer.concat(buffers);
+      if(data.id) check(sha(raw)===data.id.split('.')[0],'Upload was incomplete. Try again.');
+      const result=await (kind==='video'?processVideo(store,raw):store.upload(raw));
+      await del(paths).catch(()=>{});
+      return json(result);
     }
     if(route==='clip') return json(await processVideo(store,data));
     if(route==='upload'||route==='video') {

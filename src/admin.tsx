@@ -6,10 +6,12 @@ import probin from './probin-nibash.png';
 import health from './health-chain-logo.png';
 import { online, Removal, MediaBusy, PhotoTools, VideoEditor, originalCover, asset, photoTypes as imageTypes, request } from './media-editor';
 import { AccountSettings, Login } from './account';
+import { Storage, TransferBar, verifyLive } from './publishing';
+import { youtubeId, youtubeCover } from './youtube';
 import './admin.css';
 
 type EditorState = {
-  published: Portfolio; draft: Portfolio | null; revision: number;
+  publicHash?:string; published: Portfolio; draft: Portfolio | null; revision: number;
   saved: string | null; history: {id: number; stamp: string}[];
 };
 const icons = {
@@ -19,6 +21,7 @@ const icons = {
   Experience: 'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 3 18 0 M12 12v3',
   'About & skills': 'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h5',
   Contact: 'M3 5h18v14H3z M3 6l9 7 9-7',
+  'Storage & sync': 'M3 5h18v6H3z M3 14h18v6H3z M6 8h3 M6 17h3',
   Account: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
   History: 'M3 5v5h5 M3 10a9 9 0 1 1 2 8 M12 7v6l3 2',
 };
@@ -42,6 +45,7 @@ function Upload({label, onFiles, multiple, pdf}: {label:string; onFiles:(files:F
 
 function thumbnail(project: PortfolioProject, salon?:string[], removedPosts:boolean[]=[]) {
   if (project.images.length) return asset(project.images[0]);
+  if(!project.videoRemoved && youtubeId(project.video)) return youtubeCover(youtubeId(project.video));
   if(project.coverRemoved) return;
   switch (project.illustration) {
     case 'amar-salon': {
@@ -114,13 +118,17 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   }
   function save(action:'draft'|'publish'|'discard') {
     if(offline && action==='discard'){setPage(start.published);setIndex(null);setMessage('');setError('');return;}
-    if(action==='publish' && !confirm(online?'Publish these changes to your live portfolio now?':'Update the portfolio on this computer? The live website will stay the same.')) return;
+    if(action==='publish' && !confirm(online?'Publish to your public site? Public text, images, CV and video links can remain in GitHub history even after removal.':'Update the portfolio on this computer? The live website will stay the same.')) return;
     if(action==='discard' && !confirm('Discard all draft changes and return to the last published version?')) return;
     void run(async()=>{
       const next = await request<EditorState>('save',{action, revision:state.revision, page});
       setState(next); setPage(next.draft ?? next.published);
       if(action==='discard') setIndex(null);
-      setMessage(action==='draft' ? 'Draft saved' : action==='publish' ? (online?'Published to the live site':'Updated locally') : 'Draft discarded');
+      if(action==='publish' && online) {
+        setMessage('Checking the public site…');
+        try { await verifyLive(next); } catch (err) { setMessage('Not verified'); throw err; }
+        setMessage('Live verified · Version '+next.history[0].id);
+      } else setMessage(action==='draft'?'Draft saved':action==='publish'?'Updated locally':'Draft discarded');
     });
   }
   function upload(files:File[], target:'cv'|'gallery') {
@@ -128,7 +136,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       if(target==='gallery' && project && files.length + project.images.length > 10) throw new Error('Choose up to 10 images per project.');
       const ids:string[]=[];
       for (const file of files) {
-        if(file.size > 6*1024*1024) throw new Error('Choose a file up to 6 MB.');
+        if((target==='cv'||!online) && file.size > 6*1024*1024) throw new Error('Choose a file up to 6 MB.');
         if(target==='cv' ? file.type!=='application/pdf' : !imageTypes.split(',').includes(file.type)) throw new Error(target==='cv' ? 'Choose a PDF file.' : 'Choose a JPG, PNG or WebP photo.');
         const {id}=await request<{id:string}>('upload',file);
         if(!offline && id.endsWith('.pdf') !== (target==='cv')) throw new Error('Check the file type.');
@@ -148,7 +156,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   }
   const profilePhoto=<div className="panel row media">
     {!removed.photo && <img src={profile.photo ? asset(profile.photo):portrait} alt="Profile" />}
-    <div><h2>Profile photo</h2><p>{removed.photo?'Removed from the page.':'JPG, PNG or WebP · Up to 6 MB'}</p></div>
+    <div><h2>Profile photo</h2><p>{removed.photo?'Removed from the page.':online?'JPG, PNG or WebP · Automatic WebP optimization':'JPG, PNG or WebP · Up to 6 MB'}</p></div>
     <PhotoTools label="profile photo" src={profile.photo?asset(profile.photo):portrait} ratio={1} removed={removed.photo}
       change={photo=>set({profile:{...profile,photo},removed:{...removed,photo:false}})} replaceLabel={removed.photo?'Add photo':'Change photo'}/>
     {profile.photo && !removed.photo && <button onClick={()=>set({profile:{...profile,photo:''}})}>Use original</button>}
@@ -173,7 +181,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       <div className="panel" id="project-media">
         <div className="row spread"><h2>Project gallery · {p.images.length}/10</h2>
           {p.images.length<10 && <Upload label="Add images" multiple onFiles={files=>upload(files,'gallery')}/>}</div>
-        <p>The first photo is the cover. Use JPG, PNG or WebP files up to 6 MB each.</p>
+        <p>The first photo is the cover. {online?'Photos are optimized before upload.':'Use JPG, PNG or WebP files up to 6 MB each.'}</p>
         {!p.images.length && p.illustration!=='custom' && <div className="row original-img">
           {thumbnail(p,salon,removed.posts) && <img src={thumbnail(p,salon,removed.posts)} alt={p.name}/>}
           {p.illustration!=='amar-salon' && thumbnail(p) &&
@@ -224,8 +232,8 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       }}>Remove project</button><button onClick={()=>navigate('Projects')}>Back to projects</button></div>
     </>;
   }
-  const tabs=(Object.keys(icons) as Section[]).filter(t=>online || t!=='Account');
-  const status=dirty ? 'Unsaved changes' : state.saved ? 'Draft saved · '+date(state.saved) : 'Up to date';
+  const tabs=(Object.keys(icons) as Section[]).filter(t=>online || (t!=='Account' && t!=='Storage & sync'));
+  const status=dirty ? 'Unsaved changes' : state.saved ? 'Draft saved · '+date(state.saved) : online?'Version '+state.history[0].id:'Up to date';
   return <MediaBusy.Provider value={setBusy}><div className="shell">
     <aside inert={busy}>
       <a className="brand" href="/" target="_blank" rel="noreferrer">forhad<span>.</span></a>
@@ -238,15 +246,16 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
     <div className="workspace">
       <header>
         <div className="row actions">
-          <span className="local">{offline?'Preview only':online?'Live site':'Local only'}</span>
-          <span className="status" role="status">{busy?'Working…':message || status}</span>
-          {section!=='Account' && <>
+          <span className="local">{offline?'Preview only':online?'Online editor':'Local only'}</span>
+          <span className="status" role="status">{busy?(message==='Checking the public site…'?message:'Working…'):message || status}</span>
+          {section!=='Account' && section!=='Storage & sync' && <>
           <button disabled={offline||busy||!dirty} onClick={()=>save('draft')}>Save draft</button>
           <button disabled={busy} onClick={()=>setPreview(true)}>Preview</button>
           <button className="primary" disabled={offline||busy||!changed} onClick={()=>save('publish')}>{online?'Publish':'Publish locally'}</button>
           </>}
           {online && <button disabled={busy} onClick={async()=>{if(!dirty||confirm('Sign out and lose unsaved changes?')){try{await request('logout');location.reload()}catch(e){setError(errorText(e))}}}}>Sign out</button>}
         </div>
+        {online && <TransferBar/>}
         {error && <div className="alert" role="alert">{error}</div>}
       </header>
       <main inert={busy}>
@@ -284,7 +293,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
             <div><h2>Video cover</h2><p>{removed.poster?'Removed from the video.':poster?'16:9 works best.':'Choose an image or use a video frame.'}</p></div>
             {poster ? <PhotoTools label="video cover" src={poster} ratio={16/9} change={setPoster} replaceLabel="Change cover"/>
               : <Upload label="Add cover" onFiles={files=>run(async()=>{
-                if(files[0].size>6*1024*1024 || !imageTypes.split(',').includes(files[0].type))throw new Error('Choose an image up to 6 MB.');
+                if((!online && files[0].size>6*1024*1024) || !imageTypes.split(',').includes(files[0].type))throw new Error('Choose an image up to 6 MB.');
                 const {id}=await request<{id:string}>('upload',files[0]);
                 setPoster(id);
               })}/>}
@@ -292,7 +301,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
             {film.poster && !film.video && !removed.poster && <button onClick={()=>setPoster('')}>Use original</button>}
           </div>
           <div className="panel"><Field label="Video credit (optional)" value={film.credit} change={credit=>set({film:{...film,credit}})}/>
-            {film.video && <p>The original captions only appear with the original video.</p>}</div></>}
+            {film.video && <p>{youtubeId(film.video)?'YouTube supplies the default thumbnail and captions.':'The original captions only appear with the original video.'}</p>}</div></>}
           <div className="panel"><h2>Project photos and videos</h2>
             {projects.map((p,n)=><div className="row media-row" key={n}>
               {thumbnail(p,salon,removed.posts)&&<img src={thumbnail(p,salon,removed.posts)} alt=""/>}
@@ -334,6 +343,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
             <button className="danger" onClick={()=>set({contacts:contacts.filter((_,n)=>i!==n)})}>Remove</button>
           </div>)}
         </>}
+        {online && section==='Storage & sync' && <Storage release={state}/>}
         {online && section==='Account' && <AccountSettings username={username} onSetup={async()=>{
           const info=await request<{username:string}>('access');
           setUsername(info.username);

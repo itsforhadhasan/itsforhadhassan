@@ -30,6 +30,22 @@ function fixture() {
   return { setup, read, browser, auth };
 }
 
+test('server expiry matches cookie lifetime for temporary, normal and remembered logins', async () => {
+  const {setup, browser, read}=fixture();
+  const client=browser();
+  for(const [route,data,seconds] of [
+    ['login',{key:setup.key},1800],
+    ['setup',setup,28800],
+    ['login',{username:setup.username,password:setup.password,remember:true},2592000],
+  ]){
+    const before=Date.now();
+    await client.send(route,data);
+    const expires=(await read()).sessions.at(-1).expires;
+    assert.ok(expires>=before+seconds*1000 && expires<=Date.now()+seconds*1000);
+    assert.ok(client.cookie().endsWith('Max-Age='+seconds));
+  }
+});
+
 test('one owner, private account, no clear text credentials, no key login after setup', async () => {
   const {setup, browser, read} = fixture();
   const first = browser(), other = browser();

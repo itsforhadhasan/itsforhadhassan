@@ -1,8 +1,36 @@
 // Keep the original standalone pages usable on a static host as well.
 (() => {
   const section = document.currentScript.dataset.page;
-  const file = id => location.protocol === 'file:' && id.startsWith('blob:') ? id : '../api/media/' + id;
+  let snapshot=false;
+  const file = id => location.protocol === 'file:' && id.startsWith('blob:') ? id : !snapshot ? '../api/media/'+id :
+    id.endsWith('.mp4')?'https://forhad-hassan.vercel.app/api/media/'+id:'../published/media/'+id;
+  function youtube(id,title) {
+    if (!/^yt:[A-Za-z0-9_-]{11}$/.test(id)) return null;
+    const frame=document.createElement('iframe');
+    frame.title=title;
+    frame.src='https://www.youtube-nocookie.com/embed/'+id.slice(3);
+    frame.allowFullscreen=true;
+    frame.allow='encrypted-media; picture-in-picture; fullscreen';
+    frame.style.cssText='display:block;aspect-ratio:16/9;width:100%;border:0;border-radius:12px';
+    return frame;
+  }
   function render(page) {
+    const name=page.profile.name;
+    const word=document.querySelector('.wordmark');
+    if(word){
+      word.firstChild.textContent=name.trim().split(' ')[0].toLowerCase();
+      word.setAttribute('aria-label',name+' portfolio');
+    }
+    const project=page.projects.find(p=>p.visible && p.illustration===(section==='salon'?'amar-salon':'victory-day'));
+    if(section!=='intro' && !project){
+      const note=document.createElement('p'),back=document.createElement('a');
+      note.textContent='This project is no longer on the portfolio.';
+      back.href='../#work';
+      back.textContent='View other projects';
+      document.body.replaceChildren(note,back);
+      document.title=name+' | Portfolio';
+      return;
+    }
     if (section === 'intro') {
       const {film,profile} = page;
       const player = document.querySelector('video');
@@ -15,6 +43,17 @@
         player.pause();
         player.remove();
         credit.textContent = 'This video is currently unavailable.';
+        return;
+      }
+      const embedded=youtube(film.video,title);
+      if(embedded){
+        player.pause();
+        player.replaceWith(embedded);
+        credit.textContent=film.credit;
+        const link=document.createElement('a');
+        link.href='https://www.youtube.com/watch?v='+film.video.slice(3);
+        link.textContent='Watch on YouTube ↗';
+        credit.after(link);
         return;
       }
       function updateTime() {
@@ -34,6 +73,17 @@
       updateTime();
     }
     if (section === 'salon') {
+      document.title=project.name+' | '+name;
+      if(project.name!=='Amar Salon ERP')document.querySelector('h1').textContent=project.name;
+      if(project.description!==originalSalon)document.querySelector('.lead').textContent=project.description;
+      if(project.video&&!project.videoRemoved){
+        const video=youtube(project.video,project.name)||document.createElement('video');
+        if(video.tagName==='VIDEO'){
+          video.controls=true;video.preload='metadata';video.playsInline=true;video.src=file(project.video);
+          video.style.width='100%';
+        }
+        document.querySelector('main').prepend(video);
+      }
       const tiles = Array.from(document.querySelectorAll('.tile'));
       tiles.forEach((tile, index) => {
         if (page.removed.posts[index]) {
@@ -68,11 +118,26 @@
       window.dispatchEvent(new Event('scroll'));
     }
     if (section === 'victory') {
-      const project = page.projects.find(p => p.illustration === 'victory-day');
-      if (!project) return;
       const cover = document.querySelector('.reel-cover');
+      document.title=project.name+' | '+name;
+      if(project.name!=='Victory Day 2026 for SinodTech')document.querySelector('h1').textContent=project.name;
+      if(project.category!=='Social media video')document.querySelector('.eyebrow').textContent=project.category;
+      if(project.description!==originalReel){
+        const paragraphs=document.querySelectorAll('.project-body > p:not(.eyebrow)');
+        paragraphs[0].textContent=project.description;
+        paragraphs[1].remove();
+      }
+      const button=document.querySelector('.hero-actions .primary');
+      document.querySelector('.hero-actions .text-link').textContent='About '+name;
+      if(/^https:\/\//i.test(project.href)){
+        cover.href=button.href=project.href;
+        button.textContent=project.linkText+' ↗';
+        cover.setAttribute('aria-label',project.linkText);
+      }else{cover.removeAttribute('href');button.remove()}
       if (project.images[0]) cover.querySelector('img').src = file(project.images[0]);
       if (project.video && !project.videoRemoved) {
+        const embedded=youtube(project.video,project.name);
+        if(embedded){cover.replaceWith(embedded);return;}
         const video = document.createElement('video');
         video.controls = true;
         video.playsInline = true;
@@ -84,12 +149,19 @@
       } else if (project.coverRemoved && !project.images.length) cover.remove();
     }
   }
+  const originalSalon="I designed five product posts and five memes for Amar Salon’s Facebook page. A barber carrying a giant receipt shows how the software cuts paperwork. A Bangla joke asks why anyone still flips through a notebook to find a booking.";
+  const originalReel="I created a Facebook reel for Bangladesh’s Victory Day. A red circle becomes the backdrop for the National Martyrs’ Memorial as its green lines rise into view.";
   if (window.parent !== window) {
     window.addEventListener('message',event => {
       if (event.source === window.parent && event.origin === location.origin && event.data?.type === 'draft') render(event.data.page);
     }, {once:true});
     window.parent.postMessage({type:'ready'},location.protocol==='file:'?'*':location.origin);
   } else if (location.protocol !== 'file:') {
-    fetch('../api/portfolio',{cache:'no-store'}).then(r => r.json()).then(render).catch(()=>{});
+    fetch('../api/portfolio',{cache:'no-store'}).then(r => {if(!r.ok)throw Error();return r.json()})
+      .catch(()=>{snapshot=true;return fetch('../published/page.json',{cache:'no-store'}).then(r=>r.json())}).then(render).catch(()=>{});
+    if(typeof BroadcastChannel!=='undefined'){
+      const channel=new BroadcastChannel('portfolio-published');
+      channel.onmessage=()=>location.reload();
+    }
   }
 })();

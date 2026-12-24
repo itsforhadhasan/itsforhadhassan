@@ -57,7 +57,7 @@ function issue(record, remember) {
   const seconds = !record.account ? 30 * 60 : remember ? 30 * day : 8 * 3600;
   const value = randomBytes(32).toString('base64url');
   record.sessions = record.sessions.filter(s => s.expires > Date.now()).slice(-7);
-  record.sessions.push({ id: digest(value), expires: Date.now() + seconds, remember });
+  record.sessions.push({ id: digest(value), expires: Date.now() + seconds * 1000, remember });
   return sessionCookie(value, seconds);
 }
 

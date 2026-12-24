@@ -26,6 +26,25 @@ async function call(store, url, data, custom = {}) {
   return res;
 }
 
+test('YouTube IDs work in both video slots and cannot carry custom embed URLs', t => {
+  const db=session(t);
+  const page=structuredClone(initial);
+  page.film.video='yt:A1b2C3d4e5z';
+  page.projects[0].video='yt:0123-5678_A';
+  db.change({revision:0,action:'publish',page});
+  assert.equal(db.read().film.video,page.film.video);
+  assert.equal(db.read().projects[0].video,page.projects[0].video);
+  page.removed.video=true;
+  page.projects[0].videoRemoved=true;
+  db.change({revision:1,action:'publish',page});
+  assert.equal(db.read().film.video,'');
+  assert.equal(db.read().projects[0].video,'');
+  for(const id of ['yt:short','https://example.org','yt:A1b2C3d4e5z?x=1']){
+    page.film.video=id;
+    assert.throws(()=>db.change({revision:2,action:'publish',page}));
+  }
+});
+
 test('draft survives a database restart and stays out of the public page', t => {
   const dir = mkdtempSync(join(tmpdir(), 'portfolio-test-'));
   const path = join(dir, 'test.sqlite');

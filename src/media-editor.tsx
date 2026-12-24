@@ -1,7 +1,9 @@
+import { transfer } from './transfers';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { formatTime, offline } from './portfolio';
 
 export const online = typeof location !== 'undefined' && location.origin === 'https://forhad-hassan.vercel.app';
+import { Player, YouTubeInput, youtubeId } from './youtube';
 export const photoTypes = 'image/jpeg,image/png,image/webp';
 export const asset = (id:string) => offline ? id : '/api/media/' + id;
 export const originalVideo = '../forhad-intro.mp4?v=e0d4bb68';
@@ -13,26 +15,20 @@ export async function request<T>(route:string, data:object = {}):Promise<T> {
     if (file) return {id: URL.createObjectURL(data)} as T;
     throw new Error('Open Portfolio Editor.cmd to save your work.');
   }
-  if(online && file && data.size>3145728) {
-    const group=crypto.randomUUID();
-    let count=0;
-    for(let i=0;i<data.size;i+=3145728) {
-      await request('part?group='+group+'&index='+count++,new File([data.slice(i,i+3145728)],'part'));
-    }
-    return request<T>('finish',{kind:route,group,count});
-  }
+  if(online && file) return await transfer(route,data) as T;
   const response = await fetch('/api/' + route, {
     method:'POST',headers:{'X-Portfolio-Editor':'1','Content-Type':file?'application/octet-stream':'application/json'},
     body:file ? data : JSON.stringify(data),
   });
   if(!response.headers.get('content-type')?.includes('application/json')) throw new Error(online?'Server unavailable. Try again shortly.':'Start the local server with Portfolio Editor.cmd.');
   const result = await response.json();
-  if(!response.ok) throw new Error(result.error);
+  if(!response.ok) throw new Error(response.status===401 && route==='save' ?
+    'Your session expired. Keep this tab open, sign in to the admin in a new tab, then retry here.' : result.error);
   return result;
 }
 
 async function imageId(file:File) {
-  if(!photoTypes.split(',').includes(file.type) || file.size>6*1024*1024)
+  if(!photoTypes.split(',').includes(file.type) || (!online && file.size>6*1024*1024))
     throw new Error('Choose a JPG, PNG or WebP image up to 6 MB.');
   const result=await request<{id:string}>('upload',file);
   if(result.id.endsWith('.pdf')) throw new Error('Choose an image file.');
@@ -156,6 +152,7 @@ type VideoProps={
   removed:boolean; toggle:()=>void;
 };
 export function VideoEditor({id,change,intro=false,poster,cover,removed,toggle}:VideoProps) {
+  const code=youtubeId(id);
   const src=id?asset(id):intro?originalVideo:'';
   const ref=useRef<HTMLVideoElement>(null);
   const [duration,setDuration]=useState(0);
@@ -176,7 +173,7 @@ export function VideoEditor({id,change,intro=false,poster,cover,removed,toggle}:
   function pick(f:File) {
     pause(); setNotice('');
     void run(async()=>{
-      if(f.size>128*1024*1024||!f.name.toLowerCase().endsWith('.mp4')) throw new Error('Choose an MP4 up to 128 MB.');
+      if(f.size>128*1024*1024||!f.name.toLowerCase().endsWith('.mp4')) throw new Error('Use a YouTube link for larger videos. Direct uploads need an MP4 up to 128 MB.');
       const result=await request<{id:string}>('video',f);
       change(result.id);
     });
@@ -202,8 +199,10 @@ export function VideoEditor({id,change,intro=false,poster,cover,removed,toggle}:
         {id && intro && !removed && <button disabled={busy} onClick={()=>{pause();change('');}}>Use original</button>}
         {src && <Removal label="video" removed={removed} disabled={busy} toggle={()=>{pause();toggle();}}/>}
       </div></div>
-    <p>{removed?'Removed from the page. Restore it or add another video.':'H.264 MP4 · Up to 128 MB · Up to 30 minutes'}</p>
-    {src && !removed && <div className="cut-grid">
+    <p>{removed?'Removed from the page. Restore it or add another video.':code?'YouTube · Edit in YouTube Studio.':'Direct upload uses storage · H.264 MP4 · 128 MB / 30 min max'}</p>
+    {!offline && <YouTubeInput current={removed?'':code} apply={value=>{pause();change(value)}}/>}
+    {code && !removed && <Player key={code} code={code} title="YouTube preview" poster={poster}/>}
+    {src && !removed && !code && <div className="cut-grid">
       <div>
         <video key={src} ref={ref} src={src} poster={poster||undefined} preload="metadata" controls playsInline muted={mute}
           onLoadedMetadata={e=>{
