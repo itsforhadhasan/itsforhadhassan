@@ -44,11 +44,12 @@ function html(id,title,style,body,extra='') {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+
     title+'</title><style>'+style+'</style></head><body>'+extra+'<div id="'+id+'"></div><script>'+body+'</script></body></html>';
 }
-const site=html('root','Portfolio preview',css('styles-')+text('dist/work-view.css'),text('dist/work-view.js')+'\n'+await bundle('src/main.tsx'));
+const shared=text('src/player.css');
+const site=html('root','Portfolio preview',shared+css('styles-')+text('dist/work-view.css'),text('dist/work-view.js')+'\n'+await bundle('src/main.tsx'));
 writeFileSync(dir+'index.html',site);
-const extra='<textarea hidden id="offline-site">'+site.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</textarea>'+
+const extra='<textarea hidden style="display:none" id="offline-site">'+site.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</textarea>'+
   '<script type="application/json" id="local-photos">'+JSON.stringify(photos)+'</script>';
-writeFileSync(dir+'Editor preview.html',html('editor','Portfolio editor preview',css('index-'),await bundle('src/admin.tsx'),extra));
+writeFileSync(dir+'Editor preview.html',html('editor','Portfolio editor preview',shared+css('index-'),await bundle('src/admin.tsx'),extra));
 for (const name of ['intro','victory-day','amar-salon']) {
   const path=dir+name+'/index.html';
   writeFileSync(path,text(path).replaceAll('../forhad-intro.mp4','../../public/forhad-intro.mp4')
