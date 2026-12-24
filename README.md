@@ -19,10 +19,15 @@ I work in digital marketing at SinodTech and study Computer Science and Engineer
 
 ## Edit the live website
 
-Open [Admin](https://forhad-hassan.vercel.app/admin/) and choose your private key file. Keep it safe. Never upload it to GitHub.
+Open [Admin](https://forhad-hassan.vercel.app/admin/). The first time, choose your private `Portfolio-Admin-Key.txt` file. Pick a username and a password with at least 15 characters. Enter the password twice and click **Set password & sign in**.
+
+Next time, use your username and password. **Remember me** keeps you signed in for 30 days. Leave it off on a shared computer. The usual session lasts eight hours.
+
+Open **Account** to change your password. If you forget it, choose **Forgot password?** on the sign-in page. Choose the original key file and set a new password. This signs out your other devices. Keep a private backup of the file. Anyone with the file can reset your password. Never add it to GitHub.
+
 **Save draft** keeps changes private. **Preview** shows the draft. **Publish** updates the website without a new deployment. Refresh the public page to see your changes.
 To undo a change, open the version history, load a saved version and publish it again.
-Sign out when you finish. The session lasts eight hours.
+Sign out when you finish.
 
 The live editor uses private Vercel Blob storage. Removing a file hides it from the page. Older versions may still need it. Original files in this public repository stay public.
 

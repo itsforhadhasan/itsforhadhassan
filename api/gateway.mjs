@@ -1,22 +1,15 @@
 import { get, put, head, del } from '@vercel/blob';
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { check, initial, publicPage, validate, mediaPattern, types, fileType, maxVideo, maxUpload } from '../server/schema.mjs';
 import { processVideo } from '../server/video.mjs';
-import verifier from '../server/verifier.mjs';
+import { accountRoutes, accountService } from '../server/account.mjs';
 
 const origin = 'https://forhad-hassan.vercel.app';
 const path = 'portfolio/state-v1.json';
 const access = {access:'private',addRandomSuffix:false};
 const sha = data => createHash('sha256').update(data).digest('hex');
-const sign = value => createHmac('sha256',process.env.BLOB_READ_WRITE_TOKEN).update('portfolio-session:'+value).digest('hex');
-const equal = (a,b) => a.length===b.length && timingSafeEqual(Buffer.from(a),Buffer.from(b));
-const cookie = '__Host-portfolio=';
-function session(req) {
-  const token = (req.headers.cookie || '').split(/; */).find(c=>c.startsWith(cookie))?.slice(cookie.length);
-  const [expiry,signature] = token?.split('.') || [];
-  return Number(expiry)>Date.now() && /^[a-f0-9]{64}$/.test(signature) && equal(sign(expiry),signature);
-}
+const account = accountService();
 async function load() {
   const result = await get(path,{access:'private',useCache:false});
   if (!result) return {state:{revision:0,saved:null,draft:null,versions:[{id:1,stamp:'2026-12-24T00:00:00Z',page:initial}]}};
@@ -108,10 +101,9 @@ export default async function handler(req,res) {
     const q={...Object.fromEntries(url.searchParams),...req.query};
     const route=q.route || url.pathname.split('/')[2];
     check(process.env.BLOB_READ_WRITE_TOKEN,'Storage unavailable.',503);
-    const owner=session(req);
     if(['GET','HEAD'].includes(req.method)) {
       check(['portfolio','media','cv'].includes(route),'Not found.',404);
-      if(route==='media' && owner) return await serve(req,res,q.id);
+      if(route==='media' && await account.signedIn(req)) return await serve(req,res,q.id);
       const page=publicPage((await load()).state.versions[0].page);
       if(route==='portfolio') return json(page);
       if(route==='cv') {
@@ -123,17 +115,11 @@ export default async function handler(req,res) {
       return await serve(req,res,q.id);
     }
     check(req.method==='POST' && req.headers.origin===origin && req.headers.host===new URL(origin).host && req.headers['x-portfolio-editor']==='1','Access denied.',403);
-    if(route==='login'||route==='logout') {
-      const login=route==='login';
-      if(login) {
-        const {key}=await body(req);
-        check(typeof key==='string' && equal(sha(key),verifier),'Invalid access key.',401);
-      }
-      const expiry=String(Date.now()+28800000);
-      res.setHeader('Set-Cookie',cookie+(login?expiry+'.'+sign(expiry):'')+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+(login?28800:0));
-      return json({ok:true});
+    if(accountRoutes.has(route)) {
+      check(Number(req.headers['content-length'] || 0) <= 8192, 'Form is too large.', 413);
+      return json(await account.handle(route,req,res,await body(req)));
     }
-    check(owner,'Sign in again to continue.',401);
+    check(await account.signedIn(req),'Sign in again to continue.',401);
     const data=await body(req);
     if(route==='part') {
       check(Buffer.isBuffer(data),'Invalid upload.');

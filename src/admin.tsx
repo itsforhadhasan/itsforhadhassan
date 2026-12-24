@@ -5,6 +5,7 @@ import portrait from './professional-portrait.jpg';
 import probin from './probin-nibash.png';
 import health from './health-chain-logo.png';
 import { online, Removal, MediaBusy, PhotoTools, VideoEditor, originalCover, asset, photoTypes as imageTypes, request } from './media-editor';
+import { AccountSettings, Login } from './account';
 import './admin.css';
 
 type EditorState = {
@@ -18,6 +19,7 @@ const icons = {
   Experience: 'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 3 18 0 M12 12v3',
   'About & skills': 'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h5',
   Contact: 'M3 5h18v14H3z M3 6l9 7 9-7',
+  Account: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
   History: 'M3 5v5h5 M3 10a9 9 0 1 1 2 8 M12 7v6l3 2',
 };
 type Section = keyof typeof icons;
@@ -74,7 +76,8 @@ function Preview({page, close}: {page:Portfolio; close:()=>void}) {
   </dialog>;
 }
 
-function Editor({start}: {start:EditorState}) {
+function Editor({start, user = ''}: {start:EditorState; user?:string}) {
+  const [username,setUsername] = useState(user);
   const [state, setState] = useState(start);
   const [page, setPage] = useState(start.draft ?? start.published);
   const [section, setSection] = useState<Section>('Photos & video');
@@ -221,7 +224,7 @@ function Editor({start}: {start:EditorState}) {
       }}>Remove project</button><button onClick={()=>navigate('Projects')}>Back to projects</button></div>
     </>;
   }
-  const tabs=Object.keys(icons) as Section[];
+  const tabs=(Object.keys(icons) as Section[]).filter(t=>online || t!=='Account');
   const status=dirty ? 'Unsaved changes' : state.saved ? 'Draft saved · '+date(state.saved) : 'Up to date';
   return <MediaBusy.Provider value={setBusy}><div className="shell">
     <aside inert={busy}>
@@ -237,14 +240,17 @@ function Editor({start}: {start:EditorState}) {
         <div className="row actions">
           <span className="local">{offline?'Preview only':online?'Live site':'Local only'}</span>
           <span className="status" role="status">{busy?'Working…':message || status}</span>
+          {section!=='Account' && <>
           <button disabled={offline||busy||!dirty} onClick={()=>save('draft')}>Save draft</button>
           <button disabled={busy} onClick={()=>setPreview(true)}>Preview</button>
           <button className="primary" disabled={offline||busy||!changed} onClick={()=>save('publish')}>{online?'Publish':'Publish locally'}</button>
-          {online && <button disabled={busy} onClick={async()=>{if(!dirty||confirm('Sign out and lose unsaved changes?')){await request('logout');location.reload()}}}>Sign out</button>}
+          </>}
+          {online && <button disabled={busy} onClick={async()=>{if(!dirty||confirm('Sign out and lose unsaved changes?')){try{await request('logout');location.reload()}catch(e){setError(errorText(e))}}}}>Sign out</button>}
         </div>
         {error && <div className="alert" role="alert">{error}</div>}
       </header>
       <main inert={busy}>
+        {online && !username && section!=='Account' && <p className="offline-note">Using your key for 30 minutes. <button className="link" onClick={()=>navigate('Account')}>Set up username and password</button></p>}
         {offline && <p className="offline-note">You can try changes here. Open <strong>Portfolio Editor.cmd</strong> to save them.</p>}
         {project && <button className="link" onClick={()=>navigate('Projects')}>← All projects</button>}
         <div className="heading row spread">
@@ -328,6 +334,10 @@ function Editor({start}: {start:EditorState}) {
             <button className="danger" onClick={()=>set({contacts:contacts.filter((_,n)=>i!==n)})}>Remove</button>
           </div>)}
         </>}
+        {online && section==='Account' && <AccountSettings username={username} onSetup={async()=>{
+          const info=await request<{username:string}>('access');
+          setUsername(info.username);
+        }}/> }
         {section==='History' && <>
           <p>Load an earlier page into the editor. The site stays the same until you publish.</p>
           {state.history.map(({id,stamp},i)=><div key={id} className="panel row spread"><div><h2>{id===1 ? 'Original portfolio' : 'Version '+id}{!i && ' · Current'}</h2><p>{date(stamp)}</p></div>
@@ -347,33 +357,11 @@ function Editor({start}: {start:EditorState}) {
 
 const root = createRoot(document.getElementById('editor')!);
 root.render(<p className="notice">Opening the editor…</p>);
-function Login() {
-  const [error,setError]=useState('');
-  const [busy,setBusy]=useState(false);
-  async function login(key:string) {
-    setBusy(true);
-    try {
-      await request('login',{key:key.trim()});
-      const start=await request<EditorState>('editor');
-      root.render(<Editor start={start}/>);
-    } catch(e) {setError(e instanceof Error?e.message:'Try again.');setBusy(false)}
-  }
-  return <main className="login-panel">
-    <img src={portrait} alt="" width="64" height="64" style={{borderRadius:'50%',objectFit:'cover'}}/>
-    <p>Forhad Hassan · Portfolio</p><h1>Sign in to edit</h1>
-    <p>Choose your private key file or enter your access key.</p>
-    <label>Key file<input type="file" accept=".txt" disabled={busy} onChange={async e=>{
-      const f=e.target.files?.[0];e.target.value='';
-      if(f && f.size<100) {const key=(await f.text()).trim();if(/^[a-zA-Z0-9_-]{43}$/.test(key))return login(key)}
-      setError('Choose Portfolio-Admin-Key.txt.');
-    }}/></label>
-    <form onSubmit={e=>{e.preventDefault();void login(String(new FormData(e.currentTarget).get('key')));}}>
-      <label>Access key<input type="password" name="key" required autoComplete="off"/></label>
-      <button className="primary" disabled={busy}>{busy?'Signing in…':'Sign in'}</button>
-    </form>
-    {error && <p role="alert">{error}</p>}<a href="/">Back to portfolio</a>
-  </main>
+async function openEditor(username:string) {
+  const start=await request<EditorState>('editor');
+  root.render(<Editor start={start} user={username}/>);
 }
-if(offline) root.render(<Editor start={{published:initial,revision:0,saved:null,draft:null,history:[{id:1,stamp:new Date().toISOString()}]}}/>);
+if(online) root.render(<Login open={openEditor}/>);
+else if(offline) root.render(<Editor start={{published:initial,revision:0,saved:null,draft:null,history:[{id:1,stamp:new Date().toISOString()}]}}/>);
 else request<EditorState>('editor').then(start=>root.render(<Editor start={start}/>))
-  .catch(()=>root.render(online?<Login/>:<div className="notice"><h1>Local editor</h1><p>Open Portfolio Editor.cmd on your computer, then visit <a href="http://127.0.0.1:4180/admin/">the local editor</a>.</p></div>));
+  .catch(()=>root.render(<div className="notice"><h1>Local editor</h1><p>Open Portfolio Editor.cmd on your computer, then visit <a href="http://127.0.0.1:4180/admin/">the local editor</a>.</p></div>));

@@ -9,7 +9,7 @@
     "preview": "vite preview --configLoader runner",
     "offline": "npm run build && node server/offline.mjs",
     "editor": "npm run build && node server/local.mjs --open",
-    "test": "node --test server/editor.test.mjs"
+    "test": "node --test server/editor.test.mjs server/account.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

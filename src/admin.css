@@ -208,7 +208,25 @@ button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
 .removed-post {display:grid;place-items:center;width:100%;aspect-ratio:1;background:#f2f3f0;color:var(--muted);border:1px dashed #bcc3bd;border-radius:9px;font-size:14px}
 .gallery .remove-media,.gallery .restore-media {flex-basis:100%}
 
-.login-panel{width:min(440px,92vw);margin:8vh auto;background:white;border:1px solid #ddd;border-radius:20px;padding:clamp(20px,4vw,38px);box-shadow:0 14px 56px #10271e0c}
-.login-panel p{line-height:1.6;color:#49615b;margin:12px 0}
-.login-panel label,.login-panel input,.login-panel button{display:block;width:100%;margin:12px 0}
-.login-panel [role=alert]{color:#a22}
+
+.login-panel {width:min(460px,94vw);margin:clamp(12px,4vh,52px) auto;background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,32px);box-shadow:0 14px 56px #10271e0c}
+.login-panel h1 {font-size:32px}
+.login-panel p,.account-card p {line-height:1.5;margin:10px 0}
+.login-brand {margin-bottom:20px}
+.login-brand img {border-radius:50%;object-fit:cover}
+.login-links {border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+.account-card {max-width:500px}
+.account-card .saved-password {padding:12px;border-radius:8px;background:#e9f6ee;color:#184f30}
+.credentials {display:grid;gap:15px;margin:20px 0 12px}
+.credentials>* {min-width:0}
+.credentials .primary {width:100%;padding:12px;font-size:16px}
+.credentials>small {margin-top:-10px}
+.credentials .toggle {gap:8px;font-weight:450}
+.credentials .alert {font-size:14px;padding:10px;border-radius:8px}
+.key-field {padding:13px;background:#f3f5ff;border-radius:10px}
+.key-field small {margin-top:2px}
+.key-field input {display:block;width:100%;margin-top:8px;font-size:13px}
+.key-field input::file-selector-button {padding:7px 10px;border-radius:6px;border:1px solid #ccd3ed;background:white;color:var(--blue);cursor:pointer}
+.password-field>div {position:relative}
+.password-field input:not([type=checkbox],[type=file]) {padding-right:68px}
+.password-field button {position:absolute;right:4px;inset-block:4px;padding:2px 10px;border:0;background:transparent;color:var(--blue)}

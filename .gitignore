@@ -3,5 +3,6 @@ dist/
 .portfolio-data/
 offline-preview/
 .env*
+Portfolio-Admin-Key*.txt
 *.sqlite*
 *.log
