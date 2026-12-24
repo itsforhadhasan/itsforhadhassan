@@ -156,7 +156,15 @@ export default async function handler(req,res) {
       check(Buffer.isBuffer(data),'Invalid file.');
       return json(await (route==='video'?processVideo(store,data):store.upload(data)));
     }
+    // Read the storage API's exact write validator before reading the document.
+    // The download server can return a different HTTP ETag for compressed JSON.
+    let guard;
+    if(route==='save' && data.revision!==0) {
+      guard=(await head(path)).etag;
+      check(guard,'Version check failed. Please reload.',409);
+    }
     const current=await load();
+    if(guard) current.etag=guard;
     if(route==='editor') return json(editor(current.state));
     if(route==='save') return json(await save(current,data));
     if(route==='version') {
