@@ -59,7 +59,7 @@ export function TransferBar() {
     {!progress.failed && <><progress max={100} value={progress.percent}/><b>{progress.percent}%</b></>}</div>;
 }
 
-type Usage={bytes:number;movies:number;photos:number;files:number;limit:number};
+type Usage={bytes:number;movies:number;photos:number;files:number;limit:number;snapshotBytes:number;backupLimit:number;backupStatus:'ok'|'warning'|'over'};
 export function Storage({release}:{release:Release}) {
   const [usage,setUsage]=useState<Usage>();
   const [error,setError]=useState('');
@@ -91,9 +91,14 @@ export function Storage({release}:{release:Release}) {
       <a href={repository+'/actions/workflows/published.yml'} target="_blank" rel="noreferrer">View backup runs or run one now ↗</a>
     </section>
     <section className="panel">
-      <h2>Private storage</h2>
+      <h2>Public images and PDFs</h2>
       {error && <p role="alert">{error}</p>}
       {usage && <>
+        <div className="row spread"><strong>GitHub backup</strong><span>{(usage.snapshotBytes/1048576).toFixed(2)} of {usage.backupLimit/1048576} MiB</span></div>
+        <progress max={usage.backupLimit} value={usage.snapshotBytes} aria-label="Public backup size"/>
+        {usage.backupStatus!=='ok' && <p className="alert">{usage.backupStatus==='over'?'The latest files exceed the backup limit. Reduce image sizes to resume backups.':'You have used at least 80% of the backup limit.'}</p>}
+        <p>Counts each published image or PDF once. Excludes videos, drafts and Git history.</p>
+        <h2>Private storage</h2>
         <div className="row spread"><strong>{size(usage.bytes)} of 1 GB</strong><span>{percent===0 && usage.bytes>0?'<0.1':percent}%</span></div>
         <progress max={usage.limit} value={usage.bytes} aria-label="Current storage"/>
         {percent>=80 && <p className="alert">Storage is nearly full. Use YouTube links for new videos.</p>}

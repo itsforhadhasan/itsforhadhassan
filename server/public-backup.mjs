@@ -1,7 +1,7 @@
 // Run in GitHub Actions. Read only anonymous public responses. No admin tokens.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, readdir, unlink } from 'node:fs/promises';
-import { validate, publicPage, mediaPattern, fileType, maxUpload } from './schema.mjs';
+import { validate, publicPage, mediaPattern, fileType, maxUpload, backupUsage } from './schema.mjs';
 
 const site='https://forhad-hassan.vercel.app';
 const dest='public/published';
@@ -33,7 +33,7 @@ for (const id of files) {
   const bytes=await readFile(path).catch(()=>download('/api/media/'+id,maxUpload));
   if(createHash('sha256').update(bytes).digest('hex')+'.'+fileType(bytes)!==id) throw Error('File mismatch');
   size+=bytes.length;
-  if(size>450*1024*1024) throw Error('Backup too large. Reduce image sizes.');
+  if(backupUsage(size)==='over') throw Error('Public images and PDFs exceed 750 MiB. Reduce image sizes.');
   await writeFile(path,bytes);
 }
 for(const id of await readdir(dest+'/media')){
@@ -41,4 +41,5 @@ for(const id of await readdir(dest+'/media')){
 }
 if(json!==(await snapshot()).json) throw Error('The live page changed. Try again.');
 await writeFile(dest+'/page.json',json);
-console.log('Public snapshot verified:',files.size,'images and PDFs.');
+if(backupUsage(size)==='warning') console.warn('::warning::Public images and PDFs use at least 80% of the backup limit.');
+console.log('Public snapshot verified:',files.size,'images and PDFs.',(size/1048576).toFixed(2),'MiB');

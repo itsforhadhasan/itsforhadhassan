@@ -4,6 +4,7 @@ import { pipeline } from 'node:stream/promises';
 import { check, initial, publicPage, validate, mediaPattern, types, fileType, maxVideo, maxUpload } from '../server/schema.mjs';
 import { processVideo } from '../server/video.mjs';
 import { accountRoutes, accountService } from '../server/account.mjs';
+import { backupLimit, backupUsage } from '../server/schema.mjs';
 
 const origin = 'https://forhad-hassan.vercel.app';
 const path = 'portfolio/state-v1.json';
@@ -19,19 +20,24 @@ function editor({revision,saved,draft,versions}) {
   return {revision,saved,draft,published:versions[0].page,publicHash:sha(JSON.stringify(publicPage(versions[0].page))),history:versions.map(({id,stamp})=>({id,stamp}))};
 }
 async function storage() {
+  const published=new Set();
+  const page=publicPage((await load()).state.versions[0].page);
+  validate(page,true,id=>{if(!id.endsWith('.mp4'))published.add('media/'+id);return true});
+  let snapshotBytes=0;
   const stats={bytes:0,photos:0,movies:0,files:0,limit:1_000_000_000};
   let cursor;
   do {
     const result=await list({limit:1000,cursor});
     for(const item of result.blobs){
       stats.bytes+=item.size;
+      if(published.has(item.pathname)) snapshotBytes+=item.size;
       if(item.pathname.startsWith('media/')) stats.files++;
       if(item.pathname.endsWith('.mp4')) stats.movies+=item.size;
       if(/\.(webp|png|jpg)$/.test(item.pathname)) stats.photos+=item.size;
     }
     cursor=result.hasMore?result.cursor:undefined;
   } while(cursor);
-  return stats;
+  return {...stats,snapshotBytes,backupLimit,backupStatus:backupUsage(snapshotBytes)};
 }
 async function exists(id){
   check(typeof id==='string' && mediaPattern.test(id),'Invalid upload.');

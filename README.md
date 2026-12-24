@@ -33,6 +33,8 @@ The live editor uses private Vercel Blob storage. Removing a file hides it from 
 
 ### Uploads and backups
 
+Each GitHub snapshot can include up to 750 MiB of public images and PDFs. **Storage & sync** warns at 600 MiB. This limit is separate from private storage and Git history.
+
 For large videos, upload the video in YouTube Studio. Choose Unlisted and allow embedding. In Photos & video or a project, paste the link and click **Use video**. Check the preview, then publish. Anyone with the link can watch it. The public site and GitHub backup include the video ID.
 
 The online editor converts photos to WebP before upload. It checks for duplicate files and retries interrupted transfers twice. Direct MP4 uploads use private storage. Use a YouTube link to avoid storing a video here.

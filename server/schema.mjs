@@ -2,6 +2,12 @@ import { readFileSync } from 'node:fs';
 
 export const initial = JSON.parse(readFileSync(new URL('../src/content.json', import.meta.url), 'utf8'));
 export const maxUpload = 6 * 1024 * 1024;
+// Limit one public snapshot, leaving room for the site and its bundled assets.
+export const backupLimit = 750 * 1024 * 1024;
+export function backupUsage(bytes) {
+  if (bytes > backupLimit) return 'over';
+  return bytes >= backupLimit * 0.8 ? 'warning' : 'ok';
+}
 export const maxVideo = 128 * 1024 * 1024;
 export const mediaPattern = /^[a-f0-9]{64}\.(?:jpg|png|webp|pdf|mp4)$/;
 export const types = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', mp4:'video/mp4' };

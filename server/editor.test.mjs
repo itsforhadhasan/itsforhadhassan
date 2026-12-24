@@ -5,7 +5,15 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
 import { api } from './api.mjs';
-import { initial, openStore, maxUpload } from './content.mjs';
+import { initial, openStore, maxUpload, backupUsage } from './content.mjs';
+
+test('snapshot warning and limit apply to the exact byte count', () => {
+  const mib = 1024 * 1024;
+  assert.equal(backupUsage(600*mib - 1), 'ok');
+  assert.equal(backupUsage(600*mib), 'warning');
+  assert.equal(backupUsage(750*mib), 'warning');
+  assert.equal(backupUsage(750*mib + 1), 'over');
+});
 
 const origin = 'http://127.0.0.1:4180';
 const host = new URL(origin).host;
