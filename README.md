@@ -26,6 +26,8 @@ Open **Edit** and find **Project cover**. The four original projects include sav
 
 ### Work folders
 
+Every project shows **View work**. When you add images, videos or links to a folder, this button opens the gallery. If the project has only a main link, visitors see a preview and can open that link. You can change the cover without adding it to a folder.
+
 - [Probin Nibash](https://www.figma.com/design/mGKXiMinf3GuMY40j38fJ4/oldage_caregiver?node-id=626-275) — 30+ mobile screens and payment flows for elderly care home staff.
 - [Health Chain](https://github.com/itsforhadhasan/Health-Chain) — JavaFX healthcare portal with role-based dashboards, appointment booking, email verification, and support chat.
 
