@@ -10,6 +10,89 @@ import { createHash } from 'node:crypto';
 import { reconcile } from './archive.mjs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import {linkCover,previewURLs,publicAddress} from './link-cover.mjs';
+
+test('preview images use a page cover first and follow relative HTTPS links',async()=>{
+  const html=`<meta content="/share.jpg?a=1&amp;b=2" property="og:image">
+    <meta name="twitter:image" content="http://invalid.example/insecure">
+    <img alt="Cover photo" src="../banner.webp">
+    <link rel="image_src" href="other.png">`;
+  const link='https://example.org/client/home';
+  assert.deepEqual(previewURLs(html,link),[
+    'https://example.org/banner.webp','https://example.org/share.jpg?a=1&b=2','https://example.org/client/other.png'
+  ]);
+  const picture=await linkCover('https://example.org/old',async url=>{
+    if(url.pathname==='/old')return {redirect:'/client/home'};
+    if(url.href===link)return {html};
+    if(url.pathname==='/banner.webp')throw Error('expired');
+    return {data:Buffer.from('sample')};
+  });
+  assert.equal(picture.url.href,'https://example.org/share.jpg?a=1&b=2');
+  assert.equal(await linkCover(link,async()=>({html:'No preview'})),null);
+  assert.equal(await linkCover(link,async()=>({redirect:'/loop'})),null);
+});
+
+test('preview requests reject private addresses and unsafe URLs',async t=>{
+  for(const ip of ['127.0.0.1','10.1.2.3','172.16.1.2','192.168.0.1','169.254.169.254','100.64.1.1','::1','0.0.0.0','224.0.0.1']){
+    assert.equal(publicAddress(ip),false);
+  }
+  assert.equal(publicAddress('8.8.8.8'),true);
+  let calls=0;
+  const read=async()=>{calls++;return {redirect:'http://example.org/insecure'}};
+  for(const href of ['file:///demo','http://example.org','https://localhost/','https://example.org:444/','https://user@example.org/']){
+    assert.equal(await linkCover(href,read),null);
+  }
+  assert.equal(calls,0);
+  assert.equal(await linkCover('https://example.org/',read),null);
+  assert.equal(calls,1);
+  const db=session(t);
+  assert.equal((await call(db,'/api/link-cover',{href:'bad'},{origin:'https://example.org'})).statusCode,403);
+  assert.equal((await call(db,'/api/link-cover',{href:'bad'})).statusCode,204);
+});
+
+test('project order and manual and automatic covers survive publishing without adding gallery items',async t=>{
+  const bundle=await build({
+    entryPoints:[fileURLToPath(new URL('../src/project-covers.ts',import.meta.url))],
+    bundle:true,platform:'node',format:'esm',write:false,loader:{'.png':'dataurl','.jpg':'dataurl','.css':'empty'},
+  });
+  const {ordinal,projectCover,coverSource,reorder}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+  const db=session(t);
+  const page=structuredClone(initial);
+  const before=page.projects.map(p=>p.name);
+  const file=id=>'/media/'+id;
+  for(const p of page.projects){
+    p.coverRemoved=true;
+    assert.ok(projectCover(p,file).startsWith('data:image/'));
+  }
+  const client=page.projects[0];
+  assert.equal(coverSource(client),'https://www.facebook.com/amarsalonERP');
+  assert.equal(coverSource(page.projects[1]),'https://www.facebook.com/sinodtechbd');
+  assert.deepEqual([1,2,3,4,11,12,13,21,22,23].map(ordinal),['1st','2nd','3rd','4th','11th','12th','13th','21st','22nd','23rd']);
+  const order=reorder(page.projects,2,0);
+  assert.deepEqual(page.projects.map(p=>p.name),before);
+  assert.deepEqual(reorder(order,0,2),page.projects);
+  page.projects=order;
+  client.coverSource='https://example.org/brand';
+  const image=db.upload(readFileSync(new URL('../public/intro-cover.jpg',import.meta.url))).id;
+  client.linkCover={href:client.coverSource,id:image};
+  assert.equal(projectCover(client,file),file(image));
+  assert.equal(projectCover({...client,coverSource:'https://example.org/new'},file),'');
+  client.coverImage=db.upload(readFileSync(new URL('../public/sinodtech-victory-day.jpg',import.meta.url))).id;
+  db.change({revision:0,action:'publish',page});
+  const live=db.read();
+  assert.deepEqual(live.projects.map(p=>p.name),[before[2],before[0],before[1],before[3]]);
+  assert.equal(projectCover(live.projects[1],file),file(client.coverImage));
+  assert.equal(live.projects[1].images.length,0);
+  client.coverImage='';
+  db.change({revision:1,action:'publish',page});
+  assert.equal(projectCover(db.read().projects[1],file),file(image));
+  client.coverSource='javascript:bad';
+  assert.throws(()=>db.change({revision:2,action:'publish',page}));
+  client.coverSource=client.linkCover.href;
+  client.linkCover.id='missing.webp';
+  assert.throws(()=>db.change({revision:2,action:'publish',page}));
+});
+
 
 test('release a private duplicate only after the GitHub bytes match', async t=>{
   const bytes=Buffer.from('archive fixture');

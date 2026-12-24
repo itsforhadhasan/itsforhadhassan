@@ -1,4 +1,5 @@
 import { check, maxUpload, maxVideo, types } from './content.mjs';
+import { sendLinkCover } from './link-cover.mjs';
 import { processVideo, rangeFor } from './video.mjs';
 
 async function body(req, max) {
@@ -80,6 +81,7 @@ export function api(store, origin) {
       }
       check(req.headers['content-type'] === 'application/json', 'Send JSON.', 415);
       const data = JSON.parse((await body(req, 512 * 1024)).toString());
+      if (path === '/api/link-cover') return await sendLinkCover(res,data.href);
       if (path === '/api/clip') return json(await processVideo(store,data));
       if (path === '/api/editor') return json(store.state());
       if (path === '/api/version') return json(store.version(data.id));

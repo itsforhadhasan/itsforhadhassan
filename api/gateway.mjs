@@ -1,3 +1,4 @@
+import { sendLinkCover } from '../server/link-cover.mjs';
 import { get, put, head, del, list, BlobNotFoundError } from '@vercel/blob';
 import { createHash } from 'node:crypto';
 import { archiveIndex, verifiedCopy, reconcile } from '../server/archive.mjs';
@@ -175,6 +176,7 @@ export default async function handler(req,res) {
     }
     check(await account.signedIn(req),'Sign in again to continue.',401);
     const data=await body(req);
+    if(route==='link-cover')return await sendLinkCover(res,data.href);
     if(route==='storage') return json(await storage('report'));
     if(route==='sync-archive') return json(await storage('sync'));
     if(route==='check-file'){

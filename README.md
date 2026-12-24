@@ -14,6 +14,18 @@ I work in digital marketing at SinodTech and study Computer Science and Engineer
 
 ## Projects
 
+Use **Priority** to choose which project appears **1st**, **2nd**, **3rd** and so on. The other projects move to make room. Hidden projects have a place in the editor but only visible projects appear on the site. Choose **Publish** to show the new order.
+
+### Project covers
+
+Open **Edit** and find **Project cover**. The four original projects include saved page images. Amar Salon and SinodTech use their Facebook page covers. Probin Nibash and Health Chain use previews from Figma and GitHub.
+
+- For a new project, add a public HTTPS link. Choose **Get preview**, **Save draft** or **Publish**. The editor looks for a public cover or preview image. Some pages block previews. You can still publish the project.
+- To use a different page for the cover, paste its link in **Cover source**. The main project link stays the same. Use **Refresh preview** when available to check for a newer image.
+- **Upload cover** adds a separate image. **Set cover** chooses a photo in the gallery. Either choice takes priority over the link. **Use link cover** returns to the automatic cover and keeps the gallery intact.
+
+### Work folders
+
 - [Probin Nibash](https://www.figma.com/design/mGKXiMinf3GuMY40j38fJ4/oldage_caregiver?node-id=626-275) — 30+ mobile screens and payment flows for elderly care home staff.
 - [Health Chain](https://github.com/itsforhadhasan/Health-Chain) — JavaFX healthcare portal with role-based dashboards, appointment booking, email verification, and support chat.
 

@@ -167,7 +167,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
       </select>
       {image?<PhotoTools label={title} src={src} change={id=>replacePhoto(ref,id)}/>:
         <button onClick={()=>open({type:kind==='link'?'link':'video',item:ref})}>Replace {kind}</button>}
-      {kind==='image'&&<button onClick={()=>save({...work,cover:work.cover===i?-1:i})}>
+      {kind==='image'&&<button onClick={()=>save({...work,cover:work.cover===i?-1:i},{coverImage:'',coverRemoved:false})}>
         {work.cover===i?'Reset cover':'Set cover'}</button>}
       {kind==='post'&&salon[i]&&<button onClick={()=>post(i,'')}>Use original</button>}
       <button className="remove-media" aria-label={'Remove '+title} onClick={()=>remove(ref)}>Remove</button>
@@ -177,7 +177,7 @@ export function WorkEditor({project:p,page,change,upload,openVideo,clearOpen}:Pr
   const removedVideo=p.videoRemoved && p.video && !list.length;
   return <section className="panel client-work" id="project-media">
     <div className="row spread"><h2>Client work</h2>{actions()}</div>
-    <p>Add work here. Your project cover stays the same unless you choose Set cover.</p>
+    <p>Choose Set cover to use an image instead of the project link preview.</p>
     <div className="work-folders">
       <button aria-pressed={folder==='all'} onClick={()=>switchTo('all')}>All work <span>{all.length}</span></button>
       {folders.map(f=><button key={f} aria-pressed={folder===f} onClick={()=>{

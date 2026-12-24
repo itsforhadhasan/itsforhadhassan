@@ -100,7 +100,18 @@ export function validate(page, publish, lookup) {
   if (publish) check(/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(page.email), 'Enter a valid email.');
   list(page.projects, 50);
   for (const p of page.projects) {
-    const {links=[],extraVideos=[],memeImages=[],work,...base}=p;
+    const {links=[],extraVideos=[],memeImages=[],work,coverImage='',coverSource='',linkCover,...base}=p;
+    media(coverImage);
+    text(coverSource,'cover source',1500,false);
+    check(!coverSource||coverSource.startsWith('https://'),'Use an https:// cover link.');
+    address(coverSource);
+    if(linkCover!==undefined){
+      obj(linkCover,{href:'',id:''});
+      text(linkCover.href,'preview link',2000);
+      check(linkCover.href.startsWith('https://'),'Use an https:// preview link.');
+      address(linkCover.href);
+      media(linkCover.id);
+    }
     const capacity=work===undefined?10:500;
     obj(base, initial.projects[0]);
     list(links,capacity);

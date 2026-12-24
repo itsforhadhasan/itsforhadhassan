@@ -10,6 +10,8 @@ import { Storage, TransferBar, verifyLive } from './publishing';
 import { youtubeId, youtubeCover } from './youtube';
 import {WorkEditor} from './work-editor';
 import {library,normalizedVideos} from './work-library';
+import {CoverEditor,Priority,prepareCovers} from './cover-editor';
+import {projectCover,reorder} from './project-covers';
 import './admin.css';
 
 type EditorState = {
@@ -46,10 +48,11 @@ function Upload({label, onFiles, multiple, pdf}: {label:string; onFiles:(files:F
 }
 
 function thumbnail(project: PortfolioProject, salon?:string[], removedPosts:boolean[]=[]) {
-  const index=project.work?.cover??0;
-  if (project.images[index]) return asset(project.images[index]);
+  const cover=projectCover(project,asset);
+  if(cover)return cover;
+  if(project.images.length)return asset(project.images[0]);
   if(!project.work && !project.videoRemoved && youtubeId(project.video)) return youtubeCover(youtubeId(project.video));
-  if(project.coverRemoved) return;
+
   switch (project.illustration) {
     case 'amar-salon': {
       const i=salonPreview(removedPosts)[0];
@@ -106,9 +109,10 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   const navigate = (area:Section, i:number|null = null) => {
     setOpenVideo(false); setSection(area); setIndex(i); setError(''); setMessage(''); window.scrollTo(0,0);
   };
-  function move(i:number,delta:number) {
-    const items=[...projects];
-    items.splice(i+delta,0,...items.splice(i,1)); set({projects:items});
+  function move(from:number,to:number) {
+    if(from===to || to<0 || to>=projects.length)return;
+    set({projects:reorder(projects,from,to)});
+    if(index===from)setIndex(to);
   }
   useEffect(()=>{
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true};
@@ -125,7 +129,8 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
     if(action==='publish' && !confirm(online?'Publish to your public site? Public text, images, CV and video links can remain in GitHub history even after removal.':'Update the portfolio on this computer? The live website will stay the same.')) return;
     if(action==='discard' && !confirm('Discard all draft changes and return to the last published version?')) return;
     void run(async()=>{
-      const next = await request<EditorState>('save',{action, revision:state.revision, page});
+      const ready=action==='discard'?page:await prepareCovers(page);
+      const next = await request<EditorState>('save',{action, revision:state.revision, page:ready});
       setState(next); setPage(next.draft ?? next.published);
       if(action==='discard') setIndex(null);
       if(action==='publish' && online) {
@@ -208,20 +213,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
     return <>
       <WorkEditor key={i} page={page} project={p} change={change} upload={(files,category)=>upload(files,'gallery',i,category)}
         openVideo={openVideo} clearOpen={()=>setOpenVideo(false)}/>
-      {p.illustration!=='custom' && (p.work?p.work.cover<0:!p.images.length) && <div className="panel row media">
-        {thumbnail(p,salon,removed.posts) && <img src={thumbnail(p,salon,removed.posts)} alt={p.name}/>}
-        <strong>Project cover</strong>
-        {p.illustration!=='amar-salon' && thumbnail(p) && library(p,removed.posts).entries.length<500 &&
-          <PhotoTools label="project cover" src={thumbnail(p)!} change={id=>{
-            const work=library(p,removed.posts);
-            const images=[...p.images,id];
-            const cover=images.length-1;
-            change({...normalizedVideos(p),images,removedImages:p.removedImages.filter(v=>v.id!==id),
-              work:{...work,cover,images:work.images||[],entries:[...work.entries,{kind:'image',index:cover,folder:'images',category:''}]}});
-          }}/>}
-
-        <Removal label="cover" removed={p.coverRemoved} toggle={()=>change({coverRemoved:!p.coverRemoved})}/>
-      </div>}
+      <CoverEditor project={p} posts={removed.posts} change={change} run={run}/>
       <div className="panel form">
         <Field label="Project name" value={p.name} change={name=>change({name})} />
         <Field label="Project category" placeholder="Social media design" value={p.category} change={category=>change({category})} />
@@ -275,23 +267,21 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         {project && <button className="link" onClick={()=>navigate('Projects')}>← All projects</button>}
         <div className="heading row spread">
           <div><h1>{project ? (project.name||'New project') : section}</h1>
-            {section==='Projects' && !project && <p>{projects.filter(p=>p.visible).length} visible · Change the order or edit a project.</p>}
+            {section==='Projects' && !project && <p>{projects.filter(p=>p.visible).length} visible · Choose a priority to move a project. The list includes hidden projects.</p>}
           </div>
+          {project && index!==null && <Priority project={project} index={index} count={projects.length} move={move}/>}
           {section==='Projects' && !project && <button className="primary" onClick={()=>{
             set({projects:[{...empty},...projects]});navigate('Projects',0);
           }}>＋ Add project</button>}
         </div>
         {section==='Projects'&&!project && <div className="panel row spread">
           <div><h2>Have a link to your work?</h2><p>Share a website, Drive folder, Figma design or social post. No upload needed.</p></div>
-          <button onClick={()=>{set({projects:[{...empty,category:'Project',linkText:'View work',coverRemoved:true},...projects]});navigate('Projects',0)}}>＋ Link project</button>
+          <button onClick={()=>{set({projects:[{...empty,category:'Project',linkText:'View work'},...projects]});navigate('Projects',0)}}>＋ Link project</button>
         </div>}
         {section==='Projects' && (project && index!==null ? editProject(project,index) :
           <div className="list">{projects.map((p,i)=><article key={i} className={'project row '+(!p.visible?'hidden':'')}>
-            <div className="order">
-              <button disabled={!i} aria-label={'Move '+p.name+' up'} onClick={()=>move(i,-1)}>↑</button>
-              <button disabled={i===projects.length-1} aria-label={'Move '+p.name+' down'} onClick={()=>move(i,1)}>↓</button>
-            </div>
-            <div className={'thumb '+(p.images.length?'custom':p.illustration)}>{thumbnail(p,salon,removed.posts) ? <img src={thumbnail(p,salon,removed.posts)} alt=""/> : (p.name[0]||'+')}</div>
+            <Priority project={p} index={i} count={projects.length} move={move}/>
+            <div className={'thumb '+(projectCover(p,asset)||p.images.length?'custom':p.illustration)}>{thumbnail(p,salon,removed.posts) ? <img src={thumbnail(p,salon,removed.posts)} alt=""/> : (p.name[0]||'+')}</div>
             <div className="summary"><small>{p.category || 'Uncategorized'}</small><h2>{p.name || 'Untitled project'}</h2>{mediaActions(p,i)}</div>
             <button className="visibility" role="switch" aria-label={'Show '+p.name} aria-checked={p.visible} onClick={()=>update(i,{visible:!p.visible})}><i/>{p.visible?'Visible':'Hidden'}</button>
             <button onClick={()=>navigate('Projects',i)}>Edit</button>

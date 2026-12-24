@@ -15,6 +15,9 @@ export type WorkLibrary={
 };
 export type PortfolioProject = Omit<(typeof content.projects)[number], 'images'|'removedImages'> & {
   work?:WorkLibrary;
+  coverImage?:string;
+  coverSource?:string;
+  linkCover?:{href:string;id:string};
   links?:{label:string;href:string}[];
   images: string[];
   memeImages?: string[];

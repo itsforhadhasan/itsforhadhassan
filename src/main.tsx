@@ -5,6 +5,7 @@ import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
 import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
+import {projectCover,manualCover,coverSource} from './project-covers';
 import { Player, youtubeId, youtubeLink } from './youtube';
 
 const navigation = [
@@ -128,14 +129,14 @@ function url(value: string) {
   return /^(https:\/\/|tel:)/i.test(value) || ['./amar-salon/', './victory-day/', './intro/'].includes(value) ? value : undefined;
 }
 
-function Gallery({ project }: { project: PortfolioProject }) {
+function Gallery({ project, cover }: { project: PortfolioProject; cover:string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const count = project.images.length;
   const go = (step: number) => setIndex(i => (i + step + count) % count);
   return <>
     <button type="button" className="gallery-cover" onClick={() => { setIndex(0); dialog.current?.showModal(); }}>
-      <img src={media(project.images[0])} alt={project.name} loading="lazy" />
+      <img src={cover||media(project.images[0])} onError={e=>{const src=media(project.images[0]);if(e.currentTarget.getAttribute('src')!==src)e.currentTarget.src=src}} alt={project.name} loading="lazy" />
       <span>{count > 1 ? 'View ' + count + ' images' : 'View image'} ↗</span>
     </button>
     <dialog aria-label={project.name} ref={dialog} className="gallery-view" onKeyDown={e => {
@@ -155,7 +156,7 @@ declare global {
   }
 }
 
-function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProject; posts:string[]; removedPosts:boolean[] }) {
+function ProjectCard({ project, posts, removedPosts, wide }: { wide:boolean; project: PortfolioProject; posts:string[]; removedPosts:boolean[] }) {
   const care = project.illustration === 'probin-logo';
   const reel = project.illustration === 'victory-day';
   const salon = project.illustration === 'amar-salon';
@@ -178,10 +179,18 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
     ? project.description.replace('five product posts and five memes','social media posts') : project.description;
   const linkText = salon && count !== 10 && project.linkText === 'View all 10 posts'
     ? (count === 1 ? 'View 1 post' : 'View '+count+' posts') : project.linkText;
-  const player = !library && movie && !external && (code?<Player key={code} code={code} title={project.name+' video'}/>:<video className="project-video" src={media(movie)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>);
-  const visual = library && project.images[library.cover] ?
-    <button type="button" className="gallery-cover" onClick={openWork}><img alt={project.name} loading="lazy" src={media(project.images[library.cover])}/><span>View work ↗</span></button> :
-    !library && project.images.length ? <Gallery project={project} /> : (!library && movie) || project.coverRemoved || (salon && !selected.length) ? null : project.illustration === 'custom' ?
+  const cover=projectCover(project,media);
+  const [failed,setFailed]=useState<string[]>([]);
+  const first=project.images[0]?media(project.images[0]):'';
+  const image=[cover,first].find(src=>src&&!failed.includes(src))||'';
+  const player = !library && movie && !external && (code?<Player key={code} code={code} poster={image||undefined} title={project.name+' video'}/>:<video className="project-video" poster={image||undefined} src={media(movie)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>);
+  const picture=<img src={image||undefined} alt={project.name} loading="lazy" onError={()=>setFailed(prev=>[...prev,image])}/>;
+  const style='linked-cover'+(salon&&image===cover&&!manualCover(project)&&!project.coverSource?' salon-banner':'');
+  const visual = !library && project.images.length ? <Gallery project={project} cover={cover}/> :
+    player ? null : image ? (library?.entries.length ?
+      <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name}>{picture}</button> :
+      <a className={style} href={url(project.href||coverSource(project))}>{picture}</a>) :
+    project.illustration === 'custom' || (salon && !selected.length) ?
       <div className="word-cover">{project.name}</div> :
       salon ? <a className={'salon-cover tiles-'+selected.length} href={url(project.href)} aria-label={project.name} onClick={library?e=>{e.preventDefault();openWork()}:undefined}>
       {selected.map(i => <img key={i} src={posts[i] ? media(posts[i]) : './amar-salon/' + salonKeys[i] + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
@@ -190,7 +199,7 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
     </a> : <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
       <div className="cover-object"><div className="imprint"><img src={care ? probinLogo : healthLogo} alt="" loading="lazy" /></div></div>
     </div>;
-  return <article className={reel || salon ? 'project reel' : 'project'}>
+  return <article className={wide ? 'project reel' : 'project'}>
     {player && visual ? <div className="project-media-stack">{player}{visual}</div> : player || visual}
     <div className="project-body">
       <p className="eyebrow">{project.category}</p>
@@ -217,9 +226,16 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
 }
 
 function Work({ projects, salon, removed }: Pick<Portfolio, 'projects'|'salon'|'removed'>) {
+  const visible=projects.filter(p=>p.visible);
+  const wide=visible.map(p=>['amar-salon','victory-day'].includes(p.illustration));
+  // A single card before a wide project should fill its row after reordering.
+  for(let i=0;i<wide.length;i++){
+    if(!wide[i] && wide[i+1]===false)i++;
+    else wide[i]=true;
+  }
   return <section className="work section-pad wrap" id="work" aria-labelledby="work-title">
     <div className="section-heading"><h2 id="work-title">Selected projects</h2></div>
-    <div className="project-grid">{projects.filter(p => p.visible).map((project,i) => <ProjectCard project={project} posts={salon} removedPosts={removed.posts} key={i} />)}</div>
+    <div className="project-grid">{visible.map((project,i) => <ProjectCard wide={wide[i]} project={project} posts={salon} removedPosts={removed.posts} key={i} />)}</div>
   </section>;
 }
 

@@ -192,17 +192,15 @@
         button.textContent=project.linkText+' ↗';
         cover.setAttribute('aria-label',project.linkText);
       }else{cover.removeAttribute('href');button.remove()}
+      const selected=project.coverImage||project.images[project.work?.cover??0]||project.linkCover?.id;
+      if(selected)cover.querySelector('img').src=file(selected);
       if(project.work){
-        const image=project.images[project.work.cover];
-        if(image)cover.querySelector('img').src=file(image);
-        else if(project.coverRemoved)cover.remove();
         const library=document.createElement('div');
         document.querySelector('main').append(library);
         window.renderProjectWork(library,project,page.salon,file,'../amar-salon/');
         return;
       }
-      if (project.images[0]) cover.querySelector('img').src = file(project.images[0]);
-      const first = project.video && !project.videoRemoved ? 0 : 1;
+      const first = (project.video && !project.videoRemoved) || selected!==project.images[0] ? 0 : 1;
       for (const id of project.images.slice(first)) {
         const photo = document.createElement('a');
         photo.href = file(id);
@@ -223,9 +221,9 @@
         video.preload = 'metadata';
         video.src = file(project.video);
         video.className = 'project-video';
-        if (project.images[0]) video.poster = file(project.images[0]);
+        if (selected) video.poster = file(selected);
         cover.replaceWith(video);
-      } else if (project.coverRemoved && !project.images.length) cover.remove();
+      }
     }
   }
   const originalSalon="I designed five product posts and five memes for Amar Salon’s Facebook page. A barber carrying a giant receipt shows how the software cuts paperwork. A Bangla joke asks why anyone still flips through a notebook to find a booking.";
