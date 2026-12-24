@@ -1,0 +1,34 @@
+name: Back up public portfolio
+on:
+  schedule:
+    - cron: '19,49 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/published.yml', 'server/public-backup.mjs']
+
+permissions:
+  contents: write
+concurrency: portfolio-public-backup
+
+jobs:
+  save:
+    if: github.ref == 'refs/heads/main' && github.repository == 'itsforhadhasan/itsforhadhassan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Save only public text, video references, photos and CV
+        run: |
+          node server/public-backup.mjs
+          git add -- public/published
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Back up the published portfolio"
+          git push origin HEAD:main
