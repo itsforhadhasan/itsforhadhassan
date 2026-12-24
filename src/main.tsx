@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import portrait from './professional-portrait.jpg';
 import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
-import { initial, lines, media, type Portfolio, type PortfolioProject } from './portfolio';
+import { initial, lines, media, formatTime, salonKeys, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
 
 const navigation = [
@@ -40,16 +40,19 @@ function Header({ name }: { name: string }) {
   </header>;
 }
 
-function Hero({ profile, company, preview }: { profile: Portfolio['profile']; company: string; preview: boolean }) {
+function Hero({ profile, company, preview, film }: { film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
   const split = company ? profile.intro.indexOf(company) : -1;
   const player = useRef<HTMLVideoElement>(null);
+  const movie = film.video ? media(film.video) : './forhad-intro.mp4?v=e0d4bb68';
+  const poster = film.poster ? media(film.poster) : film.video ? undefined : './intro-cover.jpg?v=e0d4bb68';
+  const [duration,setDuration] = useState(film.video ? NaN : 63);
   const [playing, setPlaying] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   function toggleIntro() {
     const video = player.current;
     if (!video || video.error) {
-      window.location.assign('./intro/');
+      window.location.assign(preview?movie:'./intro/');
       return;
     }
     if (!video.paused) {
@@ -71,19 +74,19 @@ function Hero({ profile, company, preview }: { profile: Portfolio['profile']; co
     <figure className="featured-film" id="featured" aria-labelledby="film-heading">
       <figcaption>
         <h2 id="film-heading">Featured video</h2>
-        <a href="./intro/" aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
+        <a href={preview?movie:"./intro/"} aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
       </figcaption>
-      <video ref={player} id="intro-player" width="1920" height="1080" poster="./intro-cover.jpg?v=e0d4bb68"
-        preload="metadata" controls playsInline src="./forhad-intro.mp4?v=e0d4bb68"
-        aria-label={"Meet " + profile.name + ", a 63-second introduction"}
+      <video ref={player} id="intro-player" width="1920" height="1080" poster={poster}
+        preload="metadata" controls playsInline src={movie} onLoadedMetadata={e=>setDuration(e.currentTarget.duration)}
+        aria-label={"Meet " + profile.name}
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setUnavailable(true); }}>
-        <track kind="captions" label="English" srcLang="en" src="./intro.vtt?v=e0d4bb68" />
-        <a href="./forhad-intro.mp4?v=e0d4bb68">Watch my introduction</a>
+        {!film.video && <track kind="captions" label="English" srcLang="en" src="./intro.vtt?v=e0d4bb68" />}
+        <a href={movie}>Watch my introduction</a>
       </video>
       <p className="film-note">
-        {unavailable ? <a href="./forhad-intro.mp4?v=e0d4bb68">Open the MP4 directly</a> : 'English captions'}
-        <span>AI narration by ElevenLabs</span>
+        {unavailable ? <a href={movie}>Open the MP4 directly</a> : film.video ? formatTime(duration) : 'English captions'}
+        <span>{film.credit}</span>
       </p>
     </figure>
     <div className="hero-details">
@@ -91,7 +94,7 @@ function Hero({ profile, company, preview }: { profile: Portfolio['profile']; co
       <div className="hero-actions">
         <button className="primary watch-intro" type="button" onClick={toggleIntro} aria-controls="intro-player">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg>
-          {playing ? 'Pause intro' : 'Watch intro'} <span>1:03</span>
+          {playing ? 'Pause intro' : 'Watch intro'} <span>{formatTime(duration)}</span>
         </button>
         <a className="text-link" href={preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <span aria-hidden="true">↓</span></a>
         <a className="browse-work" href="#work">Explore projects <Arrow /></a>
@@ -140,15 +143,16 @@ function Gallery({ project }: { project: PortfolioProject }) {
   </>;
 }
 
-function ProjectCard({ project }: { project: PortfolioProject }) {
+function ProjectCard({ project, posts }: { project: PortfolioProject; posts:string[] }) {
   const care = project.illustration === 'probin-logo';
   const reel = project.illustration === 'victory-day';
   const salon = project.illustration === 'amar-salon';
   return <article className={reel || salon ? 'project reel' : 'project'}>
-    {project.images.length ? <Gallery project={project} /> : project.illustration === 'custom' ?
+    {project.video && <video className="project-video" src={media(project.video)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>}
+    {project.video && !project.images.length ? null : project.images.length ? <Gallery project={project} /> : project.illustration === 'custom' ?
       <div className="word-cover">{project.name}</div> :
       salon ? <a className="salon-cover" href={url(project.href)} aria-label={project.name}>
-      {['p01', 'p02', 'm05'].map(id => <img key={id} src={'./amar-salon/' + id + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
+      {['p01', 'p02', 'm05'].map(id => <img key={id} src={posts[salonKeys.indexOf(id)] ? media(posts[salonKeys.indexOf(id)]) : './amar-salon/' + id + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
     </a> : reel ? <a className="reel-cover" href={url(project.href)} aria-label={project.name}>
       <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" width="1672" height="941" />
     </a> : <div className={'cover ' + (care ? 'care' : 'health')} aria-hidden="true">
@@ -167,10 +171,10 @@ function ProjectCard({ project }: { project: PortfolioProject }) {
   </article>;
 }
 
-function Work({ projects }: { projects: PortfolioProject[] }) {
+function Work({ projects, salon }: Pick<Portfolio, 'projects'|'salon'>) {
   return <section className="work section-pad wrap" id="work" aria-labelledby="work-title">
     <div className="section-heading"><h2 id="work-title">Selected projects</h2></div>
-    <div className="project-grid">{projects.filter(p => p.visible).map((project,i) => <ProjectCard project={project} key={i} />)}</div>
+    <div className="project-grid">{projects.filter(p => p.visible).map((project,i) => <ProjectCard project={project} posts={salon} key={i} />)}</div>
   </section>;
 }
 
@@ -207,20 +211,21 @@ function Contact({ email, contacts, name }: Pick<Portfolio, 'email' | 'contacts'
   </footer>;
 }
 
-const preview = window.parent !== window && new URLSearchParams(location.search).has('preview');
+const preview = window.parent !== window && (offline || new URLSearchParams(location.search).has('preview'));
 
 function App() {
   const [page, setPage] = useState<Portfolio>(initial);
   useEffect(() => {
     if (preview) {
       const receive = (event: MessageEvent) => {
-        if (event.origin === location.origin && event.source === window.parent && event.data?.type === 'draft')
+        if ((event.origin === location.origin || (offline && event.origin==='null')) && event.source === window.parent && event.data?.type === 'draft')
           setPage(event.data.page);
       };
       window.addEventListener('message', receive);
-      window.parent.postMessage({type:'ready'}, location.origin);
+      window.parent.postMessage({type:'ready'}, offline?'*':location.origin);
       return () => window.removeEventListener('message', receive);
     }
+    if(offline) return;
     const controller = new AbortController();
     const refresh = () => {
       fetch('./api/portfolio', { cache:'no-store', signal: controller.signal })
@@ -247,9 +252,9 @@ function App() {
     <a className="skip" href="#intro-title">Skip to content</a>
     <Header name={page.profile.name} />
     <main>
-      <Hero profile={page.profile} company={page.job.company} preview={preview} />
+      <Hero key={page.film.video} film={page.film} profile={page.profile} company={page.job.company} preview={preview} />
       <Experience job={page.job} />
-      <Work projects={page.projects} />
+      <Work salon={page.salon} projects={page.projects} />
       <About about={page.about} skillGroups={page.skillGroups} />
     </main>
     <Contact contacts={page.contacts} email={page.email} name={page.profile.name} />

@@ -1,4 +1,5 @@
-import { check, maxUpload, types } from './content.mjs';
+import { check, maxUpload, maxVideo, types } from './content.mjs';
+import { processVideo, rangeFor } from './video.mjs';
 
 async function body(req, max) {
   check(Number(req.headers['content-length'] || 0) <= max, 'File too large.', 413);
@@ -36,8 +37,26 @@ export function api(store, origin) {
           res.setHeader('Content-Type', 'application/pdf');
           return next();
         }
-        const data = store.file(id);
         const ext = id.split('.').at(-1);
+        if (ext === 'mp4') {
+          const size = store.size(id);
+          const range = rangeFor(req.headers.range,size);
+          res.setHeader('Accept-Ranges','bytes');
+          if (!range) {
+            res.statusCode=416;
+            res.setHeader('Content-Range','bytes */'+size);
+            return res.end();
+          }
+          const [start,end] = range;
+          if (req.headers.range) {
+            res.statusCode=206;
+            res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size);
+          }
+          res.setHeader('Content-Type',types.mp4);
+          res.setHeader('Content-Length',end-start+1);
+          return res.end(req.method === 'HEAD' ? undefined : store.file(id,start,end-start+1));
+        }
+        const data = store.file(id);
         res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
         res.setHeader('Content-Type', types[ext]);
         res.setHeader('Content-Length', data.length);
@@ -49,12 +68,14 @@ export function api(store, origin) {
       check(req.method === 'POST', 'Method not allowed.', 405);
       check(req.headers.origin === origin && req.headers['x-portfolio-editor'] === '1' &&
         (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin'), 'Open the editor on this computer.', 403);
-      if (path === '/api/upload') {
+      if (path === '/api/upload' || path === '/api/video') {
         check(req.headers['content-type'] === 'application/octet-stream', 'Choose a supported file.', 415);
+        if (path === '/api/video') return json(await processVideo(store,await body(req,maxVideo)));
         return json(store.upload(await body(req, maxUpload)));
       }
       check(req.headers['content-type'] === 'application/json', 'Send JSON.', 415);
       const data = JSON.parse((await body(req, 512 * 1024)).toString());
+      if (path === '/api/clip') return json(await processVideo(store,data));
       if (path === '/api/editor') return json(store.state());
       if (path === '/api/version') return json(store.version(data.id));
       if (path === '/api/save') return json(store.change(data));

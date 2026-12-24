@@ -29,7 +29,8 @@
       "linkText": "View all 10 posts",
       "illustration": "amar-salon",
       "visible": true,
-      "images": []
+      "images": [],
+      "video": ""
     },
     {
       "name": "Victory Day 2026 for SinodTech",
@@ -44,7 +45,8 @@
       "linkText": "Watch on Facebook",
       "illustration": "victory-day",
       "visible": true,
-      "images": []
+      "images": [],
+      "video": ""
     },
     {
       "name": "PROBIN NIBASH",
@@ -59,7 +61,8 @@
       "linkText": "View Figma design",
       "illustration": "probin-logo",
       "visible": true,
-      "images": []
+      "images": [],
+      "video": ""
     },
     {
       "name": "Health Chain",
@@ -75,7 +78,8 @@
       "linkText": "View source on GitHub",
       "illustration": "health-chain-logo",
       "visible": true,
-      "images": []
+      "images": [],
+      "video": ""
     }
   ],
   "about": {
@@ -131,5 +135,22 @@
       "label": "Facebook",
       "href": "https://www.facebook.com/forhad.Nosa"
     }
+  ],
+  "film": {
+    "video": "",
+    "poster": "",
+    "credit": "AI narration by ElevenLabs"
+  },
+  "salon": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
   ]
 }

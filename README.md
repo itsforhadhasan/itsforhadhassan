@@ -30,7 +30,7 @@ npm run editor
 
 On Windows, you can also open **Portfolio Editor.cmd** after you install the packages.
 
-- [Open the editor](http://127.0.0.1:4180/admin/) to change text, contact links, photos, projects and the CV.
+- [Open the editor](http://127.0.0.1:4180/admin/) to change text, contact links, photos, videos, projects and the CV.
 - Choose **Save draft** to keep your changes for later.
 - Choose **Preview** to see the page before you save it.
 - Choose **Publish locally** to update the [local website](http://127.0.0.1:4180/). The live website stays the same.
@@ -40,6 +40,23 @@ Keep the terminal open while you use the editor. Press Ctrl+C to stop it.
 The local server only listens on this computer. Anyone using this computer can edit the site.
 Do not share the server through a tunnel or a public network.
 
+## Edit photos and videos
+
+Open **Photos & video** to change the profile photo, the main video or its cover.
+Choose **Edit media** next to a project to change its photos or add a video.
+For Amar Salon, you can also replace each of the ten posts.
+
+- Choose **Edit photo** to crop, zoom, rotate or adjust the light and contrast. Choose **Apply photo** to keep the result in the editor.
+- Use JPG, PNG or WebP files up to 6 MB each.
+- Use an H.264 MP4 with AAC audio or no audio. Each video can be up to 128 MB and 30 minutes long.
+- For video uploads and cuts, the local editor needs FFmpeg and ffprobe on your PATH.
+- Set the start and end times in seconds. Choose **Preview clip**, then **Apply clip** to create a new copy. You can also mute the sound.
+- Pause the main video and choose **Use frame as cover** to pick a cover. You can also upload a picture.
+- The original captions stay with the original video. A different video or clip will not show those captions.
+
+Save your draft after you apply a change. This keeps the original files safe.
+Run `npm run offline` to make the offline HTML preview. Open `offline-preview/Editor preview.html` to try changes. Open **Portfolio Editor.cmd** to save them.
+
 ## Files and backups
 
 The editor uses SQLite. It saves the draft, recent versions and uploads in `.portfolio-data/`.
@@ -48,7 +65,7 @@ Do not put passwords or private documents in the editor.
 
 The public page uses React, TypeScript, Tailwind CSS and Vite. The first version of the page is in `src/content.json`.
 The editor changes a local copy. It does not change that file.
-The video and the separate project pages still use their original files.
+The local home page, video page and project pages use the media you publish locally.
 
 Run `npm test` to check the editor. Run `npm run build` to check the types and build the site.
 A static host shows the original page. Online editing needs a private login and a shared database first.

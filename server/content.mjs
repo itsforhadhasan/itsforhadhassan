@@ -4,8 +4,18 @@ import { readFileSync } from 'node:fs';
 
 export const initial = JSON.parse(readFileSync(new URL('../src/content.json', import.meta.url), 'utf8'));
 export const maxUpload = 6 * 1024 * 1024;
-export const mediaPattern = /^[a-f0-9]{64}\.(?:jpg|png|webp|pdf)$/;
-export const types = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf' };
+export const maxVideo = 128 * 1024 * 1024;
+export const mediaPattern = /^[a-f0-9]{64}\.(?:jpg|png|webp|pdf|mp4)$/;
+export const types = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', mp4:'video/mp4' };
+
+// Older databases have no film settings. Read them without changing saved rows.
+function unpack(json) {
+  const page = JSON.parse(json);
+  page.film ??= { ...initial.film };
+  page.salon ??= [...initial.salon];
+  for (const project of page.projects) project.video ??= '';
+  return page;
+}
 
 export function check(ok, message, status = 400) {
   if (!ok) throw Object.assign(new Error(message), { status });
@@ -41,10 +51,17 @@ function validate(page, publish, lookup) {
   };
   const media = (id, pdf = false) => {
     if (id === '') return;
-    check(typeof id === 'string' && mediaPattern.test(id) && id.endsWith('.pdf') === pdf && lookup(id),
+    check(typeof id === 'string' && mediaPattern.test(id) && !id.endsWith('.mp4') && id.endsWith('.pdf') === pdf && lookup(id),
       'A file is missing or has the wrong format. Upload it again.');
   };
   obj(page, initial);
+  const video = id => check(id === '' || (typeof id === 'string' && mediaPattern.test(id) && id.endsWith('.mp4') && lookup(id)), 'Choose an MP4 video.');
+  obj(page.film, initial.film);
+  video(page.film.video);
+  media(page.film.poster);
+  text(page.film.credit, 'video credit', 180, false);
+  check(Array.isArray(page.salon) && page.salon.length === 10, 'Check the Amar Salon collection.');
+  for (const id of page.salon) media(id);
   for (const part of ['profile', 'job', 'about']) {
     const values = page[part];
     obj(values, initial[part]);
@@ -59,6 +76,7 @@ function validate(page, publish, lookup) {
   list(page.projects, 50);
   for (const p of page.projects) {
     obj(p, initial.projects[0]);
+    video(p.video);
     check(typeof p.visible === 'boolean' && ['custom', ...initial.projects.map(x => x.illustration)].includes(p.illustration), 'Invalid project type.');
     text(p.name, 'project name');
     text(p.category, p.name + ' / category');
@@ -92,11 +110,11 @@ export function openStore(filename) {
     'CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, data BLOB NOT NULL);' +
     'INSERT OR IGNORE INTO editor (id,revision) VALUES (1,0)');
   db.prepare('INSERT OR IGNORE INTO versions VALUES (1,?,?)').run(new Date().toISOString(), JSON.stringify(initial));
-  const current = () => JSON.parse(db.prepare('SELECT page FROM versions ORDER BY id DESC LIMIT 1').get().page);
+  const current = () => unpack(db.prepare('SELECT page FROM versions ORDER BY id DESC LIMIT 1').get().page);
   const editor = () => db.prepare('SELECT * FROM editor WHERE id=1').get();
   const state = () => {
     const { draft, revision, saved } = editor();
-    return { revision, saved, draft: draft && JSON.parse(draft), published: current(),
+    return { revision, saved, draft: draft && unpack(draft), published: current(),
       history: db.prepare('SELECT id,stamp FROM versions ORDER BY id DESC').all() };
   };
   return {
@@ -110,18 +128,25 @@ export function openStore(filename) {
     version(id) {
       const row = db.prepare('SELECT page FROM versions WHERE id=?').get(id);
       check(row, 'Version unavailable.', 404);
-      return JSON.parse(row.page);
+      return unpack(row.page);
     },
-    upload(data) {
-      check(data.length <= maxUpload, 'Use a file up to 6 MB.', 413);
-      const suffix = fileType(data);
+    upload(data, movie = false) {
+      check(data.length <= (movie ? maxVideo : maxUpload), movie ? 'Use a video up to 128 MB.' : 'Use a file up to 6 MB.', 413);
+      const suffix = movie ? 'mp4' : fileType(data);
+      if (movie) check(data.subarray(4,8).toString() === 'ftyp', 'Choose an MP4 file.');
       const id = createHash('sha256').update(data).digest('hex') + '.' + suffix;
       db.prepare('INSERT OR IGNORE INTO media VALUES (?,?)').run(id, data);
       return { id };
     },
-    file(id) {
+    size(id) {
       check(mediaPattern.test(id), 'Invalid file.', 404);
-      const row = db.prepare('SELECT data FROM media WHERE id=?').get(id);
+      const row = db.prepare('SELECT length(data) AS bytes FROM media WHERE id=?').get(id);
+      check(row, 'File not found.', 404);
+      return row.bytes;
+    },
+    file(id, start = 0, length = maxVideo) {
+      check(mediaPattern.test(id), 'Invalid file.', 404);
+      const row = db.prepare('SELECT substr(data, ?, ?) AS data FROM media WHERE id=?').get(start + 1, length, id);
       check(row, 'File not found.', 404);
       return Buffer.from(row.data);
     },

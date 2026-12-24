@@ -125,3 +125,103 @@ test('keep the original plus the ten most recent versions', t=>{
   assert.deepEqual(db.state().history.map(v=>v.id), [16,15,14,13,12,11,10,9,8,7,1]);
   assert.deepEqual(db.version(1),initial);
 });
+
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { rangeFor } from './video.mjs';
+
+test('older drafts, published data and history gain media fields without losing edits', t => {
+  const dir=mkdtempSync(join(tmpdir(),'portfolio-upgrade-'));
+  const path=join(dir,'old.sqlite');
+  openStore(path).close();
+  const legacy=structuredClone(initial);
+  delete legacy.film; delete legacy.salon;
+  legacy.projects.forEach(p=>delete p.video);
+  legacy.profile.name='Saved profile';
+  const db=new DatabaseSync(path);
+  db.prepare('UPDATE versions SET page=? WHERE id=1').run(JSON.stringify(legacy));
+  legacy.profile.name='Unpublished';
+  db.prepare('UPDATE editor SET draft=? WHERE id=1').run(JSON.stringify(legacy));
+  db.close();
+  const store=openStore(path);
+  t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+  assert.equal(store.state().draft.profile.name,'Unpublished');
+  assert.equal(store.read().profile.name,'Saved profile');
+  assert.equal(store.version(1).projects[0].video,'');
+  const page=store.state().draft;
+  assert.deepEqual(page.film,initial.film);
+  assert.equal(page.salon.length,10);
+  store.change({action:'publish',revision:0,page});
+  assert.equal(store.read().profile.name,'Unpublished');
+});
+
+test('photo changes use the current draft and roll back with the page',async t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const id=db.upload(readFileSync(new URL('../public/intro-cover.jpg',import.meta.url))).id;
+  page.film.poster=id;page.salon[4]=id;page.profile.photo=id;page.projects[1].images=[id];
+  db.change({action:'draft',revision:0,page});
+  assert.deepEqual(db.read(),initial);
+  db.change({action:'publish',revision:1,page});
+  assert.deepEqual(db.read(),page);
+  db.change({action:'publish',revision:2,page:db.version(1)});
+  assert.deepEqual(db.read(),initial);
+  assert.equal(db.version(2).salon[4],id);
+});
+
+test('video ranges handle seeking, suffixes and invalid requests',()=>{
+  assert.deepEqual(rangeFor('bytes=3-6',10),[3,6]);
+  assert.deepEqual(rangeFor('bytes=2-',10),[2,9]);
+  assert.deepEqual(rangeFor('bytes=-20',10),[0,9]);
+  assert.deepEqual(rangeFor('bytes=-4',10),[6,9]);
+  for(const value of ['bytes=10-','bytes=3-1','bytes=1-2,4-6','bytes=-','bad']) assert.equal(rangeFor(value,10),null);
+});
+
+test('video API rejects bad media, paths and clip times',async t=>{
+  const db=session(t);
+  const clip={id:'',start:2,end:3,mute:true};
+  for(const input of [{...clip, id:'../video.mp4'},{...clip,start:-1},{...clip,start:9},{...clip,mute:'no'}])
+    assert.equal((await call(db,'/api/clip',input)).statusCode,400);
+  assert.equal((await call(db,'/api/video',Buffer.from('not a movie'))).statusCode,400);
+  assert.equal((await call(db,'/api/video',Buffer.from('not a movie'),{origin:'https://example.org'})).statusCode,403);
+  const page=structuredClone(initial);
+  page.film.video=db.upload(readFileSync(new URL('../public/intro-cover.jpg',import.meta.url))).id;
+  assert.equal((await call(db,'/api/save',{action:'publish',revision:0,page})).statusCode,400);
+  assert.deepEqual(db.read(),initial);
+});
+
+test('cut the introduction, replace a video, mute the new clip, seek and restore',async t=>{
+  const db=session(t);
+  const dir=mkdtempSync(join(tmpdir(),'portfolio-clip-test-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  function probe(bytes) {
+    const name=join(dir,'clip.mp4');
+    writeFileSync(name,bytes);
+    return JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type','-of','json',name],{encoding:'utf8',windowsHide:true}));
+  }
+  const cut=await call(db,'/api/clip',{id:'',start:3,end:4.4,mute:false});
+  assert.equal(cut.statusCode,200,cut.result.error);
+  const data=db.file(cut.result.id);
+  assert.ok(probe(data).streams.some(s=>s.codec_type==='audio'));
+  const uploaded=await call(db,'/api/video',data);
+  assert.equal(uploaded.result.id,cut.result.id);
+  const muted=await call(db,'/api/clip',{id:uploaded.result.id,start:.2,end:1,mute:true});
+  assert.equal(muted.statusCode,200,muted.result.error);
+  const id=muted.result.id;
+  const bytes=db.file(id), info=probe(bytes);
+  assert.ok(Math.abs(Number(info.format.duration)-.8)<.1);
+  assert.deepEqual(info.streams.map(s=>s.codec_type),['video']);
+  const page=structuredClone(initial);
+  page.film.video=id;page.projects[1].video=uploaded.result.id;
+  db.change({action:'publish',revision:0,page});
+  assert.deepEqual(db.read(),page);
+  const range=await call(db,'/api/media/'+id,null,{range:'bytes=5-17'});
+  assert.equal(range.statusCode,206);
+  assert.equal(range.headers['Content-Type'],'video/mp4');
+  assert.equal(range.headers['Content-Range'],'bytes 5-17/'+bytes.length);
+  assert.deepEqual(range.result,bytes.subarray(5,18));
+  assert.equal((await call(db,'/api/media/'+id,null,{range:'bytes=100000000-'})).statusCode,416);
+  db.change({action:'publish',revision:1,page:db.version(1)});
+  assert.deepEqual(db.read(),initial);
+});

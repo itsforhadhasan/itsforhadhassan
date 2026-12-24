@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { media, type Portfolio, type PortfolioProject } from './portfolio';
+import { initial, offline, salonKeys, type Portfolio, type PortfolioProject } from './portfolio';
 import portrait from './professional-portrait.jpg';
 import probin from './probin-nibash.png';
 import health from './health-chain-logo.png';
+import { MediaBusy, PhotoTools, VideoEditor, originalCover, asset, photoTypes as imageTypes, request } from './media-editor';
 import './admin.css';
 
 type EditorState = {
@@ -12,6 +13,7 @@ type EditorState = {
 };
 const icons = {
   Projects: 'M3 5h7l2 3h9v12H3z M3 11h18',
+  'Photos & video': 'M3 4h18v16H3z M3 16l6-6 4 4 3-3 5 5 M16 8h.01',
   'Profile & CV': 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0',
   Experience: 'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 3 18 0 M12 12v3',
   'About & skills': 'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h5',
@@ -19,24 +21,9 @@ const icons = {
   History: 'M3 5v5h5 M3 10a9 9 0 1 1 2 8 M12 7v6l3 2',
 };
 type Section = keyof typeof icons;
-const empty: PortfolioProject = {name:'', category:'', href:'', linkText:'View project', description:'', technologies:[], images:[], illustration:'custom', visible:true};
+const empty: PortfolioProject = {name:'', category:'', href:'', linkText:'View project', description:'', technologies:[], images:[], illustration:'custom', video:'', visible:true};
 const date = (stamp: string) => new Date(stamp).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
 const errorText = (err: unknown) => err instanceof Error ? err.message : 'Try again.';
-const imageTypes = 'image/jpeg,image/png,image/webp';
-const asset = (id: string) => '../' + media(id);
-
-async function request<T>(route: string, data: object = {}): Promise<T> {
-  const file = data instanceof File;
-  const response = await fetch('/api/' + route, {
-    method: 'POST', headers: {'X-Portfolio-Editor':'1','Content-Type':file ? 'application/octet-stream' : 'application/json'},
-    body: file ? data : JSON.stringify(data),
-  });
-  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Start the local server with Portfolio Editor.cmd.');
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error);
-  return result;
-}
-
 function Field({label, value, change, rows, hint, placeholder}: {
   label:string; value:string; change:(value:string)=>void; rows?:number; hint?:string; placeholder?:string
 }) {
@@ -51,10 +38,10 @@ function Upload({label, onFiles, multiple, pdf}: {label:string; onFiles:(files:F
   </label>;
 }
 
-function thumbnail(project: PortfolioProject) {
+function thumbnail(project: PortfolioProject, salon?:string[]) {
   if (project.images.length) return asset(project.images[0]);
   switch (project.illustration) {
-    case 'amar-salon': return '../amar-salon/p01.webp';
+    case 'amar-salon': return salon?.[0] ? asset(salon[0]) : '../amar-salon/p01.webp';
     case 'victory-day': return '../sinodtech-victory-day.jpg';
     case 'probin-logo': return probin;
     case 'health-chain-logo': return health;
@@ -65,10 +52,10 @@ function Preview({page, close}: {page:Portfolio; close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const [mobile, setMobile] = useState(false);
-  const send = () => iframe.current?.contentWindow?.postMessage({type:'draft',page},location.origin);
-  useEffect(()=>{
+  const send = () => iframe.current?.contentWindow?.postMessage({type:'draft',page},offline?'*':location.origin);
+  useLayoutEffect(()=>{
     const receive = (e:MessageEvent) => {
-      if(e.origin === location.origin && e.source === iframe.current?.contentWindow && e.data?.type === 'ready')
+      if((e.origin === location.origin || (offline && e.origin==='null')) && e.source === iframe.current?.contentWindow && e.data?.type === 'ready')
         send();
     };
     window.addEventListener('message',receive);
@@ -78,20 +65,20 @@ function Preview({page, close}: {page:Portfolio; close:()=>void}) {
   return <dialog ref={dialog} onCancel={close} className="viewer">
     <div className="row"><strong>Draft preview</strong><button onClick={()=>setMobile(!mobile)}>{mobile ? 'Desktop view' : 'Phone view'}</button>
       <button className="primary" onClick={close}>Close ×</button></div>
-    <iframe ref={iframe} onLoad={send} title="Portfolio preview" className={mobile ? 'mobile' : ''} src="/?preview" />
+    <iframe ref={iframe} onLoad={()=>{if(!offline || iframe.current?.contentDocument?.URL==='about:srcdoc')send()}} srcDoc={offline?document.getElementById('offline-site')?.textContent||undefined:undefined} title="Portfolio preview" className={mobile ? 'mobile' : ''} src={offline?'./index.html?preview':'/?preview'} />
   </dialog>;
 }
 
 function Editor({start}: {start:EditorState}) {
   const [state, setState] = useState(start);
   const [page, setPage] = useState(start.draft ?? start.published);
-  const [section, setSection] = useState<Section>('Projects');
+  const [section, setSection] = useState<Section>('Photos & video');
   const [index, setIndex] = useState<number|null>(null);
   const [message,setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [preview,setPreview] = useState(false);
-  const {projects,profile,job,about,skillGroups,contacts} = page;
+  const {projects,profile,job,about,skillGroups,contacts,film,salon} = page;
   const project = index !== null ? projects[index] : null;
   const dirty = JSON.stringify(page) !== JSON.stringify(state.draft ?? state.published);
   const changed = JSON.stringify(page) !== JSON.stringify(state.published);
@@ -118,6 +105,7 @@ function Editor({start}: {start:EditorState}) {
     try { await work(); } catch(e) {setError(errorText(e));} finally {setBusy(false);}
   }
   function save(action:'draft'|'publish'|'discard') {
+    if(offline && action==='discard'){setPage(start.published);setIndex(null);setMessage('');setError('');return;}
     if(action==='publish' && !confirm('Update the portfolio on this computer? The live website will stay the same.')) return;
     if(action==='discard' && !confirm('Discard all draft changes and return to the last local version?')) return;
     void run(async()=>{
@@ -127,7 +115,7 @@ function Editor({start}: {start:EditorState}) {
       setMessage(action==='draft' ? 'Draft saved' : action==='publish' ? 'Updated locally' : 'Draft discarded');
     });
   }
-  function upload(files:File[], target:'photo'|'cv'|'gallery') {
+  function upload(files:File[], target:'cv'|'gallery') {
     void run(async()=>{
       if(target==='gallery' && project && files.length + project.images.length > 10) throw new Error('Choose up to 10 images per project.');
       const ids:string[]=[];
@@ -135,7 +123,7 @@ function Editor({start}: {start:EditorState}) {
         if(file.size > 6*1024*1024) throw new Error('Choose a file up to 6 MB.');
         if(target==='cv' ? file.type!=='application/pdf' : !imageTypes.split(',').includes(file.type)) throw new Error(target==='cv' ? 'Choose a PDF file.' : 'Choose a JPG, PNG or WebP photo.');
         const {id}=await request<{id:string}>('upload',file);
-        if(id.endsWith('.pdf') !== (target==='cv')) throw new Error('Check the file type.');
+        if(!offline && id.endsWith('.pdf') !== (target==='cv')) throw new Error('Check the file type.');
         ids.push(id);
       }
       if (target==='gallery' && project && index!==null) update(index,{images:[...new Set([...project.images,...ids])]});
@@ -147,6 +135,13 @@ function Editor({start}: {start:EditorState}) {
     return schema.map(([key,label,rows,hint])=><Field key={key} label={label} hint={hint} rows={rows} value={values[key]}
       change={value=>set({[part]:{...values,[key]:value}})}/>);
   }
+  const profilePhoto=<div className="panel row media"><img src={profile.photo ? asset(profile.photo):portrait} alt="Profile" />
+    <div><h2>Profile photo</h2><p>JPG, PNG or WebP · Up to 6 MB</p></div>
+    <PhotoTools label="profile photo" src={profile.photo?asset(profile.photo):portrait} ratio={1}
+      change={photo=>set({profile:{...profile,photo}})} replaceLabel="Change photo"/>
+    {profile.photo && <button onClick={()=>set({profile:{...profile,photo:''}})}>Use original</button>}
+  </div>;
+  const poster=film.poster ? asset(film.poster) : film.video ? '' : originalCover;
   function editProject(p: PortfolioProject,i:number) {
     const change=(values:Partial<PortfolioProject>)=>update(i,values);
     return <>
@@ -161,17 +156,36 @@ function Editor({start}: {start:EditorState}) {
           <small>Separate items with commas.</small></label>
         <label className="row toggle"><input type="checkbox" checked={p.visible} onChange={()=>change({visible:!p.visible})} /> Show in projects</label>
       </div>
-      <div className="panel">
+      <div className="panel" id="project-media">
         <div className="row spread"><h2>Project gallery · {p.images.length}/10</h2>
           {p.images.length<10 && <Upload label="Add images" multiple onFiles={files=>upload(files,'gallery')}/>}</div>
         <p>The first photo is the cover. Use JPG, PNG or WebP files up to 6 MB each.</p>
-        {p.illustration!=='custom' && <p>Leave the gallery empty to use the original cover. The separate project page stays unchanged.</p>}
+        {!p.images.length && p.illustration!=='amar-salon' && thumbnail(p) && <div className="row original-img">
+          <img src={thumbnail(p)} alt={p.name}/>
+          <PhotoTools label="project cover" src={thumbnail(p)!} change={id=>change({images:[id]})}/>
+        </div>}
+        {p.illustration!=='custom' && <p>Leave the gallery empty to use the built-in design.</p>}
         <div className="gallery">{p.images.map((id,n)=><div key={id}>
           <img src={asset(id)} alt={'Photo '+(n+1)} />
+          <PhotoTools label={'photo '+(n+1)} src={asset(id)} change={next=>change({images:[...new Set(p.images.map((image,k)=>n===k?next:image))]})}/>
           <button disabled={!n} onClick={()=>change({images:[id,...p.images.filter(x=>x!==id)]})}>{n ? 'Set cover' : 'Cover'}</button>
           <button title="Remove image" aria-label={'Remove photo '+(n+1)} onClick={()=>change({images:p.images.filter(x=>x!==id)})}>×</button>
         </div>)}</div>
       </div>
+      {p.illustration==='amar-salon' && <section className="panel">
+        <h2>Amar Salon posts</h2><p>Change the five product posts and five memes on the project page.</p>
+        <div className="gallery">{salonKeys.map((key,k)=>{
+          const src=salon[k]?asset(salon[k]):'../amar-salon/'+key+'.webp';
+          const updatePost=(id:string)=>set({salon:salon.map((prev,n)=>n===k?id:prev)});
+          return <div key={key}>
+            <strong>{k<5?'Product post '+(k+1):'Meme '+(k-4)}</strong>
+            <img src={src} alt={key}/>
+            <PhotoTools label={key.toUpperCase()} src={src} ratio={1} change={updatePost}/>
+            {salon[k] && <button onClick={()=>updatePost('')}>Use original</button>}
+          </div>
+        })}</div>
+      </section>}
+      <VideoEditor key={p.video} id={p.video} change={video=>change({video})}/>
       <div className="row spread"><button className="danger" onClick={()=>{
         if(confirm('Remove this project from the draft?')){set({projects:projects.filter((_,n)=>n!==i)});navigate('Projects');}
       }}>Remove project</button><button onClick={()=>navigate('Projects')}>Back to projects</button></div>
@@ -179,8 +193,8 @@ function Editor({start}: {start:EditorState}) {
   }
   const tabs=Object.keys(icons) as Section[];
   const status=dirty ? 'Unsaved changes' : state.saved ? 'Draft saved · '+date(state.saved) : 'Up to date';
-  return <div className="shell">
-    <aside>
+  return <MediaBusy.Provider value={setBusy}><div className="shell">
+    <aside inert={busy}>
       <a className="brand" href="/" target="_blank" rel="noreferrer">forhad<span>.</span></a>
       <p className="kicker">Portfolio editor</p>
       <nav aria-label="Edit sections">{tabs.map(tab=><button key={tab} aria-current={section===tab?'page':undefined} onClick={()=>navigate(tab)}>
@@ -191,15 +205,16 @@ function Editor({start}: {start:EditorState}) {
     <div className="workspace">
       <header>
         <div className="row actions">
-          <span className="local">Local only</span>
+          <span className="local">{offline?'Preview only':'Local only'}</span>
           <span className="status" role="status">{busy?'Working…':message || status}</span>
-          <button disabled={busy||!dirty} onClick={()=>save('draft')}>Save draft</button>
+          <button disabled={offline||busy||!dirty} onClick={()=>save('draft')}>Save draft</button>
           <button disabled={busy} onClick={()=>setPreview(true)}>Preview</button>
-          <button className="primary" disabled={busy||!changed} onClick={()=>save('publish')}>Publish locally</button>
+          <button className="primary" disabled={offline||busy||!changed} onClick={()=>save('publish')}>Publish locally</button>
         </div>
         {error && <div className="alert" role="alert">{error}</div>}
       </header>
       <main inert={busy}>
+        {offline && <p className="offline-note">You can try changes here. Open <strong>Portfolio Editor.cmd</strong> to save them.</p>}
         {project && <button className="link" onClick={()=>navigate('Projects')}>← All projects</button>}
         <div className="heading row spread">
           <div><h1>{project ? (project.name||'New project') : section}</h1>
@@ -215,17 +230,40 @@ function Editor({start}: {start:EditorState}) {
               <button disabled={!i} aria-label={'Move '+p.name+' up'} onClick={()=>move(i,-1)}>↑</button>
               <button disabled={i===projects.length-1} aria-label={'Move '+p.name+' down'} onClick={()=>move(i,1)}>↓</button>
             </div>
-            <div className={'thumb '+(p.images.length?'custom':p.illustration)}>{thumbnail(p) ? <img src={thumbnail(p)} alt=""/> : (p.name[0]||'+')}</div>
+            <div className={'thumb '+(p.images.length?'custom':p.illustration)}>{thumbnail(p,salon) ? <img src={thumbnail(p,salon)} alt=""/> : (p.name[0]||'+')}</div>
             <div className="summary"><small>{p.category || 'Uncategorized'}</small><h2>{p.name || 'Untitled project'}</h2></div>
             <button className="visibility" role="switch" aria-label={'Show '+p.name} aria-checked={p.visible} onClick={()=>update(i,{visible:!p.visible})}><i/>{p.visible?'Visible':'Hidden'}</button>
             <button onClick={()=>navigate('Projects',i)}>Edit</button>
           </article>)}
           {!projects.length && <p className="panel">Use Add project to start your collection.</p>}</div>)}
+        {section==='Photos & video' && <>
+          {profilePhoto}
+          <VideoEditor key={film.video} id={film.video} intro poster={poster}
+            cover={poster=>set({film:{...film,poster}})}
+            change={(video,clip)=>set({film:video?{video,poster:clip?film.poster:'',credit:clip?film.credit:''}:{...initial.film}})}/>
+          <div className="panel row media movie-cover">
+            {poster && <img src={poster} alt="Video cover"/>}
+            <div><h2>Video cover</h2><p>{poster?'16:9 works best.':'Choose an image or use a video frame.'}</p></div>
+            {poster ? <PhotoTools label="video cover" src={poster} ratio={16/9} change={poster=>set({film:{...film,poster}})} replaceLabel="Change cover"/>
+              : <Upload label="Add cover" onFiles={files=>run(async()=>{
+                if(files[0].size>6*1024*1024 || !imageTypes.split(',').includes(files[0].type))throw new Error('Choose an image up to 6 MB.');
+                const {id}=await request<{id:string}>('upload',files[0]);
+                set({film:{...film,poster:id}});
+              })}/>}
+            {film.poster && <button onClick={()=>set({film:{...film,poster:''}})}>{film.video?'Remove cover':'Use original'}</button>}
+          </div>
+          <div className="panel"><Field label="Video credit (optional)" value={film.credit} change={credit=>set({film:{...film,credit}})}/>
+            {film.video && <p>The original captions only appear with the original video.</p>}</div>
+          <div className="panel"><h2>Project photos and videos</h2>
+            {projects.map((p,n)=><div className="row media-row" key={n}>
+              {thumbnail(p,salon)&&<img src={thumbnail(p,salon)} alt=""/>}
+              <strong>{p.name||'Untitled project'}</strong>
+              <button onClick={()=>{navigate('Projects',n);requestAnimationFrame(()=>document.getElementById('project-media')?.scrollIntoView());}}>Edit media</button>
+            </div>)}
+          </div>
+        </>}
         {section==='Profile & CV' && <>
-          <div className="panel row media"><img src={profile.photo ? asset(profile.photo):portrait} alt="Profile" />
-            <div><h2>Profile photo</h2><p>JPG, PNG or WebP · Up to 6 MB</p></div>
-            <Upload label="Change photo" onFiles={files=>upload(files,'photo')}/>
-            {profile.photo && <button onClick={()=>set({profile:{...profile,photo:''}})}>Use original</button>}</div>
+          {profilePhoto}
           <div className="panel form">{fields('profile',[['name','Full name'],['location','Location'],['headline','Headline',2],['intro','Introduction',4]])}</div>
           <div className="panel row media"><div><h2>CV</h2><a href={profile.cv ? asset(profile.cv) : '/Forhad-Hassan-CV.pdf?original=1'} download="Forhad-Hassan-CV.pdf">Download {profile.cv?'new':'original'} PDF ↓</a>
             <p>PDF only · Up to 6 MB</p></div>
@@ -260,20 +298,21 @@ function Editor({start}: {start:EditorState}) {
           <p>Load an earlier page into the editor. Your local site will stay the same until you publish locally.</p>
           {state.history.map(({id,stamp},i)=><div key={id} className="panel row spread"><div><h2>{id===1 ? 'Original portfolio' : 'Version '+id}{!i && ' · Current'}</h2><p>{date(stamp)}</p></div>
             <button onClick={()=>{if(!dirty || confirm('Replace the unsaved changes in the editor?')) void run(async()=>{
-              const data=await request<Portfolio>('version',{id});setPage(data);navigate('Projects');setMessage('Loaded version '+id);
+              const data=offline?initial:await request<Portfolio>('version',{id});setPage(data);navigate('Projects');setMessage('Loaded version '+id);
             })}}>Load in editor</button></div>)}
         </>}
-        <footer className="row spread"><span>Changes stay on this computer.</span>
+        <footer className="row spread"><span>{offline?'Changes reset on reload.':'Changes stay on this computer.'}</span>
           {(state.draft || dirty) && <button className="link" onClick={()=>save('discard')}>Discard draft</button>}
           <a href="/" target="_blank" rel="noreferrer">View local site ↗</a>
         </footer>
       </main>
     </div>
     {preview && <Preview page={page} close={()=>setPreview(false)}/>}
-  </div>;
+  </div></MediaBusy.Provider>;
 }
 
 const root = createRoot(document.getElementById('editor')!);
 root.render(<p className="notice">Opening the editor…</p>);
-request<EditorState>('editor').then(start=>root.render(<Editor start={start}/>))
+if(offline) root.render(<Editor start={{published:initial,revision:0,saved:null,draft:null,history:[{id:1,stamp:new Date().toISOString()}]}}/>);
+else request<EditorState>('editor').then(start=>root.render(<Editor start={start}/>))
   .catch(()=>root.render(<div className="notice"><h1>Local editor</h1><p>Open Portfolio Editor.cmd on your computer, then visit <a href="http://127.0.0.1:4180/admin/">the local editor</a>.</p></div>));
