@@ -63,9 +63,9 @@ window.renderProjectWork = function(root,project,posts,file,base) {
     grid.replaceChildren();
     photos=[];
     const filtered=folder==='all'?list:list.filter(ref=>ref.folder===folder);
-    for(const name of ['all','images','videos','audio']){
+    for(const name of ['all','images','videos','audio','links']){
       const size=name==='all'?list.length:list.filter(item=>item.folder===name).length;
-      if(size)tab(tabs,({all:'All work',images:'Images',videos:'Videos',audio:'Audio'})[name]+' · '+size,name===folder,()=>{folder=name});
+      if(size)tab(tabs,({all:'All work',images:'Images',videos:'Videos',audio:'Audio',links:'Links'})[name]+' · '+size,name===folder,()=>{folder=name;category=null});
     }
     // Preserve the order set in the editor. One category can contain both media types.
     const sections=new Map();
@@ -97,7 +97,10 @@ window.renderProjectWork = function(root,project,posts,file,base) {
       const section=element('div','library-category');
       if(named){
         const counts={image:0,video:0,'audio track':0,link:0};
-        for(const item of items)counts[item.folder==='audio'?'audio track':item.kind==='post'?'image':item.kind]++;
+        for(const item of items){
+          const type=item.folder==='audio'?'audio track':item.folder==='videos'?'video':item.kind==='post'?'image':item.kind;
+          counts[type]++;
+        }
         const summary=Object.entries(counts).filter(([,n])=>n)
           .map(([type,n])=>n+' '+type+(n===1?'':'s')).join(' · ');
         const heading=element('div','library-heading');
@@ -130,9 +133,9 @@ window.renderProjectWork = function(root,project,posts,file,base) {
       card.append(button,element('strong','',title));
     }else{
       const video=kind==='video'?videos[i]:'';
-      const id=/^yt:([a-zA-Z0-9_-]{11})$/.exec(video)?.[1];
+      const id=ref.youtube||/^yt:([a-zA-Z0-9_-]{11})$/.exec(video)?.[1];
       const href=kind==='link'?project.links[i].href:id?'https://www.youtube.com/watch?v='+id:video;
-      const title=kind==='link'?project.links[i].label:'Video '+(i+1);
+      const title=ref.title||(kind==='link'?project.links[i].label:'Video '+(i+1));
       if(!href.startsWith('https://')){
         if(kind!=='video')return null;
         const player=element('video','library-thumb');
@@ -169,7 +172,20 @@ window.renderProjectWork = function(root,project,posts,file,base) {
         }
         const link=element('a','library-url');
         link.href=href;link.title=href;link.target='_blank';link.rel='noopener noreferrer';
-        if(!id&&!audio&&!movie)link.append(element('b','library-thumb',ref.folder==='audio'?'♫':video?'▷':'↗'));
+        if(!id&&!audio&&!movie){
+          const icon=ref.folder==='audio'?'♫':ref.folder==='videos'?'▷':'↗';
+          const thumb=element('b','library-thumb');
+          thumb.setAttribute('aria-hidden','true');
+          if(ref.preview){
+            const image=element('img');
+            image.src=ref.preview;image.alt='';image.loading='lazy';
+            image.onerror=()=>{image.remove();thumb.textContent=icon};
+            thumb.classList.add('link-preview');
+            thumb.append(image);
+            if(ref.folder==='videos')thumb.append(element('span','play-badge','▶'));
+          }else thumb.textContent=icon;
+          link.append(thumb);
+        }
         const short=url.hostname.replace(/^www\./,'')+(url.pathname==='/'&&!url.search?'':'/…');
         link.append(element('strong','',title),element('span','',short+' ↗'));
         card.append(link);

@@ -113,6 +113,47 @@ test('release a private duplicate only after the GitHub bytes match', async t=>{
   assert.deepEqual(removed,['media/'+id]);
 });
 
+test('each project gets one gallery with media, categories and unique main links', async()=>{
+  const bundle=await build({
+    entryPoints:[fileURLToPath(new URL('../src/project-view.ts',import.meta.url))],
+    bundle:true,platform:'node',format:'esm',write:false,loader:{'.png':'dataurl','.jpg':'dataurl','.css':'empty'},
+  });
+  const {workForDisplay,shortDescription}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+  const show=p=>workForDisplay(p,initial.removed.posts,id=>'/file/'+id);
+  const [salon,reel,care,health]=structuredClone(initial.projects);
+  const first=show(salon);
+  assert.equal(first.work.entries.filter(r=>r.category==='Product posts').length,5);
+  assert.equal(first.work.entries.filter(r=>r.category==='Memes').length,5);
+  assert.equal(first.work.entries.filter(r=>r.folder==='links').length,2);
+  assert.ok(first.links.every(link=>link.href.startsWith('https://')));
+  reel.video='https://www.facebook.com/reel/123456';
+  const before=structuredClone(reel);
+  const second=show(reel);
+  assert.deepEqual(second.work.entries.map(r=>[r.folder,r.category]),[['videos','Facebook Reels'],['videos','Facebook Reels']]);
+  assert.equal(second.work.entries[1].preview,'./sinodtech-victory-day.jpg');
+  assert.deepEqual(reel,before);
+  reel.video=reel.href;
+  assert.equal(show(reel).work.entries.length,1);
+  assert.equal(show(care).work.entries[0].category,'Figma');
+  assert.equal(show(health).work.entries[0].category,'GitHub');
+  assert.ok(initial.projects.every(p=>shortDescription(p).length>10 && shortDescription(p).length<=210));
+
+  const custom={...health,illustration:'custom',name:'New',href:'https://youtu.be/abcdefghijk',
+    video:'yt:abcdefghijk',description:'A short description. '+('word '.repeat(80)),
+    links:[{href:'https://example.org/a.mp3',label:'Clip'}],
+    work:{cover:-1,images:null,videos:['Interviews'],audio:['Music'],entries:[
+      {kind:'video',folder:'videos',index:0,category:'Interviews'},
+      {kind:'link',folder:'audio',index:0,category:'Music'}
+    ]}};
+  assert.deepEqual(show(custom).work.entries.map(r=>r.category),['Interviews','Music']);
+  assert.equal(shortDescription(custom),'A short description.');
+  custom.href='https://example.org/new';
+  assert.equal(show(custom).work.entries.at(-1).folder,'links');
+  assert.equal(custom.work.entries.length,2);
+  custom.href='javascript:invalid';
+  assert.equal(show(custom).work.entries.length,2);
+});
+
 test('audio links keep their own categories across draft, publish and removal',t=>{
   const db=session(t);
   const page=structuredClone(initial);

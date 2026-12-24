@@ -26,7 +26,9 @@ Open **Edit** and find **Project cover**. The four original projects include sav
 
 ### Work folders
 
-Each project card has two actions. **View work** shows the images, videos, audio and project links. **Project details** opens the project page or a summary with the description and skills. The cover opens **View work**.
+Every project works the same way. Click its cover or **View work** to see **All work**. Select **Images**, **Videos**, **Audio** or **Links**, then choose a category. Only types with work appear. The main project link is included once. **Project details** shows the project name and a short description without leaving the page.
+
+Use **Edit** to change the project description. Keep it to one or two sentences. The gallery uses your category names first. It groups items without a category by type or source, such as Facebook Reels or Figma.
 
 Choose **Add audio** and paste a public HTTPS link. Direct audio links such as MP3, WAV and M4A show a player and a link. Links to other audio pages open in a new tab. You can replace, remove and group audio links in the **Audio** folder.
 
