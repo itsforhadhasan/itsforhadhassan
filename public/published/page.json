@@ -17,6 +17,39 @@
   },
   "projects": [
     {
+      "name": "Victory Day 2026 for SinodTech",
+      "category": "Social media video",
+      "description": "I created a Facebook reel for Bangladesh’s Victory Day. A red circle becomes the backdrop for the National Martyrs’ Memorial as its green lines rise into view.",
+      "technologies": [
+        "Motion graphics",
+        "Google Antigravity",
+        "CapCut"
+      ],
+      "href": "https://www.facebook.com/reel/1452064597074810",
+      "linkText": "Watch on Facebook",
+      "illustration": "victory-day",
+      "visible": true,
+      "images": [],
+      "video": "https://www.facebook.com/reel/1888444195668886",
+      "coverRemoved": true,
+      "videoRemoved": false,
+      "removedImages": [],
+      "work": {
+        "entries": [
+          {
+            "kind": "video",
+            "index": 0,
+            "folder": "videos",
+            "category": ""
+          }
+        ],
+        "images": null,
+        "videos": [],
+        "cover": -1
+      },
+      "extraVideos": []
+    },
+    {
       "name": "Amar Salon ERP",
       "category": "Social media design",
       "description": "I designed five product posts and five memes for Amar Salon’s Facebook page. A barber carrying a giant receipt shows how the software cuts paperwork. A Bangla joke asks why anyone still flips through a notebook to find a booking.",
@@ -31,28 +64,80 @@
       "visible": true,
       "images": [],
       "video": "",
-      "coverRemoved": false,
+      "coverRemoved": true,
       "videoRemoved": false,
-      "removedImages": []
-    },
-    {
-      "name": "Victory Day 2026 for SinodTech",
-      "category": "Social media video",
-      "description": "I created a Facebook reel for Bangladesh’s Victory Day. A red circle becomes the backdrop for the National Martyrs’ Memorial as its green lines rise into view.",
-      "technologies": [
-        "Motion graphics",
-        "Google Antigravity",
-        "CapCut"
-      ],
-      "href": "https://www.facebook.com/reel/1452064597074810",
-      "linkText": "Watch on Facebook",
-      "illustration": "victory-day",
-      "visible": true,
-      "images": [],
-      "video": "",
-      "coverRemoved": false,
-      "videoRemoved": false,
-      "removedImages": []
+      "removedImages": [],
+      "work": {
+        "entries": [
+          {
+            "kind": "post",
+            "index": 0,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 1,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 2,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 3,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 4,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 5,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 6,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 7,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 8,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 9,
+            "folder": "images",
+            "category": "Memes"
+          }
+        ],
+        "images": [
+          "Product posts",
+          "Memes"
+        ],
+        "videos": null,
+        "cover": -1
+      },
+      "memeImages": []
     },
     {
       "name": "PROBIN NIBASH",
