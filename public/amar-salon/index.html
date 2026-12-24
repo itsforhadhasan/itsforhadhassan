@@ -37,6 +37,8 @@ footer a,.back{display:inline-flex;align-items:center;min-height:44px}
 .spread.reduced{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
 .spread.reduced .tile{max-width:530px}
 </style>
+<link rel="stylesheet" href="../work-view.css">
+<script defer src="../work-view.js"></script>
 </head>
 <body id="top">
 <div class="wrap"><div class="bar"><a class="wordmark" href="../#work">Forhad Hassan<span>.</span></a><a class="back" href="../#work">← All projects</a></div>
@@ -107,6 +109,7 @@ stage.onclick=e=>{if(e.target===stage)dialog.close()}
 dialog.addEventListener('keydown',e=>{if(!stage.classList.contains('zoom')&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();preview(index+(e.key==='ArrowRight'?1:-1))}})
 const jump=[...document.querySelectorAll('nav a[href^="#"]')]
 function current(){
+ if(!$('memes')||!$('product'))return
  const threshold=window.innerHeight*.42
  const active= !$('memes').hidden && ($('product').hidden || $('memes').getBoundingClientRect().top<threshold) ? 1 : 0
  jump.forEach((a,i)=>a.setAttribute('aria-current',String(i===active)))

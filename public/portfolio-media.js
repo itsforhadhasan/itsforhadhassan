@@ -82,10 +82,10 @@
       player.addEventListener('loadedmetadata', updateTime);
       updateTime();
     }
-    if(section!=='intro')for(const link of project.links||[]){
+    if(section!=='intro'&&!project.work)for(const link of project.links||[]){
       if(link.href.startsWith('https://'))document.querySelector('main').append(outside(link.href,link.label));
     }
-    if (section !== 'intro') {
+    if (section !== 'intro' && !project.work) {
       for (const [i, id] of (project.extraVideos || []).entries()) {
         const video = youtube(id, project.name + ' video ' + (i+2));
         if (video) {
@@ -99,6 +99,15 @@
       document.title=project.name+' | '+name;
       if(project.name!=='Amar Salon ERP')document.querySelector('h1').textContent=project.name;
       if(project.description!==originalSalon)document.querySelector('.lead').textContent=project.description;
+      if(project.work){
+        document.querySelector('nav').hidden=true;
+        if(project.description===originalSalon){
+          const lead=document.querySelector('.lead');
+          lead.textContent=lead.textContent.replace('ten square posts','posts');
+        }
+        window.renderProjectWork(document.querySelector('main'),project,page.salon,file,'./');
+        return;
+      }
       if(project.video&&!project.videoRemoved){
         const video=youtube(project.video,project.name)||document.createElement('video');
         if(video.tagName==='VIDEO'){
@@ -183,6 +192,15 @@
         button.textContent=project.linkText+' ↗';
         cover.setAttribute('aria-label',project.linkText);
       }else{cover.removeAttribute('href');button.remove()}
+      if(project.work){
+        const image=project.images[project.work.cover];
+        if(image)cover.querySelector('img').src=file(image);
+        else if(project.coverRemoved)cover.remove();
+        const library=document.createElement('div');
+        document.querySelector('main').append(library);
+        window.renderProjectWork(library,project,page.salon,file,'../amar-salon/');
+        return;
+      }
       if (project.images[0]) cover.querySelector('img').src = file(project.images[0]);
       const first = project.video && !project.videoRemoved ? 0 : 1;
       for (const id of project.images.slice(first)) {

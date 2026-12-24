@@ -8,7 +8,7 @@ const dir='offline-preview/';
 const text=file=>readFileSync(file,'utf8');
 const embedded=(file,type)=>'data:'+type+';base64,'+readFileSync(file).toString('base64');
 mkdirSync(dir,{recursive:true});
-for(const file of ['assets','intro','intro.vtt','intro-cover.jpg','victory-day','amar-salon','Forhad-Hassan-CV.pdf','sinodtech-victory-day.jpg','portfolio-media.js']){
+for(const file of ['assets','intro','intro.vtt','intro-cover.jpg','victory-day','amar-salon','Forhad-Hassan-CV.pdf','sinodtech-victory-day.jpg','portfolio-media.js','work-view.js','work-view.css']){
   cpSync('dist/'+file,dir+file,{recursive:true});
 }
 const photos={};
@@ -44,7 +44,7 @@ function html(id,title,style,body,extra='') {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+
     title+'</title><style>'+style+'</style></head><body>'+extra+'<div id="'+id+'"></div><script>'+body+'</script></body></html>';
 }
-const site=html('root','Portfolio preview',css('styles-'),await bundle('src/main.tsx'));
+const site=html('root','Portfolio preview',css('styles-')+text('dist/work-view.css'),text('dist/work-view.js')+'\n'+await bundle('src/main.tsx'));
 writeFileSync(dir+'index.html',site);
 const extra='<textarea hidden id="offline-site">'+site.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</textarea>'+
   '<script type="application/json" id="local-photos">'+JSON.stringify(photos)+'</script>';

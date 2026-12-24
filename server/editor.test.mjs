@@ -383,6 +383,60 @@ test('project video and post fields reject bad links, duplicates and unrelated m
   assert.deepEqual(db.read(),initial);
 });
 
+test('client folders preserve old posts, mixed work order, draft privacy and independent covers',t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const client=p=>p.projects.find(item=>item.illustration==='amar-salon');
+  const p=client(page);
+  const photo=db.upload(readFileSync(new URL('../public/intro-cover.jpg',import.meta.url))).id;
+  p.images=[photo];
+  p.links=[{label:'More work',href:'https://example.org/design/spring?item=1'}];
+  p.video='yt:A1b2C3d4e5z';
+  p.work={images:['Designs','Empty draft category'],videos:['Reels'],cover:-1,entries:[
+    ...page.salon.map((_,index)=>({kind:'post',index,folder:'images',category:''})),
+    {kind:'video',index:0,folder:'videos',category:'Reels'},
+    {kind:'link',index:0,folder:'images',category:'Designs'},
+    {kind:'image',index:0,folder:'images',category:'Designs'}
+  ]};
+  db.change({revision:0,action:'draft',page});
+  assert.deepEqual(db.read(),initial);
+  db.change({revision:1,action:'publish',page});
+  const published=client(db.read());
+  assert.deepEqual(published.work.entries,p.work.entries);
+  assert.deepEqual(published.work.images,['Designs']);
+  assert.deepEqual(client(db.state().published).work,p.work);
+  assert.equal(published.work.cover,-1);
+  assert.equal(published.links[0].href,p.links[0].href);
+  assert.deepEqual(published.images,[photo]);
+  assert.deepEqual(db.read().salon,initial.salon);
+  page.removed.posts[3]=true;
+  p.work.entries=p.work.entries.filter(ref=>ref.kind!=='post'||ref.index!==3);
+  p.work.cover=0;
+  db.change({revision:2,action:'publish',page});
+  assert.equal(client(db.read()).work.entries.length,12);
+  assert.equal(client(db.read()).work.cover,0);
+});
+
+test('work folders accept more than ten items and reject stale or mismatched references',async t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const p=page.projects.find(item=>item.illustration==='victory-day');
+  p.links=Array.from({length:14},(_,i)=>({href:'https://example.org/'+i,label:'Design '+i}));
+  p.work={images:['Brand'],videos:null,cover:-1,entries:p.links.map((_,index)=>({kind:'link',index,category:'Brand',folder:'images'}))};
+  for(const edit of [
+    w=>w.entries.pop(),w=>w.entries[0].index=1,w=>w.entries[0].kind='image',
+    w=>w.entries[0].category='unknown',w=>w.entries[0].folder='videos',
+    w=>w.images.push('brand'),w=>w.cover=0,w=>w.entries[0].href='javascript:alert(1)',
+  ]){
+    const copy=structuredClone(page);
+    edit(copy.projects.find(item=>item.illustration==='victory-day').work);
+    assert.equal((await call(db,'/api/save',{revision:0,page:copy,action:'draft'})).statusCode,400);
+  }
+  assert.deepEqual(db.read(),initial);
+  db.change({revision:0,action:'publish',page});
+  assert.deepEqual(db.read(),page);
+});
+
 test('removed items require valid flags and recoverable files',async t=>{
   const db=session(t);
   for (const change of [

@@ -1,6 +1,20 @@
 import content from './content.json';
 
+export type Folder='images'|'videos';
+export type WorkRef={
+  kind:'post'|'image'|'video'|'link';
+  index:number;
+  folder:Folder;
+  category:string;
+};
+export type WorkLibrary={
+  images:string[]|null;
+  videos:string[]|null;
+  entries:WorkRef[];
+  cover:number;
+};
 export type PortfolioProject = Omit<(typeof content.projects)[number], 'images'|'removedImages'> & {
+  work?:WorkLibrary;
   links?:{label:string;href:string}[];
   images: string[];
   memeImages?: string[];

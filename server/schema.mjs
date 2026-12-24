@@ -100,9 +100,10 @@ export function validate(page, publish, lookup) {
   if (publish) check(/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(page.email), 'Enter a valid email.');
   list(page.projects, 50);
   for (const p of page.projects) {
-    const {links=[],extraVideos=[],memeImages=[],...base}=p;
+    const {links=[],extraVideos=[],memeImages=[],work,...base}=p;
+    const capacity=work===undefined?10:500;
     obj(base, initial.projects[0]);
-    list(links,10);
+    list(links,capacity);
     for(const link of links){
       obj(link,{label:'',href:''});
       text(link.label,'work link label',80);
@@ -114,11 +115,11 @@ export function validate(page, publish, lookup) {
     list(p.removedImages,10);
     for (const item of p.removedImages) {
       obj(item,{id:'',index:0});
-      check(item.id && Number.isInteger(item.index) && item.index>=0 && item.index<10,'Invalid removed photo.');
+      check(item.id && Number.isInteger(item.index) && item.index>=0 && item.index<capacity,'Invalid removed photo.');
       media(item.id);
     }
     video(p.video);
-    list(extraVideos,9);
+    list(extraVideos,capacity-1);
     check(!extraVideos.length || p.video, 'Choose the first video.');
     const seen = new Set([p.video]);
     for (const id of extraVideos) {
@@ -130,16 +131,50 @@ export function validate(page, publish, lookup) {
     check(typeof p.visible === 'boolean' && ['custom', ...initial.projects.map(x => x.illustration)].includes(p.illustration), 'Invalid project type.');
     text(p.name, 'project name');
     text(p.category, p.name + ' / category');
-    text(p.description, p.name + ' / description', 3000, !p.href && !links.length && !p.video);
+    text(p.description, p.name + ' / description', 3000, !p.href && !links.length && !p.video && !(work && p.images?.length));
     text(p.href, 'project link', 1500, false);
     text(p.linkText, 'link label', 100, Boolean(p.href));
     address(p.href);
-    list(p.images, 10);
+    list(p.images, capacity);
     for (const id of p.images) { check(id, 'Empty photo.'); media(id); }
-    list(memeImages,20);
+    list(memeImages,capacity+10);
     check(!memeImages.length || p.illustration === 'amar-salon', 'Check the post type.');
     for (const id of memeImages) {
       check(p.images.includes(id) || p.removedImages.some(item=>item.id===id), 'Check the meme photo.');
+    }
+    if (work!==undefined) {
+      obj(work,{images:0,videos:0,entries:0,cover:0});
+      check(Number.isInteger(work.cover)&&work.cover>=-1&&work.cover<p.images.length,'Choose a project cover.');
+      for(const folder of ['images','videos']){
+        const names=work[folder];
+        if(names===null)continue;
+        list(names,50);
+        const unique=new Set();
+        for(const name of names){
+          text(name,'category name',60);
+          check(name.trim()&&name.trim()===name&&!unique.has(name.toLowerCase()),'Use a unique category name.');
+          unique.add(name.toLowerCase());
+        }
+      }
+      list(work.entries,500);
+      const expected=new Set();
+      p.images.forEach((_,i)=>expected.add('image:'+i));
+      links.forEach((_,i)=>expected.add('link:'+i));
+      if(p.video&&!p.videoRemoved)expected.add('video:0');
+      check(!p.videoRemoved||!extraVideos.length,'Restore or replace the first video.');
+      extraVideos.forEach((_,i)=>expected.add('video:'+(i+1)));
+      if(p.illustration==='amar-salon')page.removed.posts.forEach((hidden,i)=>{
+        if(!hidden)expected.add('post:'+i);
+      });
+      for(const entry of work.entries) {
+        obj(entry,{kind:0,index:0,folder:0,category:0});
+        const {kind,index,folder,category}=entry;
+        check(['images','videos'].includes(folder)&&Array.isArray(work[folder]),'Choose a work folder.');
+        check(typeof kind==='string'&&Number.isInteger(index)&&expected.delete(kind+':'+index),'Check the work item.');
+        check(kind==='link'||folder===(kind==='video'?'videos':'images'),'Move this item to the correct folder.');
+        check(category===''||work[folder].includes(category),'Choose a category from this folder.');
+      }
+      check(!expected.size,'Each work item needs a folder.');
     }
     list(p.technologies, 20);
     for (const tag of p.technologies) text(tag, 'tag', 80);
@@ -168,6 +203,12 @@ export function publicPage(source) {
   page.salon = page.salon.map((id,i)=>page.removed.posts[i] ? '' : id);
   for (const project of page.projects) {
     project.removedImages = [];
+    if(project.work) {
+      for(const key of ['images','videos']){
+        const used=new Set(project.work.entries.filter(ref=>ref.folder===key).map(ref=>ref.category));
+        project.work[key]=used.size?project.work[key].filter(name=>used.has(name)):null;
+      }
+    }
     if (project.memeImages) project.memeImages = project.memeImages.filter(id=>project.images.includes(id));
     if (project.videoRemoved) {
       project.video = project.extraVideos?.shift() || '';

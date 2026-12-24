@@ -269,3 +269,35 @@ button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
   .video-dialog .yt-input .row input[type=url] {flex-basis:100%}
   .video-dialog .yt-input button {width:100%}
 }
+
+.client-work .work-folders,.work-groups {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 10px}
+.client-work .work-folders {border-top:1px solid var(--line);padding-top:18px}
+.work-folders button {display:flex;align-items:center;gap:8px}
+.work-folders button span {font-size:12px;opacity:.8}
+.work-folders button[aria-pressed=true],.work-groups button[aria-pressed=true] {background:#1b2c50;color:white;border-color:#1b2c50}
+.work-groups {margin:10px 0}
+.work-groups button {border-radius:24px;padding:7px 12px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.work-popup label {display:grid;margin:14px 0}
+.work-popup select {padding:10px;border:1px solid #cbd1cc;border-radius:8px;font:inherit;background:white;color:var(--ink)}
+.work-grid.gallery {grid-template-columns:repeat(auto-fill,minmax(min(100%,152px),1fr));align-items:start}
+.work-cell {display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;min-width:0;align-content:start}
+.work-cell strong,.work-cell .short-work span {width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.work-cell .work-thumb,.work-cell video {width:100%;aspect-ratio:1;display:block;border-radius:9px;background:#f1f3f8;overflow:hidden}
+.work-cell .work-thumb img {display:block}
+.work-cell .short-work {display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--blue);background:linear-gradient(145deg,#edf4ff,#e4e9fd);padding:8px;text-align:center}
+.work-cell .short-work span {font-size:13px;font-weight:550}
+.work-cell .short-work b {font-size:40px}
+.work-cell .short-work img {height:70%;object-fit:cover;margin-bottom:8px}
+.work-grid .add-tile {flex-direction:column;border:1.5px dashed #9cafe7;border-radius:12px;padding:15px 10px;background:#f7f9ff;align-items:stretch}
+.work-grid .add-tile strong {color:var(--blue);text-align:center;padding:5px}
+.work-grid .add-tile .file,.work-grid .add-tile button {flex:auto;min-height:38px}
+.work-restore {border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.work-restore summary {cursor:pointer;font-weight:550}
+.work-restore>button {margin-top:12px}
+@media(max-width:640px) {
+  .work-grid.gallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .client-work .work-folders button {padding:8px;font-size:13px;gap:4px}
+  .client-work .work-folders button svg {display:none}
+  .client-work .work-cell .file,.client-work .work-cell button {font-size:12px;padding:7px 4px}
+  #project-media .work-grid .add-tile :is(.file,button) {padding:7px 4px;font-size:12px;gap:3px}
+}

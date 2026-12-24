@@ -149,11 +149,26 @@ function Gallery({ project }: { project: PortfolioProject }) {
   </>;
 }
 
+declare global {
+  interface Window {
+    renderProjectWork:(element:HTMLElement,project:PortfolioProject,posts:string[],file:typeof media,base:string)=>void;
+  }
+}
+
 function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProject; posts:string[]; removedPosts:boolean[] }) {
   const care = project.illustration === 'probin-logo';
   const reel = project.illustration === 'victory-day';
   const salon = project.illustration === 'amar-salon';
   const selected = salonPreview(removedPosts);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const content=useRef<HTMLDivElement>(null);
+  const library=project.work;
+  const openWork=()=>{
+    if(content.current && dialog.current) {
+      window.renderProjectWork(content.current,project,posts,media,'./amar-salon/');
+      dialog.current.showModal();
+    }
+  };
   const count = removedPosts.filter(hidden=>!hidden).length + project.images.length;
   const [movie='',...moreVideos] = [project.videoRemoved?'':project.video,...(project.extraVideos||[])].filter(Boolean);
   const external=movie.startsWith('https://');
@@ -163,10 +178,12 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
     ? project.description.replace('five product posts and five memes','social media posts') : project.description;
   const linkText = salon && count !== 10 && project.linkText === 'View all 10 posts'
     ? (count === 1 ? 'View 1 post' : 'View '+count+' posts') : project.linkText;
-  const player = movie && !external && (code?<Player key={code} code={code} title={project.name+' video'}/>:<video className="project-video" src={media(movie)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>);
-  const visual = project.images.length ? <Gallery project={project} /> : movie || project.coverRemoved || (salon && !count) ? null : project.illustration === 'custom' ?
+  const player = !library && movie && !external && (code?<Player key={code} code={code} title={project.name+' video'}/>:<video className="project-video" src={media(movie)} controls preload="metadata" playsInline aria-label={project.name+' video'}/>);
+  const visual = library && project.images[library.cover] ?
+    <button type="button" className="gallery-cover" onClick={openWork}><img alt={project.name} loading="lazy" src={media(project.images[library.cover])}/><span>View work ↗</span></button> :
+    !library && project.images.length ? <Gallery project={project} /> : (!library && movie) || project.coverRemoved || (salon && !selected.length) ? null : project.illustration === 'custom' ?
       <div className="word-cover">{project.name}</div> :
-      salon ? <a className={'salon-cover tiles-'+selected.length} href={url(project.href)} aria-label={project.name}>
+      salon ? <a className={'salon-cover tiles-'+selected.length} href={url(project.href)} aria-label={project.name} onClick={library?e=>{e.preventDefault();openWork()}:undefined}>
       {selected.map(i => <img key={i} src={posts[i] ? media(posts[i]) : './amar-salon/' + salonKeys[i] + '.webp'} alt="" loading="lazy" width="1254" height="1254" />)}
     </a> : reel ? <a className="reel-cover" href={url(project.href)} aria-label={project.name}>
       <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" width="1672" height="941" />
@@ -181,11 +198,18 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
       <p className="project-description">{description}</p>
       {!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">{project.technologies.map(tool => <li key={tool}>{tool}</li>)}</ul>}
       <div className="project-links">
-        {movie && external && <a className="project-link" href={movie} target="_blank" rel="noreferrer">Watch video <Arrow diagonal /></a>}
-        {moreVideos.map((id,n)=><a className="project-link" key={id} href={youtubeId(id)?youtubeLink(youtubeId(id)):id} target="_blank" rel="noreferrer">Watch video {n+2} <Arrow diagonal /></a>)}
-        {project.links?.map((item,n)=>item.href.startsWith('https://')&&<a className="project-link" key={n} href={item.href} target="_blank" rel="noreferrer">{item.label} <Arrow diagonal /></a>)}
-        {movie && code && <a className="text-link" href={youtubeLink(code)} target="_blank" rel="noreferrer">YouTube ↗</a>}
-        {project.href && (!salon||count>0||movie) && <a className="project-link" href={url(project.href)}>{linkText} <Arrow diagonal /></a>}
+        {library && library.entries.length>0 && <>
+          <button type="button" className="project-link" onClick={openWork}>View work ({library.entries.length}) <Arrow diagonal /></button>
+          <dialog className="library-dialog" ref={dialog} aria-label={project.name+' work'} onClose={()=>content.current?.replaceChildren()}>
+            <div className="library-head"><strong>{project.name}</strong><button onClick={()=>dialog.current?.close()}>Close ×</button></div>
+            <div ref={content}/>
+          </dialog>
+        </>}
+        {!library && movie && external && <a className="project-link" href={movie} target="_blank" rel="noreferrer">Watch video <Arrow diagonal /></a>}
+        {!library && moreVideos.map((id,n)=><a className="project-link" key={id} href={youtubeId(id)?youtubeLink(youtubeId(id)):id} target="_blank" rel="noreferrer">Watch video {n+2} <Arrow diagonal /></a>)}
+        {!library && project.links?.map((item,n)=>item.href.startsWith('https://')&&<a className="project-link" key={n} href={item.href} target="_blank" rel="noreferrer">{item.label} <Arrow diagonal /></a>)}
+        {!library && movie && code && <a className="text-link" href={youtubeLink(code)} target="_blank" rel="noreferrer">YouTube ↗</a>}
+        {project.href && (!salon||count>0||movie||!!library?.entries.length) && <a className="project-link" href={url(project.href)}>{library && salon && project.linkText==='View all 10 posts'?'Project details':linkText} <Arrow diagonal /></a>}
         {reel && <a className="text-link" href="./victory-day/">Project details</a>}
       </div>
     </div>

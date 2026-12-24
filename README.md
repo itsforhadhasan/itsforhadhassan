@@ -35,13 +35,19 @@ The live editor uses private Vercel Blob storage. Removing a file hides it from 
 
 The public media archive holds 1 GB (1,000,000,000 bytes). **Storage & sync** warns at 800 MB. Uploads and private drafts use Vercel Blob first. GitHub Actions copies published images and PDFs to `archive/media` twice an hour. The next editor login or storage check verifies up to 20 copies against their file hashes and releases the matching temporary copies from Blob. Files that do not fit stay on Vercel. Older archived files count toward the limit and remain public.
 
-Open **Projects** and find the project you want to change. You can also open **Edit** to see its media first.
+### Organize a client's work
 
-- **Add images** lets you choose one or more photos. Each project has room for ten gallery images. The first one is the cover. For Amar Salon, choose **Product post** or **Meme** under each new photo. The ten original posts stay separate.
-- **Add video** opens a box for a YouTube or HTTPS link. Click **Use video**. You can add up to ten videos per project. Adding a video keeps the other videos. Use **Replace video** to change one.
-- **Preview** shows the changes. **Save draft** keeps them private. **Publish** updates the live site.
+Open **Projects** and choose **Work folders** or **Edit** next to a client. **All work** shows the whole collection. The last tile lets you add more work. For Amar Salon, the ten original posts appear in this same grid.
 
-For a project that only needs links, choose **Link project**. Enter the name, main link and button label. Use **Add work link** for up to ten extra links. Visitors must have access to each destination. The first YouTube video can play on the project card. Other videos on the card open in a new tab.
+1. Open **Images** or **Videos**. Each project starts with both folders.
+2. Choose **Add category**, type a name like “Campaigns” or “Reels”, and save it. Choose a category to see its work or add to it.
+3. Choose **Add images** for photos or **Add video** for a YouTube or HTTPS video link. Click **Use video** to keep the link. Choose **Add link** in either folder for other work. Visitors see a short label and the website name. The link opens the full address in a new tab.
+4. Use the menu under an item to change its category. You can also replace or remove the item. **Set cover** changes the project cover. Adding new work keeps the current cover.
+5. Choose **Preview** and open **View work** on the project card. **Save draft** keeps your changes private. **Publish** updates the site.
+
+You can rename or remove a category. Removing a category keeps its work in the folder. You can remove an empty folder and create it again. Each folder can have up to 50 categories. A project can hold up to 500 items in total, including original posts. File storage limits still apply.
+
+For a project with a single main link, choose **Link project**. Enter the name, main link and button label. Check that visitors can open each link.
 
 For large videos, upload the video in YouTube Studio. Choose Unlisted and allow embedding. In Photos & video or a project, paste the link and click **Use video**. Check the preview, then publish. Anyone with the link can watch it. The public site and GitHub backup include the video ID.
 
@@ -79,7 +85,7 @@ Do not share the server through a tunnel or a public network.
 ## Edit photos and videos
 
 Open **Photos & video** to change the profile photo, the main video or its cover.
-Choose **Edit media** next to a project to change its photos or add a video.
+Choose **Work folders** next to a project to manage its images, videos and links.
 For Amar Salon, you can also replace each of the ten original posts.
 
 - Choose **Edit photo** to crop, zoom, rotate or adjust the light and contrast. Choose **Apply photo** to keep the result in the editor.
