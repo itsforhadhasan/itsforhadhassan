@@ -3,5 +3,41 @@
     "deploymentEnabled": {
       "portfolio-editor": false
     }
-  }
+  },
+  "buildCommand": "npm run build && mv dist/Forhad-Hassan-CV.pdf dist/original-cv.pdf",
+  "functions": {
+    "api/gateway.mjs": {
+      "maxDuration": 300,
+      "includeFiles": "{src/content.json,public/forhad-intro.mp4,node_modules/@ffmpeg-installer/linux-x64/ffmpeg,node_modules/@ffprobe-installer/linux-x64/ffprobe}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/Forhad-Hassan-CV.pdf",
+      "destination": "/api/gateway?route=cv"
+    },
+    {
+      "source": "/api/media/:id",
+      "destination": "/api/gateway?route=media&id=:id"
+    },
+    {
+      "source": "/api/:action",
+      "destination": "/api/gateway?route=:action"
+    }
+  ]
 }

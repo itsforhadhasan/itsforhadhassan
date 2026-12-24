@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { formatTime, offline } from './portfolio';
 
+export const online = typeof location !== 'undefined' && location.origin === 'https://forhad-hassan.vercel.app';
 export const photoTypes = 'image/jpeg,image/png,image/webp';
 export const asset = (id:string) => offline ? id : '/api/media/' + id;
 export const originalVideo = '../forhad-intro.mp4?v=e0d4bb68';
@@ -12,11 +13,19 @@ export async function request<T>(route:string, data:object = {}):Promise<T> {
     if (file) return {id: URL.createObjectURL(data)} as T;
     throw new Error('Open Portfolio Editor.cmd to save your work.');
   }
+  if(online && file && data.size>3145728) {
+    const group=crypto.randomUUID();
+    let count=0;
+    for(let i=0;i<data.size;i+=3145728) {
+      await request('part?group='+group+'&index='+count++,new File([data.slice(i,i+3145728)],'part'));
+    }
+    return request<T>('finish',{kind:route,group,count});
+  }
   const response = await fetch('/api/' + route, {
     method:'POST',headers:{'X-Portfolio-Editor':'1','Content-Type':file?'application/octet-stream':'application/json'},
     body:file ? data : JSON.stringify(data),
   });
-  if(!response.headers.get('content-type')?.includes('application/json')) throw new Error('Start the local server with Portfolio Editor.cmd.');
+  if(!response.headers.get('content-type')?.includes('application/json')) throw new Error(online?'Server unavailable. Try again shortly.':'Start the local server with Portfolio Editor.cmd.');
   const result = await response.json();
   if(!response.ok) throw new Error(result.error);
   return result;

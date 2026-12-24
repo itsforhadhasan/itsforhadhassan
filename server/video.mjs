@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { check, maxVideo, mediaPattern } from './content.mjs';
+import { check, maxVideo, mediaPattern } from './schema.mjs';
 
 const execute = promisify(execFile);
 const original = fileURLToPath(new URL('../public/forhad-intro.mp4', import.meta.url));
@@ -13,7 +13,7 @@ let busy = false;
 
 async function run(program, args) {
   try {
-    const {stdout} = await execute(program, args, { windowsHide:true, timeout:300_000, maxBuffer:512*1024 });
+    const {stdout} = await execute(process.env.VERCEL ? join(process.cwd(), "node_modules", "@"+program+"-installer", "linux-x64", program) : program, args, { windowsHide:true, timeout:300_000, maxBuffer:512*1024 });
     return stdout;
   } catch (err) {
     if (err.code === 'ENOENT') check(false,'The local editor needs FFmpeg and ffprobe for video changes.',503);
@@ -48,7 +48,7 @@ export async function processVideo(store, data) {
     const {id, start, end, mute} = data;
     check(id === '' || (typeof id === 'string' && mediaPattern.test(id) && id.endsWith('.mp4')), 'Choose a valid video.');
     check(typeof mute === 'boolean' && Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end - start >= 0.1, 'Check the start and end times.');
-    if (id) await writeFile(local, store.file(id));
+    if (id) await writeFile(local, await store.file(id));
     const source = id ? local : original;
     const duration = await inspect(source);
     check(start < duration && end <= duration + 0.25, 'The selected time is outside this video.');

@@ -207,3 +207,8 @@ button.restore-media {color:#155839;border-color:#aecfba;background:#f1faf3}
 .restore-list .original-img {margin-top:10px;padding-top:10px}
 .removed-post {display:grid;place-items:center;width:100%;aspect-ratio:1;background:#f2f3f0;color:var(--muted);border:1px dashed #bcc3bd;border-radius:9px;font-size:14px}
 .gallery .remove-media,.gallery .restore-media {flex-basis:100%}
+
+.login-panel{width:min(440px,92vw);margin:8vh auto;background:white;border:1px solid #ddd;border-radius:20px;padding:clamp(20px,4vw,38px);box-shadow:0 14px 56px #10271e0c}
+.login-panel p{line-height:1.6;color:#49615b;margin:12px 0}
+.login-panel label,.login-panel input,.login-panel button{display:block;width:100%;margin:12px 0}
+.login-panel [role=alert]{color:#a22}

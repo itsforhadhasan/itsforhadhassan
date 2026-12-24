@@ -4,7 +4,7 @@ import { initial, offline, salonKeys, salonPreview, type Portfolio, type Portfol
 import portrait from './professional-portrait.jpg';
 import probin from './probin-nibash.png';
 import health from './health-chain-logo.png';
-import { Removal, MediaBusy, PhotoTools, VideoEditor, originalCover, asset, photoTypes as imageTypes, request } from './media-editor';
+import { online, Removal, MediaBusy, PhotoTools, VideoEditor, originalCover, asset, photoTypes as imageTypes, request } from './media-editor';
 import './admin.css';
 
 type EditorState = {
@@ -111,13 +111,13 @@ function Editor({start}: {start:EditorState}) {
   }
   function save(action:'draft'|'publish'|'discard') {
     if(offline && action==='discard'){setPage(start.published);setIndex(null);setMessage('');setError('');return;}
-    if(action==='publish' && !confirm('Update the portfolio on this computer? The live website will stay the same.')) return;
-    if(action==='discard' && !confirm('Discard all draft changes and return to the last local version?')) return;
+    if(action==='publish' && !confirm(online?'Publish these changes to your live portfolio now?':'Update the portfolio on this computer? The live website will stay the same.')) return;
+    if(action==='discard' && !confirm('Discard all draft changes and return to the last published version?')) return;
     void run(async()=>{
       const next = await request<EditorState>('save',{action, revision:state.revision, page});
       setState(next); setPage(next.draft ?? next.published);
       if(action==='discard') setIndex(null);
-      setMessage(action==='draft' ? 'Draft saved' : action==='publish' ? 'Updated locally' : 'Draft discarded');
+      setMessage(action==='draft' ? 'Draft saved' : action==='publish' ? (online?'Published to the live site':'Updated locally') : 'Draft discarded');
     });
   }
   function upload(files:File[], target:'cv'|'gallery') {
@@ -230,16 +230,17 @@ function Editor({start}: {start:EditorState}) {
       <nav aria-label="Edit sections">{tabs.map(tab=><button key={tab} aria-current={section===tab?'page':undefined} onClick={()=>navigate(tab)}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={icons[tab]}/></svg>
         {tab}{tab==='Projects' && <span>{projects.length}</span>}</button>)}</nav>
-      <div className="owner row"><img alt="" src={profile.photo ? asset(profile.photo):portrait}/><div><strong>{profile.name}</strong><a href="/" target="_blank" rel="noreferrer">View local site ↗</a></div></div>
+      <div className="owner row"><img alt="" src={profile.photo ? asset(profile.photo):portrait}/><div><strong>{profile.name}</strong><a href="/" target="_blank" rel="noreferrer">{online?'View live site':'View local site'} ↗</a></div></div>
     </aside>
     <div className="workspace">
       <header>
         <div className="row actions">
-          <span className="local">{offline?'Preview only':'Local only'}</span>
+          <span className="local">{offline?'Preview only':online?'Live site':'Local only'}</span>
           <span className="status" role="status">{busy?'Working…':message || status}</span>
           <button disabled={offline||busy||!dirty} onClick={()=>save('draft')}>Save draft</button>
           <button disabled={busy} onClick={()=>setPreview(true)}>Preview</button>
-          <button className="primary" disabled={offline||busy||!changed} onClick={()=>save('publish')}>Publish locally</button>
+          <button className="primary" disabled={offline||busy||!changed} onClick={()=>save('publish')}>{online?'Publish':'Publish locally'}</button>
+          {online && <button disabled={busy} onClick={async()=>{if(!dirty||confirm('Sign out and lose unsaved changes?')){await request('logout');location.reload()}}}>Sign out</button>}
         </div>
         {error && <div className="alert" role="alert">{error}</div>}
       </header>
@@ -328,15 +329,15 @@ function Editor({start}: {start:EditorState}) {
           </div>)}
         </>}
         {section==='History' && <>
-          <p>Load an earlier page into the editor. Your local site will stay the same until you publish locally.</p>
+          <p>Load an earlier page into the editor. The site stays the same until you publish.</p>
           {state.history.map(({id,stamp},i)=><div key={id} className="panel row spread"><div><h2>{id===1 ? 'Original portfolio' : 'Version '+id}{!i && ' · Current'}</h2><p>{date(stamp)}</p></div>
             <button onClick={()=>{if(!dirty || confirm('Replace the unsaved changes in the editor?')) void run(async()=>{
               const data=offline?initial:await request<Portfolio>('version',{id});setPage(data);navigate('Projects');setMessage('Loaded version '+id);
             })}}>Load in editor</button></div>)}
         </>}
-        <footer className="row spread"><span>{offline?'Changes reset on reload.':'Changes stay on this computer.'}</span>
+        <footer className="row spread"><span>{offline?'Changes reset on reload.':online?'Drafts are private until you publish.':'Changes stay on this computer.'}</span>
           {(state.draft || dirty) && <button className="link" onClick={()=>save('discard')}>Discard draft</button>}
-          <a href="/" target="_blank" rel="noreferrer">View local site ↗</a>
+          <a href="/" target="_blank" rel="noreferrer">{online?'View live site':'View local site'} ↗</a>
         </footer>
       </main>
     </div>
@@ -346,6 +347,33 @@ function Editor({start}: {start:EditorState}) {
 
 const root = createRoot(document.getElementById('editor')!);
 root.render(<p className="notice">Opening the editor…</p>);
+function Login() {
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  async function login(key:string) {
+    setBusy(true);
+    try {
+      await request('login',{key:key.trim()});
+      const start=await request<EditorState>('editor');
+      root.render(<Editor start={start}/>);
+    } catch(e) {setError(e instanceof Error?e.message:'Try again.');setBusy(false)}
+  }
+  return <main className="login-panel">
+    <img src={portrait} alt="" width="64" height="64" style={{borderRadius:'50%',objectFit:'cover'}}/>
+    <p>Forhad Hassan · Portfolio</p><h1>Sign in to edit</h1>
+    <p>Choose your private key file or enter your access key.</p>
+    <label>Key file<input type="file" accept=".txt" disabled={busy} onChange={async e=>{
+      const f=e.target.files?.[0];e.target.value='';
+      if(f && f.size<100) {const key=(await f.text()).trim();if(/^[a-zA-Z0-9_-]{43}$/.test(key))return login(key)}
+      setError('Choose Portfolio-Admin-Key.txt.');
+    }}/></label>
+    <form onSubmit={e=>{e.preventDefault();void login(String(new FormData(e.currentTarget).get('key')));}}>
+      <label>Access key<input type="password" name="key" required autoComplete="off"/></label>
+      <button className="primary" disabled={busy}>{busy?'Signing in…':'Sign in'}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}<a href="/">Back to portfolio</a>
+  </main>
+}
 if(offline) root.render(<Editor start={{published:initial,revision:0,saved:null,draft:null,history:[{id:1,stamp:new Date().toISOString()}]}}/>);
 else request<EditorState>('editor').then(start=>root.render(<Editor start={start}/>))
-  .catch(()=>root.render(<div className="notice"><h1>Local editor</h1><p>Open Portfolio Editor.cmd on your computer, then visit <a href="http://127.0.0.1:4180/admin/">the local editor</a>.</p></div>));
+  .catch(()=>root.render(online?<Login/>:<div className="notice"><h1>Local editor</h1><p>Open Portfolio Editor.cmd on your computer, then visit <a href="http://127.0.0.1:4180/admin/">the local editor</a>.</p></div>));

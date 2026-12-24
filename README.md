@@ -17,9 +17,18 @@ I work in digital marketing at SinodTech and study Computer Science and Engineer
 - [Probin Nibash](https://www.figma.com/design/mGKXiMinf3GuMY40j38fJ4/oldage_caregiver?node-id=626-275) — 30+ mobile screens and payment flows for elderly care home staff.
 - [Health Chain](https://github.com/itsforhadhasan/Health-Chain) — JavaFX healthcare portal with role-based dashboards, appointment booking, email verification, and support chat.
 
-## Try the portfolio editor
+## Edit the live website
 
-This branch runs on your own computer. It does not change the live website.
+Open [Admin](https://forhad-hassan.vercel.app/admin/) and choose your private key file. Keep it safe. Never upload it to GitHub.
+**Save draft** keeps changes private. **Preview** shows the draft. **Publish** updates the website without a new deployment. Refresh the public page to see your changes.
+To undo a change, open the version history, load a saved version and publish it again.
+Sign out when you finish. The session lasts eight hours.
+
+The live editor uses private Vercel Blob storage. Removing a file hides it from the page. Older versions may still need it. Original files in this public repository stay public.
+
+## Try the local editor
+
+The local editor runs on your own computer. It does not change the live website.
 
 Use Node.js 22.13 or later. Open a terminal in this folder and run these commands.
 
@@ -72,4 +81,4 @@ The editor changes a local copy. It does not change that file.
 The local home page, video page and project pages use the media you publish locally.
 
 Run `npm test` to check the editor. Run `npm run build` to check the types and build the site.
-A static host shows the original page. Online editing needs a private login and a shared database first.
+A static host shows the original page. Only the live admin updates Vercel.
