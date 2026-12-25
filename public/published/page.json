@@ -152,11 +152,27 @@
       "linkText": "View Figma design",
       "illustration": "probin-logo",
       "visible": true,
-      "images": [],
+      "images": [
+        "551c44291399a34538d5ac289bde06aa983ab4cb59475f23b248713de45c31a2.webp"
+      ],
       "video": "",
       "coverRemoved": false,
       "videoRemoved": false,
-      "removedImages": []
+      "removedImages": [],
+      "work": {
+        "entries": [
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "",
+            "index": 0
+          }
+        ],
+        "images": [],
+        "videos": null,
+        "cover": 0
+      },
+      "coverImage": ""
     },
     {
       "name": "Health Chain",
