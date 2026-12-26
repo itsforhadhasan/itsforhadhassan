@@ -249,10 +249,10 @@ export function Education({page:{about:a,projects}}:Props){
 }
 
 const notes=[
-  ['Branding','Start with the audience','I research what customers need and use their language to write clear messages for social posts, ads and emails.'],
-  ['Search','Make your brand easier to find','I use SEO, AEO and GEO to help people find your content in Google searches and AI answers.'],
-  ['Paid media','Follow the click','I run Google and Meta ads, track which ones bring in enquiries and adjust the campaigns based on what works.'],
-  ['Web & AI','From design to launch','I design interfaces in Figma, build websites and deploy them. I use AI to help write and test the code.'],
+  ['Digital marketing & branding','Make your brand easier to find','I turn customer questions into content for your brand. I use SEO, AEO and GEO to help people find it on Google and in AI answers.'],
+  ['Computer Science & Engineering','Software development','I build desktop apps in Java. I use JavaFX to design the interface and MySQL to store and retrieve data.'],
+  ['Paid media','Follow the click','I write ad copy, run Google and Meta ads and track which campaigns bring in enquiries.'],
+  ['Web development & AI','From design to launch','I design interfaces in Figma, build websites with React and TypeScript, and deploy them. I use AI to help write and test code.'],
   ['Business development','Stay in touch after the sale','I manage B2B sales and client relationships. I bring client feedback into decisions about products and services.']
 ];
 export function Notes({page}:Props){
