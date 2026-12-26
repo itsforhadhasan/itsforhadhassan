@@ -248,24 +248,135 @@ export function Education({page:{about:a,projects}}:Props){
   </section>;
 }
 
-const notes=[
-  ['Marketing','Start with the customer','I look at what people search for and what they ask the sales team before writing an ad.'],
-  ['Design','Show the problem','I use product images, short videos and everyday humour to show where a product fits into someone’s routine.'],
-  ['Engineering','Follow the click','I check what happens after a visitor opens the page, from reading the offer to filling out a form.'],
-  ['Business','Stay close to clients','I bring client questions back into the next round of content and product conversations.'],
-  ['AI tools','Keep a human review','I use AI for early ideas and drafts, then check the language and visuals against the brief.']
+const examples=[
+  {
+    label:'Branding', topic:'Amar Salon · Product post',
+    title:'You cut hair.', highlight:'We cut paperwork.',
+    body:'For Amar Salon, I put a giant receipt in a barber’s hand. That one image shows why a salon owner might want software to handle payments and renewals.',
+    skills:['Branding','Copywriting','Social media design'],
+    icon:<path d="m3 10 15-6v16L3 14zM6 15l2 6h4l-2-5M21 9v6"/>
+  },
+  {
+    label:'Search', topic:'Search strategy · Example',
+    title:'Start with a', highlight:'real question.',
+    body:'I use customer questions to plan content for Google and AI search. I give a short answer first, then walk readers through each step.',
+    skills:['SEO','AEO','GEO'],
+    icon:<><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></>
+  },
+  {
+    label:'Ads', topic:'Paid media · Example',
+    title:'Keep the promise', highlight:'after the click.',
+    body:'If my ad promises a daily sales report, I show that report first on the landing page. Then I track how many visitors ask for a demo.',
+    skills:['Google Ads','Meta Ads','Conversion tracking'],
+    icon:<path d="m9 9 12 4-5 2 5 5-1 1-5-5-2 5zM5 5 3 3m6 1V1M4 9H1m12-4 2-2M5 13l-2 2"/>
+  },
+  {
+    label:'Web & AI', topic:'Development · Interactive example',
+    title:'What if someone', highlight:'taps twice?',
+    body:'I ask AI to suggest ways a form might fail, then test them myself. Try this demo. The button locks after one tap to prevent a second request.',
+    skills:['UI/UX design','AI prompting','Web development'],
+    icon:<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18"/>
+  },
+  {
+    label:'Sales', topic:'Client relations · Sample conversation',
+    title:'What takes up', highlight:'your time?',
+    body:'I ask clients which task takes the longest. If a salon owner spends an hour checking payments each night, that’s where I’d start the demo.',
+    skills:['B2B sales','Client relationships','Product management'],
+    icon:<path d="M4 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Zm3 4h6m-6 3h3m11-2v9h-2v3l-5-3h-3"/>
+  }
 ];
+
+function BookingExample(){
+  const [sent,setSent]=useState(false);
+  return <div className="why-book">
+    <small>Sample booking</small><strong>Haircut</strong>
+    <p>Saturday · 10:30 AM</p>
+    <button type="button" disabled={sent} onClick={()=>setSent(true)}>{sent?'✓  Request received':'Request this time'}</button>
+    <div role="status">{sent?'One request. No duplicates.':'Demo only. Nothing is sent.'}</div>
+    <button type="button" onClick={()=>setSent(false)}>Reset demo</button>
+  </div>;
+}
+
+function ExampleVisual({step,onError}:{step:number;onError:()=>void}){
+  switch(step){
+    case 0:return <img src="./amar-salon/p01.webp" alt="Amar Salon poster showing a barber carrying a receipt for revenue, payments and renewals." width="400" height="400" loading="lazy" onError={onError}/>;
+    case 1:return <div className="why-search">
+      <small>Example search</small>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true">{examples[1].icon}</svg>How do I check my salon’s daily sales?</div>
+      <strong>How to check daily sales</strong>
+      <p>Open your sales report and choose today’s date. Compare the cash, card and mobile payments with your receipts.</p>
+    </div>;
+    case 2:return <div className="why-ad">
+      <small>Ad headline</small><strong>See today’s sales at a glance.</strong>
+      <span aria-hidden="true">↓</span>
+      <small>Landing page</small><strong>Daily sales report</strong>
+      <p>Cash · Cards · Mobile payments</p><b>Next step · Request a demo</b>
+    </div>;
+    case 3:return <BookingExample/>;
+    default:return <div className="why-chat">
+      <small>Sample conversation</small>
+      <p>What takes the longest at closing time?</p>
+      <p>Matching the payments to the bookings.</p>
+      <p>Can I show you how to check both on one screen?</p>
+    </div>;
+  }
+}
+
 export function Notes({page}:Props){
-  return <section className="pf-section pf-paper" id="approach">
+  const [step,select]=useState(0);
+  const [missing,setMissing]=useState(false);
+  const tabs=useRef<HTMLDivElement>(null);
+  const salon=page.projects.find(p=>p.visible && p.illustration==='amar-salon');
+  // Only show the original campaign while that exact post is still public.
+  const hasPoster=!!salon && !missing && !page.removed.posts[0] && !page.salon[0] &&
+    (!salon.work || salon.work.entries.some(e=>e.kind==='post' && e.index===0));
+  const first=hasPoster?0:1;
+  const active=Math.max(first,step);
+  const current=examples[active];
+  function change(index:number,focus=false){
+    const next=index>=examples.length?first:index<first?examples.length-1:index;
+    select(next);
+    if(focus)tabs.current?.querySelectorAll('button')[next-first]?.focus();
+    else if(tabs.current && tabs.current.getBoundingClientRect().bottom<75){
+      tabs.current.scrollIntoView({block:'start'});
+    }
+  }
+  return <section className="pf-section pf-paper" id="approach" aria-labelledby="why-title">
     <div className="pf-width">
-      <div className="pf-heading"><small className="pf-mono">How I work</small><h2>Why hire me</h2></div>
-      <div className="pf-board">
-        {notes.map(([topic,name,body],i)=><article className="pf-note pf-reveal" key={topic}>
-          <div><em>{two(i+1)}</em><small className="pf-mono">{topic}</small></div>
-          <h3>{name}</h3><p>{body}</p>
-        </article>)}
-        <div className="pf-sign"><Avatar page={page}/><strong>{page.profile.name}</strong>
-          <p>{page.about.languages}</p><a href="#contact">Get in touch ↗</a></div>
+      <div className="pf-heading">
+        <small className="pf-mono">How I work</small><h2 id="why-title">Why hire me</h2>
+        <p>I can write the ad, build the page it leads to and follow up with the client.</p>
+      </div>
+      <div className="why-tabs" role="tablist" aria-label="Examples of my work" ref={tabs}>
+        {examples.map(({label,icon},i)=>i<first?null:
+          <button type="button" role="tab" key={label} id={'why-tab-'+i} aria-controls={'why-example-'+i}
+            aria-selected={active===i} tabIndex={active===i?0:-1} onClick={()=>change(i)}
+            onKeyDown={e=>{
+              const to=({ArrowLeft:i-1,ArrowRight:i+1,Home:first,End:examples.length-1} as Record<string,number>)[e.key];
+              if(to!==undefined){e.preventDefault();change(to,true)}
+            }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>{label}
+          </button>)}
+      </div>
+      {examples.map(({label},i)=>i<first?null:
+        <div role="tabpanel" key={label} hidden={active!==i} id={'why-example-'+i} aria-labelledby={'why-tab-'+i} tabIndex={0}>
+          {active===i && <div className="why-story" data-step={i}>
+            <div className="why-copy">
+              <small className="pf-mono">{two(active-first+1)} / {two(examples.length-first)} &nbsp; {current.topic}</small>
+              <h3>{current.title} <span>{current.highlight}</span></h3>
+              <p>{current.body}</p><Tags items={current.skills}/>
+            </div>
+            <div className="why-pin"><div className="why-sheet"><ExampleVisual step={i} onError={()=>setMissing(true)}/></div></div>
+          </div>}
+        </div>)}
+      <div className="why-foot">
+        <div className="why-person"><Avatar page={page}/><div><b>{page.profile.name}</b><p>{page.about.languages}</p></div>
+          <a href="#contact">Get in touch ↗</a></div>
+        <div className="why-controls">
+          <button type="button" aria-label="Previous example" onClick={()=>change(active-1)}>←</button>
+          <button type="button" onClick={()=>change(active+1)}>Next example <span aria-hidden="true">→</span></button>
+        </div>
+        <span className="sr-only" aria-live="polite">{current.label}. {current.title} {current.highlight}</span>
       </div>
     </div>
   </section>;
