@@ -5,7 +5,7 @@ import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
 import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
-import { PortraitScene } from './portrait-scene';
+import { BangladeshBackdrop, PortraitScene } from './portrait-scene';
 import {projectCover,manualCover} from './project-covers';
 import {workForDisplay,shortDescription} from './project-view';
 import { Player, youtubeId, youtubeLink } from './youtube';
@@ -91,7 +91,7 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
             {!removed.cv && <a className="story-cv" href={snapshot && profile.cv ? media(profile.cv) : preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>}
           </div>
         </div>
-        <PortraitScene location={profile.location} name={profile.name} photo={removed.photo ? null : profile.photo ? media(profile.photo) : portrait} original={!profile.photo} />
+        <PortraitScene name={profile.name} photo={removed.photo ? null : profile.photo ? media(profile.photo) : portrait} original={!profile.photo} />
       </div>
     </section>
     {!removed.video && <figure className="featured-film wrap" id="featured" aria-labelledby="film-heading">
@@ -309,6 +309,7 @@ function App() {
 
   if(!ready)return <div className="wrap" style={{paddingBlock:40}} role="status">Loading portfolio…</div>;
   return <div id="top">
+    <BangladeshBackdrop location={page.profile.location} />
     <a className="skip" href="#intro-title">Skip to content</a>
     <Header name={page.profile.name} showFilm={!page.removed.video} />
     <main>

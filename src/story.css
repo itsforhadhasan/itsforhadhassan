@@ -6,13 +6,15 @@
 }
 
 #top {
+  isolation: isolate;
+  background-color: #fafaf6;
   --night: #111e39;
   --cobalt: #224cdf;
   --canvas: #fafaf6;
   --hairline: #152b5b24;
 }
+#top .site-header { background: var(--canvas); }
 #top .site-header, .story {
-  background: var(--canvas);
   color: var(--night);
 }
 #top .site-header { border-color: var(--hairline); }
@@ -30,22 +32,35 @@
   #top nav a[href="#contact"]:hover { border-color: var(--cobalt); text-decoration: none; }
 }
 .story { position: relative; isolation: isolate; border-bottom: 1px solid var(--hairline); }
-.story::before {
-  position: absolute;
+.bangladesh-backdrop {
+  position: fixed;
   inset: 0;
-  content: "";
   z-index: -1;
-  background-image: linear-gradient(to right, #244fde10 1px, transparent 1px),
-    linear-gradient(to bottom, #244fde10 1px, transparent 1px);
+  pointer-events: none;
+  color: var(--cobalt);
+  background-image: linear-gradient(to right, #244fde0c 1px, transparent 1px),
+    linear-gradient(to bottom, #244fde0c 1px, transparent 1px);
   background-size: 70px 70px;
-  background-position: center top;
-  mask-image: linear-gradient(110deg, #0006, #000c 55%, #000);
+  background-position: center 80px;
 }
+.bangladesh-backdrop svg {
+  display: block;
+  width: 88%;
+  height: calc(100% - 80px);
+  opacity: .76;
+  margin-top: 80px;
+}
+#top .experience { background-color: #e2eee6cf; }
+#top .about { background-color: #eeeeE6cf; }
+#top .contact { background-color: #edf2fccf; }
 .story-layout {
   display: grid;
   grid-template-columns: 45% 55%;
   min-height: min(730px, max(610px, 81svh));
   align-items: center;
+}
+.story .intro-text, .story-meta, .story-watch, .story-role {
+  text-shadow: 0 0 4px var(--canvas), 0 0 3px var(--canvas), 0 0 2px var(--canvas);
 }
 .story-copy { padding-block: clamp(48px, 5vw, 80px); position: relative; z-index: 1; }
 .story-role {
@@ -93,10 +108,13 @@
 .story-cv:hover { color: var(--cobalt); }
 .scene { position: relative; align-self: end; aspect-ratio: 660/600; width: min(107%, calc(100% + 4vw)); color: var(--cobalt); }
 .scene > svg { position: absolute; width: 100%; height: 100%; inset: 0; }
-.scene[data-photo="false"] .land { transform: translate(-229px,-48px) scale(1.12); }
+
 .scene[data-photo="false"] { align-self: center; }
 .scene-person { filter: grayscale(1) contrast(1.03); }
 .traces { opacity: .8; }
+.connections { opacity: .68; }
+.client-link { stroke-dasharray: 3 5; opacity: .55; }
+.client-signal { stroke-dasharray: 5 95; }
 .signal { stroke-dasharray: 4 96; }
 .motion-control {
   position: absolute; bottom: 24px; right: 14px; width: 42px; height: 42px;
@@ -136,7 +154,9 @@
   .story .intro-text { margin: 16px auto 0; max-width:42ch; text-wrap: pretty; line-height: 1.55; }
   .story-actions { margin-top: 21px; gap: 16px; }
   .story-meta { margin-top: 10px; gap: 12px; font-size: 13px; }
-  .story::before { background-size: 48px 48px; }
+  .bangladesh-backdrop { background-size: 48px 48px; }
+  .bangladesh-backdrop svg { width:100%; opacity: .57; margin-top: 64px; height: calc(100% - 64px); }
+  .capital { display:none; }
   .scene { width: min(100%,485px); align-self: center; margin-top: -6px; }
   .motion-control { width: 36px; height: 36px; bottom: 10px; right: 0; }
   #top .featured-film { padding-block: 18px 36px; }
@@ -158,36 +178,64 @@
   .story-meta > * { gap: 5px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .story::before { animation: fade-in .85s both; }
+
   .story-copy > * { animation: rise .72s var(--ease) both; }
   .story-copy > :nth-child(2) { animation-delay: .09s; }
   .story-copy > :nth-child(3) { animation-delay: .16s; }
   .story-copy > :nth-child(4), .story-copy > :nth-child(5) { animation-delay: .22s; }
   .story-projects svg { transition: transform .3s var(--ease); }
   .story-projects:hover svg { transform: translate(3px,-3px); }
-  .land { animation: fade-in .95s .15s both; }
-  .beacon { animation: ping 2.8s 1s ease-out infinite; }
+
   .disc { transform-origin: 40% 60%; animation: settle 1s var(--ease) both; }
   #reveal rect { animation: tile .43s ease-out backwards; }
   .scene-person { transform-origin: 42% 100%; animation: settle 1.35s var(--ease) both; }
   .traces path { stroke-dasharray: 1; animation: trace 1.2s .9s backwards; }
   .traces circle { animation: fade-in .55s .9s backwards; }
-  .signal { animation: flow 3.5s 1.5s linear infinite; mix-blend-mode: difference; stroke: #80b5ff; }
-  .growth { animation: fade-in .55s 2.05s both; }
-  .trend { stroke-dasharray: 1; animation: trace 1.25s 2.05s both; }
-  .growth rect { transform-box: fill-box; transform-origin: center bottom; animation: grow 5.5s 2s ease-in-out infinite; }
-  .growth rect:nth-child(2n) { animation-delay: 2.4s; }
+  .signal { animation: flow 6s 1.25s linear infinite both; }
+  .code { animation: rise .65s .48s both; }
+  .cursor { animation: blink 1.5s steps(2,end) infinite; }
+  .client-signal { animation: flow 6s 2.45s linear infinite both; }
+  .client-link { animation: fade-in .5s 2.15s backwards; }
+  .connections { stroke-dasharray: 1; animation: trace 1.2s 2.55s both; }
+  .client { animation: connect 6s 2.55s both infinite; }
+  .clients > g:first-of-type .client { animation-delay: 2.95s; }
+  .clients > g:nth-of-type(2) .client { animation-delay: 3.2s; }
+  .clients > circle { animation: fade-in .4s 3s both; }
+  .growth { animation: fade-in .55s 1.25s both; }
+  .trend { stroke-dasharray: 1; animation: chart-draw 6s 1.35s both infinite; }
+  .arrow-tip { animation: tip 6s 1.35s both infinite; }
+  .growth rect { transform-box: fill-box; transform-origin: center bottom; animation: grow 6s 1.25s ease-in-out infinite both; }
+  .growth rect:nth-child(2) { animation-delay: 1.43s; }
+  .growth rect:nth-child(3) { animation-delay: 1.61s; }
+  .growth rect:nth-child(4) { animation-delay: 1.79s; }
+  .growth rect:nth-child(5) { animation-delay: 1.97s; }
   .scene-canvas { transition: transform .55s var(--ease); }
   .scene[data-paused="false"] .scene-canvas { transform: translate(var(--drift-x,0px),var(--drift-y,0px)); }
-  .scene[data-paused="true"] :is(.signal,.beacon,.growth rect) { animation-play-state: paused; }
-  .scene[data-paused="true"] :is(.disc,.land,.traces path,.traces circle,.growth,.trend,.scene-person,#reveal rect) { animation-duration: 0s; animation-delay: 0s !important; }
+  .scene[data-paused="true"] .scene-canvas * { animation-play-state: paused; }
+  .scene[data-paused="true"] :is(.scene-person,#reveal rect) { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) { .motion-control { display: none; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes settle { from { opacity: 0; transform: scale(.94); } }
 @keyframes tile { from { opacity: 0; } }
-@keyframes ping { 0% { transform: scale(.5); opacity:.64; } 80%,100% { transform: scale(1.5); opacity:0; } }
+
 @keyframes flow { 0% { opacity: 0; } 8%,86% { opacity: 1; } 94%,100% { stroke-dashoffset: -100; opacity: 0; } }
 @keyframes trace { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes grow { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(.72); } }
+@keyframes grow {
+  0%, 100% { transform: scaleY(.14); }
+  15%, 76% { transform: scaleY(1); }
+}
+@keyframes chart-draw {
+  0%, 100% { stroke-dashoffset: 1; opacity:0; }
+  4% { opacity:1; }
+  26%, 76% { stroke-dashoffset:0; opacity:1; }
+  89% { stroke-dashoffset:0; opacity:0; }
+}
+@keyframes tip { 0%,20%,90%,100% {opacity:0} 26%,76% {opacity:1} }
+@keyframes blink { 0%,100% {opacity:.1} 50% {opacity:1} }
+@keyframes connect {
+  0%,100% { transform:scale(.86); opacity:.55; }
+  10% { transform:scale(1.08); opacity:1; }
+  18%,80% { transform:scale(1); opacity:1; }
+}

@@ -29,32 +29,71 @@ const outline = `M72 1254 Q74 1110 89 1068 L135 922 Q174 806 229 783
   Q790 541 768 536 Q757 570 739 600 L740 637 771 677 Q856 721 955 759
   Q1031 784 1067 869 Q1139 1018 1155 1254Z`;
 
+// This stays outside the animated portrait, including during scrolling and pointer movement.
+export function BangladeshBackdrop({location}:{location:string}) {
+  return <div className="bangladesh-backdrop" aria-hidden="true">
+    <svg viewBox="353 48 266 366" focusable="false">
+      <defs>
+        <pattern id="map-dots" width="3" height="3" patternUnits="userSpaceOnUse">
+          <circle cx="1.5" cy="1.5" r=".87" fill="currentColor"/>
+        </pattern>
+      </defs>
+      <path d={country} fill="currentColor" opacity=".036"/>
+      <path d={country} fill="url(#map-dots)" stroke="currentColor"
+        strokeWidth=".65" strokeLinejoin="round" opacity=".22"/>
+      {/\bdhaka\b/i.test(location) && <g className="capital" transform="translate(487 223)">
+        <circle r="6.5" fill="currentColor" opacity=".16"/>
+        <circle r="3.1" fill="currentColor" stroke="white" strokeWidth="1.25"/>
+      </g>}
+    </svg>
+  </div>;
+}
+
+const chart = 'M398 422H461L497 367 536 389 582 299 637 241';
 function Network() {
   return <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-    <g strokeWidth="1.4" className="traces">
-      <path pathLength="1" d="M8 344H48L83 379H141 M27 398H64L101 435H163 M30 300H65L102 337H188"/>
-      <g fill="var(--canvas)">{[[8,344],[27,398],[30,300]].map(([x,y])=>
-        <circle key={x} cx={x} cy={y} r="4"/>)}</g>
+    <g className="traces" strokeWidth="1.6">
+      <path pathLength="1" d="M106 186V232L158 284H206 M69 215V259L125 315H185 M141 208V228L175 262H211"/>
+      {[ [106,186],[69,215],[141,208] ].map(([cx,cy])=>
+        <circle key={cx} cx={cx} cy={cy} r="4.5" fill="var(--canvas)"/>)}
     </g>
-    <path className="signal" pathLength="100" strokeWidth="4" d="M8 344H48L83 379H342L398 435H471L514 392 555 411 624 342"/>
-    <path strokeWidth="3.5" d="M42 236 24 251 42 266 M69 236 87 251 69 266 M61 229 50 273"/>
+    <path className="signal" pathLength="100" strokeWidth="4" d="M106 186V232L158 284H260L398 422H461"/>
+    <g className="code" strokeWidth="3.5">
+      <path d="M93 120 74 136 93 152 M120 120 139 136 120 152 M113 114 100 158"/>
+      <path className="cursor" d="M147 154H162"/>
+    </g>
     <g className="growth">
-      <g fill="url(#columns)" stroke="none">{[62,91,82,118,154].map((h,i)=>
-        <rect key={h} x={467+i*32} y={547-h} width="19" height={h}/>)}</g>
-      <path className="trend" strokeWidth="3" pathLength="1" d="M404 435H471L514 392 555 411 624 342M601 342H624V365"/>
-      <g fill="var(--canvas)" strokeWidth="2.7">
-        <circle cx="471" cy="435" r="5"/><circle cx="514" cy="392" r="5"/><circle cx="555" cy="411" r="5"/>
+      <g fill="url(#columns)" stroke="none">{[95,142,122,211,270].map((h,i)=>
+        <rect key={h} x={451+i*43} y={547-h} width="24" height={h} rx="3"/>)}</g>
+      <path d={chart} strokeWidth="1.5" opacity=".26"/>
+      <path className="trend" strokeWidth="3.4" pathLength="1" d={chart}/>
+      <path className="arrow-tip" d="M613 241H637V265" strokeWidth="3.4"/>
+      <g fill="var(--canvas)" strokeWidth="2.5">
+        <circle cx="461" cy="422" r="5"/><circle cx="497" cy="367" r="5"/>
+        <circle cx="536" cy="389" r="5"/><circle cx="582" cy="299" r="5"/>
       </g>
+    </g>
+    <g className="clients">
+      <path className="client-link" strokeWidth="1.6" d="M539 204H582V294"/>
+      <path className="client-signal" pathLength="100" strokeWidth="3.5" d="M582 294V204H539V105"/>
+      <path className="connections" pathLength="1" strokeWidth="1.6" d="M470 160L539 105 606 157 M539 105V204"/>
+      {[ [470,160],[606,157],[539,105] ].map(([x,y],index)=>
+        <g key={x} transform={`translate(${x} ${y}) scale(${index===2?1.22:.88})`}>
+          <g className="client">
+            <circle r="24" strokeWidth="1.6" fill="var(--canvas)"/>
+            <g strokeWidth="2.2"><circle cy="-5" r="5.5"/><path d="M-11 11a11 9 0 0 1 22 0"/></g>
+          </g>
+        </g>)}
+      <circle cx="539" cy="204" r="4" fill="currentColor"/>
     </g>
   </g>;
 }
 
-type PortraitProps = { photo:string|null; original:boolean; name:string; location:string };
-export function PortraitScene({photo, original, name, location}:PortraitProps) {
+type PortraitProps = { photo:string|null; original:boolean; name:string };
+export function PortraitScene({photo, original, name}:PortraitProps) {
   const [paused,setPaused]=useState(false);
   const [failed,setFailed]=useState<string>();
   const show=photo && photo!==failed;
-  const dhaka=/\bdhaka\b/i.test(location);
   return <div className="scene" data-paused={paused} data-photo={!!show}
     onPointerMove={event=>{
       if(paused || event.pointerType!=='mouse')return;
@@ -68,9 +107,6 @@ export function PortraitScene({photo, original, name, location}:PortraitProps) {
     }}>
     <svg viewBox="0 0 660 600" className="scene-canvas" aria-hidden="true" focusable="false">
       <defs>
-        <pattern id="land" width="5.5" height="5.5" patternUnits="userSpaceOnUse">
-          <circle cx="2.75" cy="2.75" r="1.65" fill="currentColor"/>
-        </pattern>
         <linearGradient id="columns" x1="0" x2="0" y1="0" y2="1">
           <stop stopColor="currentColor" stopOpacity=".25"/>
           <stop offset="1" stopColor="currentColor" stopOpacity=".01"/>
@@ -83,18 +119,9 @@ export function PortraitScene({photo, original, name, location}:PortraitProps) {
           })}
         </mask>
       </defs>
-      <g className="land" transform="translate(55 -4) scale(.9)">
-        <path d={country} fill="url(#land)" opacity=".56"/>
-        {dhaka && <g transform="translate(487 223)">
-          <circle r="16" className="beacon" fill="currentColor" opacity=".24"/>
-          <circle r="7" stroke="white" strokeWidth="3" fill="currentColor"/>
-          <path d="M7 0H73L101-28H160" fill="none" stroke="currentColor" strokeWidth="1.4"/>
-          <text x="132" y="-37" fill="var(--night)" stroke="var(--canvas)" strokeWidth="5" paintOrder="stroke" fontSize="16" letterSpacing="2" fontWeight="600" textAnchor="middle">DHAKA</text>
-        </g>}
-      </g>
       {show && <g className="disc">
-        <circle cx="265" cy="364" r="219" fill="none" stroke="currentColor" strokeOpacity=".38" strokeDasharray="3 6"/>
-        <circle cx="265" cy="364" r="197" fill="currentColor"/>
+        <circle cx="265" cy="364" r="205" fill="none" stroke="currentColor" strokeOpacity=".32" strokeDasharray="3 6"/>
+        <circle cx="265" cy="364" r="189" fill="currentColor" opacity=".09" stroke="currentColor"/>
       </g>}
       <Network/>
     </svg>
