@@ -5,13 +5,13 @@ import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
 import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
-import { BangladeshBackdrop, PortraitScene } from './portrait-scene';
+import { PortraitScene } from './portrait-scene';
 import {projectCover,manualCover} from './project-covers';
 import {workForDisplay,shortDescription} from './project-view';
 import { Player, youtubeId, youtubeLink } from './youtube';
 
 const navigation = [
-  ['Featured', '#featured'],
+  ['Intro', '#featured'],
   ['Experience', '#experience'], ['Projects', '#work'], ['About', '#about'], ['Contact', '#contact'],
 ] as const;
 
@@ -19,7 +19,14 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg aria-hidden="true" className={diagonal ? 'arrow diagonal' : 'arrow'} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>;
 }
 
-function Header({ name, showFilm }: { name: string; showFilm:boolean }) {
+function CVLink({profile}:Pick<Portfolio,'profile'>) {
+  return <a className="story-cv" aria-label="Download CV" href={snapshot && profile.cv ? media(profile.cv) : preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf"><span>Download</span>CV <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>;
+}
+
+function Header({page}:{page:Portfolio}) {
+  const {name} = page.profile;
+  const showFilm=!page.removed.video;
+  const networks=page.contacts.filter(c=>/^(linkedin|github)$/i.test(c.label) && url(c.href));
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -35,11 +42,23 @@ function Header({ name, showFilm }: { name: string; showFilm:boolean }) {
   }, [open]);
   return <header className="site-header">
     <div className="wrap header-inner">
-      <a href="#top" className="wordmark" aria-label={name + ', back to top'} onClick={() => setOpen(false)}>{name.trim().split(' ')[0].toLowerCase()}<span>.</span></a>
+      <a href="#top" className="wordmark" aria-label={name + ', back to top'} onClick={() => setOpen(false)}>
+        <span className="brand-tile" aria-hidden="true">{name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('')}</span>
+        <span>{name.trim().split(' ')[0]}<b>.</b><small>Marketing & Tech</small></span>
+      </a>
       <button type="button" className="menu-toggle" aria-controls="navigation" aria-expanded={open} ref={toggle} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'} <span aria-hidden="true">{open ? '×' : '+'}</span></button>
       <nav id="navigation" aria-label="Main navigation" data-open={open}>
-        {navigation.filter(([,href])=>showFilm || href!=='#featured').map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}{href === '#contact' && <Arrow diagonal />}</a>)}
+        {navigation.filter(([,href])=>showFilm || href!=='#featured').map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}
+        <div className="networks">
+          {networks.map(c=><a key={c.href} aria-label={c.label} title={c.label} href={c.href} target="_blank" rel="noreferrer">
+            <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              {c.label.toLowerCase()==='linkedin' ? <path d="M3 3h18a1 1 0 0 1 1 1v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1Zm2 7v9h3v-9Zm1.5-4.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 1 0 0-3.4ZM10 10v9h3v-5c0-2.5 3.5-2.7 3.5 0v5h3v-5.7c0-4.4-4.9-4.5-6.5-2.2V10Z" fillRule="evenodd"/> :
+                <path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.66-3.71-1.3-3.71-1.3-.5-1.28-1.23-1.62-1.23-1.62-1-.69.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.48-2.44-.28-5.01-1.23-5.01-5.44 0-1.21.43-2.19 1.13-2.96-.11-.28-.49-1.4.1-2.92 0 0 .92-.3 3.02 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.52.22 2.64.1 2.92.7.77 1.13 1.75 1.13 2.96 0 4.22-2.57 5.16-5.02 5.43.4.35.75 1.02.75 2.06v3c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/>}
+            </svg>
+          </a>)}
+        </div>
       </nav>
+      {!page.removed.cv && <CVLink profile={page.profile}/>}
     </div>
   </header>;
 }
@@ -71,29 +90,27 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
     void video.play().catch(() => video.focus());
   }
 
-  const [first, ...last] = profile.name.trim().split(/\s+/);
   return <>
     <section className="story" aria-labelledby="intro-title">
-      <div className="wrap story-layout">
-        <div className="story-copy">
-          <p className="story-role">{profile.headline.replace(/\s+/g,' ')}</p>
-          <h1 id="intro-title">{first}{last.length > 0 && <> <em>{last.join(' ')}</em></>}<span>.</span></h1>
-          <p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
-          <div className="story-actions">
-            <a className="story-projects" href="#work">View projects <Arrow diagonal /></a>
-            {!removed.video && <button className="story-watch" type="button" onClick={toggleIntro} aria-controls="intro-player">
+      <div className="story-layout">
+        <h1 id="intro-title">{profile.name}</h1>
+        <PortraitScene headline={profile.headline} name={profile.name}
+          photo={removed.photo ? null : profile.photo ? media(profile.photo) : portrait} original={!profile.photo} />
+        <div className="story-actions">
+          <a className="story-projects" href="#work">View projects <Arrow diagonal /></a>
+          {!removed.video && <button className="story-watch" type="button" onClick={toggleIntro} aria-controls="intro-player">
               <i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing&&!code ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg></i>
               {playing&&!code ? 'Pause intro' : 'Watch intro'} {!code && !external && <span>{formatTime(duration)}</span>}
             </button>}
-          </div>
-          <div className="story-meta">
-            <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.6"/></svg>{profile.location}</span>
-            {!removed.cv && <a className="story-cv" href={snapshot && profile.cv ? media(profile.cv) : preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>}
-          </div>
+          <a className="story-contact" href="#contact">Let’s connect <Arrow diagonal /></a>
         </div>
-        <PortraitScene name={profile.name} photo={removed.photo ? null : profile.photo ? media(profile.photo) : portrait} original={!profile.photo} />
+        <div className="story-meta">
+          <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.6"/></svg>{profile.location}</span>
+          {company && <a href="#experience">Currently at {company}</a>}
+        </div>
       </div>
     </section>
+    <div className="story-bio wrap"><p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p></div>
     {!removed.video && <figure className="featured-film wrap" id="featured" aria-labelledby="film-heading">
       <figcaption>
         <h2 id="film-heading">Featured video</h2>
@@ -309,9 +326,8 @@ function App() {
 
   if(!ready)return <div className="wrap" style={{paddingBlock:40}} role="status">Loading portfolio…</div>;
   return <div id="top">
-    <BangladeshBackdrop location={page.profile.location} />
     <a className="skip" href="#intro-title">Skip to content</a>
-    <Header name={page.profile.name} showFilm={!page.removed.video} />
+    <Header page={page} />
     <main>
       <Hero removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview} />
       <Experience job={page.job} />
