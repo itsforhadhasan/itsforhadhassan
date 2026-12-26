@@ -5,14 +5,15 @@ import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
 import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
+import { Career, MediaWork, Expertise, Education, Notes, Outreach, usePageMotion } from './portfolio-sections';
 import { PortraitScene } from './portrait-scene';
 import {projectCover,manualCover} from './project-covers';
 import {workForDisplay,shortDescription} from './project-view';
 import { Player, youtubeId, youtubeLink } from './youtube';
 
 const navigation = [
-  ['Intro', '#featured'],
-  ['Experience', '#experience'], ['Projects', '#work'], ['About', '#about'], ['Contact', '#contact'],
+  ['Experience','#experience'], ['Projects','#work'], ['Performance','#performance'],
+  ['Knowledge','#knowledge'], ['Education','#education'], ['Contact','#contact'],
 ] as const;
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
@@ -25,7 +26,7 @@ function CVLink({profile}:Pick<Portfolio,'profile'>) {
 
 function Header({page}:{page:Portfolio}) {
   const {name} = page.profile;
-  const showFilm=!page.removed.video;
+  const active=usePageMotion(navigation);
   const networks=page.contacts.filter(c=>/^(linkedin|github)$/i.test(c.label) && url(c.href));
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -48,7 +49,7 @@ function Header({page}:{page:Portfolio}) {
       </a>
       <button type="button" className="menu-toggle" aria-controls="navigation" aria-expanded={open} ref={toggle} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'} <span aria-hidden="true">{open ? '×' : '+'}</span></button>
       <nav id="navigation" aria-label="Main navigation" data-open={open}>
-        {navigation.filter(([,href])=>showFilm || href!=='#featured').map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}
+        {navigation.map(([label, href]) => <a key={href} href={href} aria-current={active===href?"location":undefined} onClick={() => setOpen(false)}>{label}</a>)}
         <div className="networks">
           {networks.map(c=><a key={c.href} aria-label={c.label} title={c.label} href={c.href} target="_blank" rel="noreferrer">
             <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -63,7 +64,7 @@ function Header({page}:{page:Portfolio}) {
   </header>;
 }
 
-function Hero({ profile, company, preview, film, removed }: { removed: Portfolio['removed']; film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
+function Hero({ profile, company, preview, film, removed, children, bio }: { children:React.ReactNode; bio:string; removed: Portfolio['removed']; film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
   const split = company ? profile.intro.indexOf(company) : -1;
   const player = useRef<HTMLVideoElement>(null);
   const external=film.video.startsWith('https://');
@@ -110,7 +111,14 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
         </div>
       </div>
     </section>
-    <div className="story-bio wrap"><p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p></div>
+    {children}
+    <section className="profile-film" id="about" data-film={!removed.video}>
+    <div className="story-bio wrap"><small className="pf-mono">About me</small><p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
+      {bio && bio.trim()!==profile.intro.trim() && <details className="pf-bio">
+        <summary>More about me</summary>
+        {lines(bio).map((line,i)=><p key={i}>{line}</p>)}
+      </details>}
+    </div>
     {!removed.video && <figure className="featured-film wrap" id="featured" aria-labelledby="film-heading">
       <figcaption>
         <h2 id="film-heading">Featured video</h2>
@@ -130,22 +138,8 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
         <span>{film.credit}</span>
       </p>
     </figure>}
+    </section>
   </>;
-}
-
-function Experience({ job }: { job: Portfolio['job'] }) {
-  return <section id="experience" className="experience" aria-labelledby="experience-title">
-    <div className="wrap experience-inner">
-      <h2 className="eyebrow" id="experience-title">Work experience</h2>
-      <div className="experience-details">
-        <div className="experience-role"><span>{job.role}</span>{job.url ? <a href={url(job.url)}>{job.company} <Arrow diagonal /></a> : <strong>{job.company}</strong>}</div>
-        <ul className="experience-responsibilities">
-          {lines(job.responsibilities).map((duty, i) => <li key={i}>{duty}</li>)}
-        </ul>
-      </div>
-      <span className="present">{job.period}<br />{job.location}</span>
-    </div>
-  </section>;
 }
 
 function url(value: string) {
@@ -196,12 +190,9 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
     {project.technologies.map(tool=><li key={tool}>{tool}</li>)}
   </ul>;
   return <article className="project">
-    <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">{visual}</button>
+    <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">{visual}<span className="pf-tag">{project.category}</span><span className="pf-go"><Arrow diagonal /></span></button>
     <div className="project-body">
-      <p className="eyebrow">{project.category}</p>
       <h3>{project.name}</h3>
-      {description && <p className="project-description">{description}</p>}
-      {skills}
       <div className="project-links">
         <button type="button" className="project-link work-action" aria-haspopup="dialog" onClick={openWork}>
           View work{total>0?' ('+total+')':''} <Arrow diagonal />
@@ -221,49 +212,52 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
       <div className="library-head"><span className="eyebrow">Project details</span><button type="button" onClick={()=>details.current?.close()}>Close ×</button></div>
       <h3>{project.name}</h3>
       <p>{shortDescription({...project,description})}</p>
+      {skills}
     </dialog>
   </article>;
 }
 
 function Work({ projects, salon, removed }: Pick<Portfolio, 'projects'|'salon'|'removed'>) {
   const visible=projects.filter(p=>p.visible);
-  return <section className="work section-pad wrap" id="work" aria-labelledby="work-title">
-    <div className="section-heading"><h2 id="work-title">Selected projects</h2></div>
-    <div className="project-grid">{visible.map((project,i) => <ProjectCard project={project} posts={salon} removedPosts={removed.posts} key={i} />)}</div>
-  </section>;
-}
-
-function About({ about, skillGroups }: Pick<Portfolio, 'about' | 'skillGroups'>) {
-  return <section id="about" className="about section-pad" aria-labelledby="about-title">
-    <div className="wrap about-grid">
-      <div className="section-heading"><h2 id="about-title">About me</h2>
-        {lines(about.bio).map((line,i) => <p key={i}>{line}</p>)}
+  const rail=useRef<HTMLDivElement>(null);
+  const [all,setAll]=useState(false);
+  const [paused,pause]=useState(false);
+  function move(step:number,auto=false){
+    const el=rail.current;
+    if(!el || el.children.length<2 || (auto && (document.hidden || el.matches(':hover,:focus-within') || document.querySelector('dialog[open]'))))return;
+    const distance=(el.children[1] as HTMLElement).offsetLeft-(el.children[0] as HTMLElement).offsetLeft;
+    const end=el.scrollWidth-el.clientWidth;
+    const left=step>0 && el.scrollLeft>=end-2 ? 0 : step<0 && el.scrollLeft<2 ? end : el.scrollLeft+step*distance;
+    el.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  useEffect(()=>{
+    if(all || paused || visible.length<2 || !rail.current)return;
+    const node=rail.current;
+    const timer=window.setInterval(()=>{
+      const bounds=node.getBoundingClientRect();
+      if(bounds.top<innerHeight && bounds.bottom>0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)move(1,true);
+    },4800);
+    return ()=>clearInterval(timer);
+  },[paused,all,visible.length]);
+  return <section id="work" className="pf-work" aria-labelledby="work-title">
+    <div className="pf-width">
+      <div className="pf-project-heading">
+        <h2 id="work-title">Recent projects</h2>
+        {visible.length>1 && <div className="pf-controls">
+          {!all && <>
+            <button aria-label="Previous project" onClick={()=>move(-1)}>←</button>
+            <button aria-label={paused?'Play slideshow':'Pause slideshow'} className="pf-pause" onClick={()=>pause(!paused)}>{paused?'▶':'Ⅱ'}</button>
+            <button aria-label="Next project" onClick={()=>move(1)}>→</button>
+          </>}
+          <button className="pf-show" onClick={()=>setAll(!all)} aria-expanded={all}>{all?'Carousel':'View all'} ↗</button>
+        </div>}
       </div>
-      <div className="about-details">
-        <div className="detail-row"><h3>Education</h3><div><p>{about.degree}</p>{about.url ? <a href={url(about.url)}>{about.university} <Arrow diagonal /></a> : <span>{about.university}</span>}<small>{about.year}</small></div></div>
-        <div className="detail-row"><h3>Training</h3><div><p>{about.course}</p><span>{about.provider}</span><small>{about.duration}</small></div></div>
-        <div className="detail-row"><h3>Open to work</h3><div><p>{about.roles}</p><span>{about.availability}</span></div></div>
-        <div className="detail-row"><h3>Skills</h3><div>
-          <dl className="skill-groups">{skillGroups.map(({ name, skills }, i) => <div key={i}><dt>{name}</dt><dd>{skills}</dd></div>)}</dl>
-        </div></div>
-        <div className="detail-row"><h3>Languages</h3><div><p>{about.languages}</p></div></div>
+      <div className="pf-rail" ref={rail} data-all={all}>
+        {visible.map((project,i)=><ProjectCard key={i} project={project} posts={salon} removedPosts={removed.posts}/>)}
       </div>
+      {!visible.length && <a href="#contact">Contact me for work samples ↗</a>}
     </div>
   </section>;
-}
-
-function Contact({ email, contacts, name }: Pick<Portfolio, 'email' | 'contacts'> & {name: string}) {
-  return <footer className="contact" id="contact">
-    <div className="wrap">
-      <div className="contact-main">
-        <div className="section-heading"><h2>Get in touch</h2>
-          <a className="email" href={'mailto:' + email}>{email} <Arrow diagonal /></a>
-        </div>
-        <ul aria-label="Other contact options">{contacts.map(({ label, href }, i) => <li key={i}><a href={url(href)}>{label} <Arrow diagonal /></a></li>)}</ul>
-      </div>
-      <div className="footer-line"><span>{name}</span><a href="#top">Back to top ↑</a></div>
-    </div>
-  </footer>;
 }
 
 const preview = window.parent !== window && (offline || new URLSearchParams(location.search).has('preview'));
@@ -329,12 +323,16 @@ function App() {
     <a className="skip" href="#intro-title">Skip to content</a>
     <Header page={page} />
     <main>
-      <Hero removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview} />
-      <Experience job={page.job} />
-      <Work removed={page.removed} salon={page.salon} projects={page.projects} />
-      <About about={page.about} skillGroups={page.skillGroups} />
+      <Hero bio={page.about.bio} removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview}>
+        <Career page={page}/>
+        <Work removed={page.removed} salon={page.salon} projects={page.projects}/>
+        <MediaWork/>
+      </Hero>
+      <Expertise page={page}/>
+      <Education page={page}/>
+      <Notes page={page}/>
     </main>
-    <Contact contacts={page.contacts} email={page.email} name={page.profile.name} />
+    <Outreach key={page.email} page={page}/>
   </div>;
 }
 
