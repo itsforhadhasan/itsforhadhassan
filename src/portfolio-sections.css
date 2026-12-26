@@ -118,10 +118,16 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-studio article:nth-child(2) { --app:#7435c9; }
 .pf-studio article:nth-child(3) { --app:#097fb4; }
 .pf-studio article:nth-child(4) { --app:#be5906; }
-.pf-studio i { display:grid; place-items:center; font-style:normal; background:var(--app); color:white; border-radius:12px; width:46px; height:46px; font-size:19px; font-weight:750; margin-bottom:19px; }
-.pf-studio article small { margin-bottom:8px; }
+.pf-skill-head { display:flex; width:100%; align-items:center; justify-content:space-between; gap:10px; margin-bottom:19px; }
+.pf-skill-head i { display:grid; place-items:center; background:var(--app); color:white; border-radius:12px; width:46px; height:46px; }
+.pf-skill-head svg { width:34px; height:34px; stroke-width:11; }
+.pf-skill-head button { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 5px; border-radius:8px; }
+.pf-skill-head button span { font-size:17px; color:var(--app); }
+.pf-skill-head button:hover,.pf-skill-head button[aria-expanded=true] { background:white; color:var(--app); }
+.pf-studio:has(button[aria-expanded=true]) { align-items:start; }
+.pf-studio h3 + .pf-tags { margin-top:20px; }
 .pf-studio .pf-tags { margin-top:auto; padding-top:16px; width:100%; border-top:1px solid var(--pf-line); }
-.pf-studio .pf-tags span { color:#2f3c50; background:white; border:1px solid var(--pf-line); }
+.pf-studio .pf-tags span { max-width:100%; color:#2f3c50; background:white; border:1px solid var(--pf-line); }
 .pf-studio article::after { content:''; margin-top:20px; height:4px; background:var(--app); border-radius:4px; width:36px; transition:width .4s; }
 .pf-studio article:hover::after { width:100%; }
 

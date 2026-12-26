@@ -6,8 +6,8 @@ type Props={page:Portfolio};
 const safe=(href:string)=>/^(https:\/\/|tel:)/i.test(href)?href:undefined;
 const two=(n:number)=>String(n).padStart(2,'0');
 const initialOf=(s:string)=>s.split(/\s+/).map(w=>w[0]).join('').slice(0,4).toUpperCase();
-function Tags({items}:{items:string[]}){
-  return <div className="pf-tags">{items.filter(Boolean).map((x,i)=><span key={i}>{x}</span>)}</div>;
+function Tags({items,id}:{items:string[];id?:string}){
+  return <div id={id} className="pf-tags">{items.filter(Boolean).map((x,i)=><span key={i}>{x}</span>)}</div>;
 }
 function Avatar({page}:Props){
   return page.removed.photo?null:<img loading="lazy" className="pf-avatar" src={page.profile.photo?media(page.profile.photo):portrait} alt={page.profile.name}/>;
@@ -70,21 +70,71 @@ const campaigns=[
     ['Search','Ad copy','I write headlines around a specific service and make sure the landing page answers the same question.'],
     ['Tracking','Conversion tracking','I use Google tags to check actions such as form submissions and calls.'],
     ['Reporting','Campaign reviews','I review search terms, clicks and enquiries to decide where to adjust the campaign.']]},
-  {platform:'Meta Ads',intro:'I plan who the ad should reach, create posts and reels, and review the enquiries they bring in.',
+  {platform:'Meta Ads',intro:'I choose who sees each ad, write the message and review the enquiries it brings in.',
    tasks:[
     ['Creative','Social ads','I turn one product benefit into a visual, a short caption and a clear next step.'],
-    ['Creative','Video campaigns','I plan the opening shot, cut the reel and add captions for viewers who watch without sound.'],
+    ['Creative','Ad copy','I write different headlines for the same offer and compare which ones bring in more enquiries.'],
     ['Tracking','Meta Pixel','I set up the pixel and check whether it records the actions that matter on the website.'],
     ['Reporting','Lead follow-up','I compare messages with sales conversations to see which offers attract the right clients.']]}
 ];
-const studio=[
-  ['Cc','CapCut','Video editing','I cut short reels, time captions and match footage to narration.','Reels','Captions'],
-  ['Ag','Google Antigravity','AI-assisted production','I plan scenes and test visual ideas before editing a video.','Storyboards','Prompts'],
-  ['Ps','Adobe Photoshop','Social media design','I combine product images, typography and brand colours for social posts.','Ad creatives','Branding'],
-  ['Fi','Figma','Interface design','I map user flows and design screens for mobile and web applications.','Wireframes','UI design']
-];
+// Match by group name so reordering groups in the editor also reorders the cards.
+const skillExamples:Record<string,{icon:number;title:string;description:string;tags:string[]}>={
+  'digital marketing & branding':{
+    icon:0, title:'Digital marketing',
+    description:'I use SEO to help customers find a business online. I also write and run ads on Google and Meta.',
+    tags:['SEO','Google Ads','Meta Ads']
+  },
+  'ai, web & deployment':{
+    icon:1, title:'Web development',
+    description:'I build and deploy websites, connect them to databases and use AI to help write and test code.',
+    tags:['React','TypeScript','SQL']
+  },
+  'design':{
+    icon:2, title:'UI/UX design',
+    description:'I map out each step a user takes. For Probin Nibash, I designed screens for resident records and donations.',
+    tags:['Figma','Wireframing','Prototyping']
+  },
+  'sales & research':{
+    icon:3, title:'Business development',
+    description:'I research potential clients, learn what they need and help them choose the right products and services.',
+    tags:['B2B sales','Market research']
+  }
+};
 
-export function MediaWork(){
+function CoreSkills({skillGroups}:Pick<Portfolio,'skillGroups'>){
+  const [expanded,setExpanded]=useState<string|null>(null);
+  const groups=skillGroups.map(g=>({...g,items:splitSkills(g.skills)})).filter(g=>g.items.length);
+  if(!groups.length)return null;
+  return <section id="creative" className="pf-section pf-white" aria-labelledby="skills-title">
+    <div className="pf-width">
+      <div className="pf-heading"><small className="pf-mono">What I do</small><h2 id="skills-title">Core skills</h2></div>
+      <div className="pf-studio">{groups.map(({name,items},i)=>{
+        const groupName=name.trim().toLowerCase();
+        const example=Object.hasOwn(skillExamples,groupName)?skillExamples[groupName]:undefined;
+        const tags=example?.tags.filter(t=>items.some(item=>item.toLowerCase()===t.toLowerCase()))??[];
+        const showExample=example && tags.length===example.tags.length;
+        const preview=showExample?tags:items.slice(0,5);
+        const open=expanded===name;
+        const count=items.length+(items.length===1?' skill':' skills');
+        return <article key={i} className="pf-reveal">
+          <div className="pf-skill-head">
+            <i><SkillArt index={example?.icon??i}/></i>
+            {items.length>preview.length?
+              <button className="pf-mono" aria-label={(open?'Show fewer skills for ':'Show all skills for ')+name}
+                aria-expanded={open} aria-controls={'core-skills-'+i} onClick={()=>setExpanded(open?null:name)}>
+                {count} <span aria-hidden="true">{open?'−':'+'}</span>
+              </button>:<small className="pf-mono">{count}</small>}
+          </div>
+          <h3>{showExample?example.title:name}</h3>
+          {showExample && <p>{example.description}</p>}
+          <Tags id={'core-skills-'+i} items={open?items:preview}/>
+        </article>;
+      })}</div>
+    </div>
+  </section>;
+}
+
+export function MediaWork({skillGroups}:Pick<Portfolio,'skillGroups'>){
   const [index,select]=useState(0);
   const [filter,setFilter]=useState('All');
   const campaign=campaigns[index];
@@ -107,14 +157,7 @@ export function MediaWork(){
         </div>
       </div>
     </section>
-    <section id="creative" className="pf-section pf-white">
-      <div className="pf-width">
-        <div className="pf-heading"><small className="pf-mono">Post-production & visual design</small><h2>Video editing & creative tools</h2></div>
-        <div className="pf-studio">{studio.map(([icon,tool,name,body,...tags])=>
-          <article key={tool} className="pf-reveal"><i>{icon}</i><small className="pf-mono">{tool}</small>
-            <h3>{name}</h3><p>{body}</p><Tags items={tags}/></article>)}</div>
-      </div>
-    </section>
+    <CoreSkills skillGroups={skillGroups}/>
   </>;
 }
 

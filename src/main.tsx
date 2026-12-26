@@ -326,7 +326,7 @@ function App() {
       <Hero bio={page.about.bio} removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview}>
         <Career page={page}/>
         <Work removed={page.removed} salon={page.salon} projects={page.projects}/>
-        <MediaWork/>
+        <MediaWork skillGroups={page.skillGroups}/>
       </Hero>
       <Expertise page={page}/>
       <Education page={page}/>
