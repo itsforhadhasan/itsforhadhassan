@@ -67,17 +67,70 @@ export function validate(page, publish, lookup) {
     check(typeof id === 'string' && mediaPattern.test(id) && !id.endsWith('.mp4') && id.endsWith('.pdf') === pdf && lookup(id),
       'A file is missing or has the wrong format. Upload it again.');
   };
-  // Old snapshots omit the optional five cards and use the original public copy.
-  if (page && Object.hasOwn(page, 'hireNotes')) {
-    obj(page, {...initial, hireNotes: []});
-    check(Array.isArray(page.hireNotes) && page.hireNotes.length === 5, 'Keep all five Why hire me cards.');
+  // Absent settings use the original content without rewriting old drafts or history.
+  const shape={...initial};
+  for(const key of ['hireNotes','paidMedia','slides','workAreas','labels']){
+    if(page && Object.hasOwn(page,key))shape[key]=null;
+  }
+  obj(page,shape);
+  if (Object.hasOwn(page,'hireNotes')) {
+    list(page.hireNotes,16);
+    check(page.hireNotes.length, 'Keep at least one Why hire me card.');
     page.hireNotes.forEach((card,i)=>{
       check(Array.isArray(card) && card.length === 3, 'Check card '+(i+1)+'.');
       text(card[0], 'card '+(i+1)+' topic', 48);
       text(card[1], 'card '+(i+1)+' title', 72);
       text(card[2], 'card '+(i+1)+' description', 240);
     });
-  } else obj(page, initial);
+  }
+  if(Object.hasOwn(page,'workAreas'))text(page.workAreas,'areas of work',600);
+  if(Object.hasOwn(page,'slides')){
+    list(page.slides,5);
+    page.slides.forEach((slide,i)=>text(slide,'extra slide '+(i+1),60));
+  }
+  if(Object.hasOwn(page,'labels')){
+    const labels=page.labels;
+    check(labels&&typeof labels==='object'&&!Array.isArray(labels),'Check the section titles.');
+    for(const [key,value] of Object.entries(labels)){
+      check(['experience','work','creative','knowledge','about','featured','education','approach','contact'].includes(key),'Unknown section title.');
+      text(value,key+' section title',72);
+    }
+  }
+  if(Object.hasOwn(page,'paidMedia')){
+    obj(page.paidMedia,{title:0,workflows:0});
+    const {title,workflows}=page.paidMedia;
+    text(title,'paid media section title',72);
+    list(workflows,8);
+    check(workflows.length,'Keep at least one ad workflow.');
+    const platforms=new Set();
+    for(const [i,workflow] of workflows.entries()){
+      obj(workflow,{platform:0,heading:0,intro:0,steps:0});
+      const {platform,heading,intro,steps}=workflow;
+      text(platform,'workflow '+(i+1)+' platform name',36);
+      const key=platform.trim().toLowerCase();
+      if(publish)check(!platforms.has(key),'Use a different platform name for each workflow.');
+      platforms.add(key);
+      text(heading,platform+' workflow heading',80,false);
+      text(intro,platform+' introduction',400);
+      list(steps,20);
+      check(steps.length,'Keep at least one step in '+platform+'.');
+      for(const [n,step] of steps.entries()){
+        obj(step,{category:0,title:0,description:0,cta:0,href:0});
+        const label=platform+' step '+(n+1);
+        text(step.category,label+' category',40);
+        if(publish)check(step.category.trim().toLowerCase()!=='all','Choose a category other than All for '+label+'.');
+        text(step.title,label+' title',80);
+        text(step.description,label+' description',500);
+        text(step.cta,label+' button text',56,false);
+        text(step.href,label+' button link',1500,!!step.cta.trim());
+        const link=step.href.trim();
+        if(link&&!/^#[a-z][a-z0-9-]*$/i.test(link)){
+          check(/^https:\/\//i.test(link),'Use a section such as #contact or an https:// link for '+label+'.');
+          address(link);
+        }
+      }
+    }
+  }
   obj(page.removed, initial.removed);
   const bool = value => typeof value === 'boolean';
   check(['photo','video','poster','cv'].every(key=>bool(page.removed[key])) &&
@@ -205,7 +258,13 @@ export function validate(page, publish, lookup) {
   }
   list(page.skillGroups, 20);
   for (const group of page.skillGroups) {
-    obj(group, initial.skillGroups[0]);
+    if(group&&Object.hasOwn(group,'card')){
+      obj(group,{...initial.skillGroups[0],card:0});
+      obj(group.card,{title:0,description:0,tags:0});
+      text(group.card.title,'skill card title',72,false);
+      text(group.card.description,'skill card description',360,false);
+      text(group.card.tags,'featured skills',320,false);
+    }else obj(group, initial.skillGroups[0]);
     text(group.name, 'skill group'); text(group.skills, 'skills', 1600);
   }
   list(page.contacts, 20);

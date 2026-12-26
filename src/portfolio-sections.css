@@ -106,7 +106,7 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-campaigns article,.pf-studio article { display:flex; flex-direction:column; align-items:flex-start; background:white; border:1px solid #16243b18; padding:25px; border-radius:18px; position:relative; overflow:hidden; }
 .pf-campaigns article::before { content:""; position:absolute; inset:0 0 auto; height:4px; background:linear-gradient(110deg,#799dff,#6860ff,#50d2a5); }
 .pf-campaigns small { color:#284ea7; border-radius:6px; padding:4px 9px; background:#e9f1ff; margin-bottom:9px; }
-.pf-campaigns h3,.pf-studio h3,.pf-note h3,.pf-deck dialog h3 { font-size:21px; font-weight:750; letter-spacing:-.03em; line-height:1.15; }
+.pf-campaigns h4,.pf-studio h3,.pf-note h3,.pf-deck dialog h3 { font-size:21px; font-weight:750; letter-spacing:-.03em; line-height:1.15; }
 .pf-campaigns p,.pf-studio p { margin-bottom:22px; font-size:15px; }
 .pf-campaigns a { border-top:1px solid var(--pf-line); width:100%; padding-top:15px; margin-top:auto; color:#28519d; font-size:13px; font-weight:700; }
 .pf-studio { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -302,4 +302,30 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-skill-name h3,.pf-feature b { hyphens:auto; }
 @media (min-width:1061px) and (max-width:1190px) {
   #top .site-header nav { gap:14px; font-size:11px; }
+}
+
+/* Each platform has a visible workflow and its own filters. */
+.pf-ad-heading,.pf-ad-jumps { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; }
+.pf-ad-jumps { justify-content:flex-start; gap:8px; }
+.pf-ad-jumps a { display:inline-flex; align-items:center; gap:12px; border-radius:9px; background:white; border:1px solid var(--pf-line); padding:10px 15px; color:var(--night); font-weight:650; font-size:14px; }
+.pf-ad-jumps span { color:#2556bc; }
+.pf-ad-jumps a:is(:focus-visible,:hover) { border-color:#2556bc; color:#2556bc; }
+.pf-workflow+.pf-workflow { border-top:1px solid var(--pf-line); margin-top:clamp(32px,4vw,54px); padding-top:clamp(25px,3vw,42px); }
+.pf-workflow .pf-bar { margin:0 0 20px; gap:18px; }
+.pf-workflow-copy { flex:1 1 460px; }
+.pf-workflow-copy p { margin:6px 0 0; color:var(--pf-muted); font-size:16px; max-width:64ch; line-height:1.5; }
+.pf-workflow .pf-bar h3 { font-size:clamp(21px,2.1vw,28px); line-height:1.2; }
+.pf-workflow .pf-campaigns h4 { margin:0; }
+.pf-workflow :is(button,small),.pf-ad-jumps a { max-width:100%; white-space:normal; }
+.pf-workflow .pf-buttons { gap:6px; }
+.pf-workflow .pf-buttons button { min-height:40px; }
+.pf-workflow .pf-campaigns :is(p,h4),.pf-workflow .pf-campaigns small { max-width:100%; }
+#performance,.pf-heading,.pf-project-heading,.pf-studio,.pf-note,.pf-stack { overflow-wrap:anywhere; }
+@media(max-width:640px) {
+  .pf-ad-heading { margin-bottom:28px; }
+  .pf-ad-jumps a { font-size:13px; padding:8px 11px; gap:7px; }
+  .pf-workflow .pf-bar { gap:13px; margin-bottom:14px; }
+  .pf-workflow-copy p { font-size:15px; }
+  .pf-workflow .pf-buttons { gap:5px; }
+  .pf-workflow .pf-buttons button { padding:8px; font-size:10px; }
 }

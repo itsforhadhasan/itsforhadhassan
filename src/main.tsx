@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import portrait from './professional-portrait.jpg';
 import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
-import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
+import { defaultLabels, initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
 import { Career, MediaWork, Expertise, Education, Notes, Outreach, usePageMotion } from './portfolio-sections';
 import { PortraitScene } from './portrait-scene';
@@ -64,7 +64,7 @@ function Header({page}:{page:Portfolio}) {
   </header>;
 }
 
-function Hero({ profile, company, preview, film, removed, children, bio }: { children:React.ReactNode; bio:string; removed: Portfolio['removed']; film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
+function Hero({ profile, company, preview, film, removed, children, bio, slides, labels }: { slides?:string[]; labels?:Portfolio["labels"]; children:React.ReactNode; bio:string; removed: Portfolio['removed']; film: Portfolio['film']; profile: Portfolio['profile']; company: string; preview: boolean }) {
   const split = company ? profile.intro.indexOf(company) : -1;
   const player = useRef<HTMLVideoElement>(null);
   const external=film.video.startsWith('https://');
@@ -95,7 +95,7 @@ function Hero({ profile, company, preview, film, removed, children, bio }: { chi
     <section className="story" aria-labelledby="intro-title">
       <div className="story-layout">
         <h1 id="intro-title">{profile.name}</h1>
-        <PortraitScene headline={profile.headline} name={profile.name}
+        <PortraitScene extraSlides={slides} headline={profile.headline} name={profile.name}
           photo={removed.photo ? null : profile.photo ? media(profile.photo) : portrait} original={!profile.photo} />
         <div className="story-actions">
           <a className="story-projects" href="#work">View projects <Arrow diagonal /></a>
@@ -113,7 +113,7 @@ function Hero({ profile, company, preview, film, removed, children, bio }: { chi
     </section>
     {children}
     <section className="profile-film" id="about" data-film={!removed.video}>
-    <div className="story-bio wrap"><small className="pf-mono">About me</small><p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
+    <div className="story-bio wrap"><small className="pf-mono">{labels?.about??defaultLabels.about}</small><p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
       {bio && bio.trim()!==profile.intro.trim() && <details className="pf-bio">
         <summary>More about me</summary>
         {lines(bio).map((line,i)=><p key={i}>{line}</p>)}
@@ -121,7 +121,7 @@ function Hero({ profile, company, preview, film, removed, children, bio }: { chi
     </div>
     {!removed.video && <figure className="featured-film wrap" id="featured" aria-labelledby="film-heading">
       <figcaption>
-        <h2 id="film-heading">Featured video</h2>
+        <h2 id="film-heading">{labels?.featured??defaultLabels.featured}</h2>
         <a href={preview?movie:"./intro/"} aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
       </figcaption>
       {external ? <a className="outside-video" id="intro-player" href={movie} target="_blank" rel="noreferrer">{poster && <img src={poster} alt=""/>}<span>Watch video ↗</span></a> : code ? <div id="intro-player"><Player title={'Meet '+profile.name} code={code} poster={poster} active={playing} onPlay={()=>setPlaying(true)}/></div> :
@@ -217,7 +217,7 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
   </article>;
 }
 
-function Work({ projects, salon, removed }: Pick<Portfolio, 'projects'|'salon'|'removed'>) {
+function Work({ projects, salon, removed, labels }: Pick<Portfolio, 'projects'|'salon'|'removed'|'labels'>) {
   const visible=projects.filter(p=>p.visible);
   const rail=useRef<HTMLDivElement>(null);
   const [all,setAll]=useState(false);
@@ -242,7 +242,7 @@ function Work({ projects, salon, removed }: Pick<Portfolio, 'projects'|'salon'|'
   return <section id="work" className="pf-work" aria-labelledby="work-title">
     <div className="pf-width">
       <div className="pf-project-heading">
-        <h2 id="work-title">Recent projects</h2>
+        <h2 id="work-title">{labels?.work??defaultLabels.work}</h2>
         {visible.length>1 && <div className="pf-controls">
           {!all && <>
             <button aria-label="Previous project" onClick={()=>move(-1)}>←</button>
@@ -328,10 +328,10 @@ function App() {
     <a className="skip" href="#intro-title">Skip to content</a>
     <Header page={page} />
     <main>
-      <Hero bio={page.about.bio} removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview}>
+      <Hero slides={page.slides} labels={page.labels} bio={page.about.bio} removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview}>
         <Career page={page}/>
-        <Work removed={page.removed} salon={page.salon} projects={page.projects}/>
-        <MediaWork skillGroups={page.skillGroups}/>
+        <Work labels={page.labels} removed={page.removed} salon={page.salon} projects={page.projects}/>
+        <MediaWork page={page}/>
       </Hero>
       <Expertise page={page}/>
       <Education page={page}/>

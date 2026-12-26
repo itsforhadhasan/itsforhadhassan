@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { defaultHireNotes, type HireNote, initial, offline, salonKeys, salonPreview, type Portfolio, type PortfolioProject } from './portfolio';
+import { WorkflowEditor, Position, moveItem } from './ad-workflows';
+import { defaultPaidMedia, defaultAreas, defaultSlides, defaultLabels, skillCard, type SkillGroup, defaultHireNotes, type HireNote, initial, offline, salonKeys, salonPreview, type Portfolio, type PortfolioProject } from './portfolio';
 import portrait from './professional-portrait.jpg';
 import probin from './probin-nibash.png';
 import health from './health-chain-logo.png';
@@ -23,9 +24,11 @@ const icons = {
   'Photos & video': 'M3 4h18v16H3z M3 16l6-6 4 4 3-3 5 5 M16 8h.01',
   'Profile & CV': 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0',
   Experience: 'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 3 18 0 M12 12v3',
+  'Ad workflows': 'M3 12h4l12-6v14L7 15H3z M7 15l2 6h4l-2-5 M22 10v6',
   'About & skills': 'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h5',
   'Why hire me': 'M4 3h16v13l-5 5H4z M15 21v-5h5 M8 8h8 M8 12h5',
   Contact: 'M3 5h18v14H3z M3 6l9 7 9-7',
+  'Section titles': 'M4 4h16v4 M12 4v16 M8 20h8 M4 12h3 M17 12h3',
   'Storage & sync': 'M3 5h18v6H3z M3 14h18v6H3z M6 8h3 M6 17h3',
   Account: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
   History: 'M3 5v5h5 M3 10a9 9 0 1 1 2 8 M12 7v6l3 2',
@@ -104,6 +107,14 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   const [openVideo,setOpenVideo] = useState(false);
   const [preview,setPreview] = useState(false);
   const {projects,profile,job,about,skillGroups,contacts,film,salon,removed} = page;
+  const ads=page.paidMedia??defaultPaidMedia;
+  const [selectedFlow,selectFlow]=useState(0);
+  const [titlePreview,chooseTitle]=useState<keyof typeof defaultLabels>('work');
+  const flowIndex=Math.min(selectedFlow,ads.workflows.length-1);
+  const slides=page.slides??defaultSlides;
+  function updateSkills(i:number,edits:Partial<SkillGroup>){
+    set({skillGroups:skillGroups.map((g,n)=>i===n?{...g,...edits}:g)});
+  }
   const cards=page.hireNotes??defaultHireNotes;
   const matches=projects.map((p,i)=>({p,i})).filter(({p})=>
     (filter==='All'||p.visible===(filter==='Visible')) &&
@@ -142,7 +153,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       const ready=action==='discard'?page:await prepareCovers(page);
       const next = await request<EditorState>('save',{action, revision:state.revision, page:ready});
       setState(next); setPage(next.draft ?? next.published);
-      if(action==='discard') setIndex(null);
+      if(action==='discard'){setIndex(null);selectFlow(0);}
       if(action==='publish' && online) {
         setMessage('Checking the public site…');
         try { await verifyLive(next); } catch (err) { setMessage('Not verified'); throw err; }
@@ -262,16 +273,23 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   }
   const previewTarget=({
     Projects:'work','Photos & video':mediaTab==='Project media'?'work':removed.video?'top':'featured',
+    'Ad workflows':flowIndex===0?'performance':'workflow-'+(flowIndex+1),'Section titles':titlePreview==='featured'&&removed.video?'about':titlePreview,
     Experience:'experience','Why hire me':'approach',Contact:'contact',
     'About & skills':aboutTab==='Education'?'education':aboutTab==='Skills'?'creative':'about',
     'Profile & CV':'top', History:'top', Account:'top', 'Storage & sync':'top'
   })[section];
+  const focusNew=useRef('');
+  useLayoutEffect(()=>{
+    if(!focusNew.current)return;
+    document.querySelector<HTMLInputElement>(focusNew.current)?.focus();
+    focusNew.current='';
+  });
   function addProject(linkOnly=false){
+    focusNew.current='.project-details-form input';
     setQuery('');setFilter('All');
     const next=linkOnly?{...empty,category:'Project',linkText:'View work'}:{...empty};
     set({projects:[next,...projects]});
     navigate('Projects',0);
-    requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.project-details-form input')?.focus({preventScroll:true}));
   }
   const tabs=(Object.keys(icons) as Section[]).filter(t=>online || (t!=='Account' && t!=='Storage & sync'));
   const status=dirty?'Unsaved changes':state.saved?'Draft saved · '+date(state.saved):online?'Live · Version '+state.history[0].id:'Up to date';
@@ -279,7 +297,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
     <aside inert={busy}>
       <a className="brand" href="/" target="_blank" rel="noreferrer"><b>FH</b> Forhad<span>.</span></a>
       <p className="kicker">Portfolio editor</p>
-      <nav aria-label="Edit sections">{tabs.map(tab=><button key={tab} aria-current={section===tab?'page':undefined} onClick={()=>navigate(tab)}>
+      <nav aria-label="Edit sections">{tabs.map(tab=><button key={tab} className={tab===(online?'Storage & sync':'History')?'editor-divider':undefined} aria-current={section===tab?'page':undefined} onClick={()=>navigate(tab)}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={icons[tab]}/></svg>
         {tab}{tab==='Projects' && <span>{projects.length}</span>}</button>)}</nav>
       <div className="owner row"><img alt="" src={profile.photo ? asset(profile.photo):portrait}/><div><strong>{profile.name}</strong><a href="/" target="_blank" rel="noreferrer">{online?'View live site':'View local site'} ↗</a></div></div>
@@ -339,6 +357,23 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
           </article>)}
           {!!projects.length&&!matches.length && <div className="empty-list">No matching projects. <button className="link" onClick={()=>{setFilter('All');setQuery('')}}>Clear filters</button></div>}
           {!projects.length && <p className="panel">Use Add project to start your collection.</p>}</div>)}
+        {section==='Ad workflows' && <WorkflowEditor data={ads} index={flowIndex} select={selectFlow} change={paidMedia=>set({paidMedia})}/>}
+        {section==='Section titles' && <>
+          <p>Change the main headings on your portfolio. Use Ad workflows for the paid media title.</p>
+          <div className="panel form">
+            {(Object.keys(defaultLabels) as (keyof typeof defaultLabels)[]).map(key=>
+              <label key={key}>{defaultLabels[key]}
+                <input maxLength={72} onFocus={()=>chooseTitle(key)} value={page.labels?.[key]??defaultLabels[key]} onChange={e=>{
+                  const labels={...page.labels};
+                  if(e.target.value===defaultLabels[key]) delete labels[key]; else labels[key]=e.target.value;
+                  set({labels});
+                }}/>
+              </label>)}
+          </div>
+          <button disabled={!Object.keys(page.labels??{}).length} onClick={()=>{
+            if(confirm('Restore the original section titles in this draft?'))set({labels:{}});
+          }}>Restore titles</button>
+        </>}
         {section==='Photos & video' && <>
           <div className="editor-switch" role="group" aria-label="Media sections">
             {(['Project media','Photo & intro'] as const).map(tab=><button key={tab} aria-pressed={mediaTab===tab} onClick={()=>setMediaTab(tab)}>{tab}</button>)}
@@ -375,6 +410,17 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         {section==='Profile & CV' && <>
           {profilePhoto}
           <div className="panel form">{fields('profile',[['name','Full name'],['location','Location'],['headline','Headline',2],['intro','Introduction',4]])}</div>
+          <section className="panel extra-slides">
+            <div className="row spread"><h2>Homepage slides</h2>
+              <button disabled={slides.length>=5} onClick={()=>set({slides:[...slides,'']})}>＋ Add slide</button>
+            </div>
+            <p>Your headline appears first. Use a line break to split a slide into two lines.</p>
+            {slides.map((slide,i)=><div className="row slide-input" key={i}>
+              <label>Slide {i+2}<textarea rows={2} maxLength={60} value={slide} onChange={e=>set({slides:slides.map((v,n)=>n===i?e.target.value:v)})}/></label>
+              <Position name={'Extra slide '+(i+1)} index={i} count={slides.length} move={to=>set({slides:moveItem(slides,i,to)})}/>
+              <button className="danger" onClick={()=>{if(confirm('Remove this slide from the draft?'))set({slides:slides.filter((_,n)=>n!==i)})}}>Remove</button>
+            </div>)}
+          </section>
           <div className="panel row media"><div><h2>CV</h2>{removed.cv?<p>Removed from the page.</p>:<a href={profile.cv ? asset(profile.cv) : '/Forhad-Hassan-CV.pdf?original=1'} download="Forhad-Hassan-CV.pdf">Download {profile.cv?'new':'original'} PDF ↓</a>}
             <p>PDF only · Up to 6 MB</p></div>
             <Upload label={removed.cv?"Add CV":"Replace CV"} pdf onFiles={files=>upload(files,'cv')}/>
@@ -383,7 +429,9 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         </>}
         {section==='Experience' && <div className="panel form">{fields('job',[
           ['role','Job title'],['company','Company'],['url','Company website'],['period','Dates'],['location','Location'],['responsibilities','Responsibilities',6,'One item per line.']
-        ])}</div>}
+        ])}
+          <Field label="Areas of work" rows={2} hint="Separate the tags with commas." value={page.workAreas??defaultAreas} change={workAreas=>set({workAreas})}/>
+        </div>}
         {section==='About & skills' && <>
           <div className="editor-switch" role="group" aria-label="About sections">
             {(['About','Education','Skills'] as const).map(tab=><button key={tab} aria-pressed={aboutTab===tab} onClick={()=>setAboutTab(tab)}>{tab}</button>)}
@@ -396,18 +444,38 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
             ['course','Training'],['provider','Training provider'],['duration','Course details'],
           ])}</div>}
           {aboutTab==='Skills' && <div className="group-list">
-          <div className="row spread"><h2>Skills</h2><button onClick={()=>set({skillGroups:[...skillGroups,{name:'',skills:''}]})}>＋ Add group</button></div>
-          {skillGroups.map((g,i)=><div className="panel form" key={i}>
-            <Field label="Group name" value={g.name} change={name=>set({skillGroups:skillGroups.map((v,n)=>i===n?{...v,name}:v)})}/>
-            <button className="danger" onClick={()=>set({skillGroups:skillGroups.filter((_,n)=>n!==i)})}>Remove group</button>
-            <Field label="Skills" rows={3} value={g.skills} change={skills=>set({skillGroups:skillGroups.map((v,n)=>i===n?{...v,skills}:v)})}/>
-          </div>)}
+          <div className="row spread"><h2>Skills</h2><button disabled={skillGroups.length>=20} onClick={()=>set({skillGroups:[...skillGroups,{name:'',skills:''}]})}>＋ Add group</button></div>
+          {skillGroups.map((g,i)=>{
+            const {title,description,tags}=skillCard(g,i);
+            const card={title,description,tags};
+            return <div className="panel form" key={i}>
+              <Field label="Group name" value={g.name} change={name=>updateSkills(i,{name})}/>
+              <div className="row spread">
+                <Position name={'Skill group '+(i+1)} count={skillGroups.length} index={i} move={to=>set({skillGroups:moveItem(skillGroups,i,to)})}/>
+                <button className="danger" onClick={()=>{if(confirm('Remove this skill group from the draft?'))set({skillGroups:skillGroups.filter((_,n)=>n!==i)})}}>Remove group</button>
+              </div>
+              <Field label="Skills" rows={3} hint="Separate skills with commas. These also appear in Highlighted knowledge." value={g.skills} change={skills=>updateSkills(i,{skills})}/>
+              <label>Core skills card title<input maxLength={72} placeholder={g.name} value={title} onChange={e=>updateSkills(i,{card:{...card,title:e.target.value}})}/></label>
+              <label>Featured skills<input maxLength={320} placeholder="First five skills" value={tags} onChange={e=>updateSkills(i,{card:{...card,tags:e.target.value}})}/><small>Choose names from Skills, separated by commas.</small></label>
+              <label className="wide">Card description<textarea rows={3} maxLength={360} value={description} onChange={e=>updateSkills(i,{card:{...card,description:e.target.value}})}/></label>
+            </div>;
+          })}
           </div>}
         </>}
         {section==='Why hire me' && <div className="note-edit">
-          <p>Edit the five cards in order. Preview shows your changes before you publish.</p>
+          <div className="row spread"><p>Preview your cards before you publish.</p>
+            <button disabled={cards.length>=16} onClick={()=>{
+              focusNew.current='.note-card:last-child input';
+              set({hireNotes:[...cards,['','','']]});
+            }}>＋ Add card</button></div>
           {cards.map((card,i)=><section key={i} className="panel note-card">
-            <h2><span>{String(i+1).padStart(2,'0')}</span> {card[1]||'Card title'}</h2>
+            <div className="row spread note-controls">
+              <h2><span>{String(i+1).padStart(2,'0')}</span> {card[1]||'Card title'}</h2>
+              <div className="row flow-tools">
+                <Position name={'Card '+(i+1)} count={cards.length} index={i} move={to=>set({hireNotes:moveItem(cards,i,to)})}/>
+                <button disabled={cards.length===1} className="danger" onClick={()=>{if(confirm('Remove this card from the draft?'))set({hireNotes:cards.filter((_,n)=>n!==i)})}}>Remove card</button>
+              </div>
+            </div>
             <div className="form">
               {(['Topic','Title','Description'] as const).map((key,k)=>{
                 const max=[48,72,240][k];

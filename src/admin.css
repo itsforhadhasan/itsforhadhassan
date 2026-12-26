@@ -331,8 +331,8 @@ nav button[aria-current] { background:var(--ink); color:white; }
 nav button svg { flex-shrink:0; }
 nav button:last-child { margin-top:0; }
 nav button:last-child:before { display:none; }
-nav button:nth-child(8) { margin-top:12px; position:relative; }
-nav button:nth-child(8):before { content:""; position:absolute; left:3px;right:3px;top:-9px;height:1px;background:var(--line); }
+nav button.editor-divider { margin-top:12px; position:relative; }
+nav button.editor-divider:before { display:block; content:""; position:absolute; left:3px;right:3px;top:-9px;height:1px;background:var(--line); }
 .owner { border-top:1px solid var(--line); padding-top:16px; }
 header { z-index:5; }
 .mobile-menu { display:none; }
@@ -450,4 +450,47 @@ input:not([type=checkbox],[type=file]),textarea { background:white; border-color
   .project .media-actions :is(.file,button),.project-media-list .media-actions :is(.file,button) { font-size:11px; padding-inline:3px; }
   .actions button { font-size:12px; }
   .editor-switch button { padding-inline:4px; }
+}
+
+/* Workflow and card controls share the same order picker. */
+.position-control,.flow-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.position-control { color:var(--muted); font-size:13px; font-weight:500; }
+.position-control select { color:var(--blue); font:600 14px Bricolage,sans-serif; border:1px solid #cbd4ed; border-radius:8px; padding:8px; background:#f1f5ff; min-width:60px; min-height:38px; cursor:pointer; }
+.flow-editor>p:first-child { margin-top:-12px; }
+.flow-editor .editor-switch { flex-wrap:wrap; }
+.flow-editor .editor-switch button { overflow-wrap:anywhere; white-space:normal; max-width:100%; }
+.flow-top .row { margin-top:18px; }
+.flow-editor h2 small { display:inline; font-size:14px; }
+.flow-editor .form { gap:12px 16px; margin-top:18px; }
+.flow-tools .danger,.slide-input .danger { align-self:center; padding:8px 12px; }
+.flow-editor label small,.group-list label small { margin-top:5px; }
+.flow-editor .step-list { margin-top:14px; }
+#workflow-info,.ad-step,.note-card,.slide-input { scroll-margin:145px 0 24px; }
+.ad-step { padding:12px 22px; }
+.ad-step+.ad-step { border-top:1px solid var(--line); }
+.ad-step:has([aria-expanded=true]) { box-shadow:inset 3px 0 var(--blue); padding-bottom:20px; }
+.ad-step:first-child { border-top-left-radius:15px; }
+.ad-step:last-child { border-bottom-left-radius:15px; }
+.ad-step .form { margin:14px 0 20px; }
+.step-summary { background:none; border:none; text-align:left; flex:1; display:grid; grid-template-columns:36px minmax(0,1fr) auto; gap:14px; align-items:center; padding:6px 8px 6px 0; min-width:0; font-size:17px; white-space:normal; overflow-wrap:anywhere; }
+.step-summary span:first-child { font-size:14px; font-weight:650; color:var(--blue); background:#edf1ff; border-radius:10px; line-height:36px; text-align:center; }
+.step-summary b { font-size:14px; color:var(--blue); }
+.note-controls { margin-bottom:18px; }
+.note-controls h2 { margin:0; }
+.slide-input { padding-top:14px; margin-top:12px; border-top:1px solid var(--line); }
+.slide-input label:first-child { flex:1; min-width:0; }
+.slide-input textarea { min-height:68px; }
+@media(max-width:740px) {
+  .ad-step { padding:10px 12px; }
+  .flow-top .row .editor-switch { flex:1 0 100%; }
+  .step-row .position-control { flex-direction:column; gap:2px; font-size:11px; }
+  .step-row { gap:5px; }
+  .step-summary { font-size:15px; gap:8px; grid-template-columns:29px minmax(0,1fr) auto; padding-right:4px; }
+  .step-summary span:first-child { font-size:12px; line-height:30px; }
+  .step-summary small { font-size:12px; }
+  .step-summary b { font-size:13px; }
+  .slide-input { flex-wrap:wrap; }
+  .slide-input label:first-child { flex:1 0 100%; }
+  .flow-tools { justify-content:space-between; width:100%; }
+  .flow-tools .danger,.ad-step button.danger { font-size:13px; padding-inline:8px; }
 }

@@ -671,7 +671,7 @@ test('removed items require valid flags and recoverable files',async t=>{
   assert.deepEqual(db.read(),initial);
 });
 
-test('Why hire me supports legacy pages, private drafts and five public cards',()=>{
+test('Why hire me supports legacy pages, private drafts and flexible card counts',()=>{
   const page=structuredClone(initial);
   const check=publish=>validate(page,publish,()=>true);
   check(true);
@@ -686,9 +686,73 @@ test('Why hire me supports legacy pages, private drafts and five public cards',(
   assert.throws(()=>check(false),/length/);
   page.hireNotes[0]=['A','B','C','D'];
   assert.throws(()=>check(false),/Check card/);
-  page.hireNotes.pop();
-  assert.throws(()=>check(false),/five/);
+  page.hireNotes.shift();
+  check(true);
+  page.hireNotes=[];
+  assert.throws(()=>check(false),/at least one/);
   delete page.hireNotes;
   page.invalid=true;
   assert.throws(()=>check(false),/unexpected format/);
+});
+
+
+function sampleAdPage(){
+  const page=structuredClone(initial);
+  page.paidMedia={title:'Paid media & growth',workflows:['Meta Ads','Google Ads'].map(platform=>({
+    platform,heading:'',intro:'My approach to '+platform,steps:[
+      {category:'Tracking',title:'Events',description:'Check a lead',cta:'Discuss',href:'#contact'},
+      {category:'Creative',title:'Copy',description:'Write a headline',cta:'Work',href:'https://example.com/work'}
+    ]
+  }))};
+  return page;
+}
+
+test('Ad workflows and other section edits follow the draft and publication flow',t=>{
+  const db=session(t),page=sampleAdPage();
+  page.slides=['Web\nDevelopment'];
+  page.workAreas='Marketing, Sales';
+  page.labels={work:'My work',experience:'Work'};
+  page.skillGroups[0].card={title:'Marketing',description:'Search campaigns',tags:'SEO'};
+  page.hireNotes=[['Web','Development','Apps']];
+  db.change({revision:0,action:'draft',page});
+  assert.deepEqual(db.read(),initial);
+  db.change({revision:1,action:'publish',page});
+  assert.deepEqual(db.read(),page);
+  assert.deepEqual(publicPage(page).paidMedia.workflows.map(w=>w.platform),['Meta Ads','Google Ads']);
+  page.paidMedia.workflows.reverse();
+  page.paidMedia.workflows[0].steps.shift();
+  db.change({revision:2,action:'publish',page});
+  assert.deepEqual(db.read().paidMedia,page.paidMedia);
+  validate(initial,true,()=>true);
+});
+
+test('Workflows accept incomplete drafts and reject invalid published data',()=>{
+  for(const change of [
+    w=>w[0].platform='  ',w=>w[1].platform=' meta ads ',w=>w[0].intro='',
+    w=>w[0].steps[0].category='ALL',w=>w[0].steps[0].title='',w=>w[0].steps[0].href=''
+  ]){
+    const page=sampleAdPage();
+    change(page.paidMedia.workflows);
+    validate(page,false,()=>true);
+    assert.throws(()=>validate(page,true,()=>true));
+  }
+  const page=sampleAdPage();
+  Object.assign(page.paidMedia.workflows[0].steps[0],{cta:'',href:''});
+  validate(page,true,()=>true);
+});
+
+test('Workflow fields, link types and list sizes are checked on save',()=>{
+  for(const change of [
+    p=>p.paidMedia=null,p=>p.paidMedia.workflows=[],p=>p.paidMedia.workflows[0].steps=[],
+    p=>p.paidMedia.workflows[0].steps[0].unexpected=true,
+    p=>p.paidMedia.workflows[0].steps[0].title='a'.repeat(81),
+    p=>p.paidMedia.workflows[0].steps=Array(21).fill(p.paidMedia.workflows[0].steps[0]),
+    p=>p.slides=Array(6).fill('Title'),p=>p.labels={unexpected:'test'},
+    p=>p.skillGroups[0].card={title:'x',description:'x',tags:[]},
+    ...['javascript:void(0)','//example.com','https://user:pass@example.com','./intro/','data:text/html,hello','#not a section'].map(url=>p=>p.paidMedia.workflows[0].steps[0].href=url)
+  ]){
+    const page=sampleAdPage();
+    change(page);
+    assert.throws(()=>validate(page,false,()=>true));
+  }
 });

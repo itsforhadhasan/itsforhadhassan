@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import {defaultSlides} from './portfolio';
+
 // Use a clip only for the built-in portrait. Replacement photos have their own frame.
 const outline = `M72 1254 Q74 1110 89 1068 L135 922 Q174 806 229 783
   Q290 750 365 722 L465 677 L491 641 L491 598 Q476 572 469 537
@@ -14,7 +16,7 @@ const outline = `M72 1254 Q74 1110 89 1068 L135 922 Q174 806 229 783
   Q790 541 768 536 Q757 570 739 600 L740 637 771 677 Q856 721 955 759
   Q1031 784 1067 869 Q1139 1018 1155 1254Z`;
 
-type PortraitProps = { photo:string|null; original:boolean; name:string; headline:string };
+type PortraitProps = { photo:string|null; original:boolean; name:string; headline:string; extraSlides?:string[] };
 
 function titleLines(text:string) {
   const rows=text.trim().split(/\n+/);
@@ -24,13 +26,14 @@ function titleLines(text:string) {
   return [words.slice(0,mid).join(' '),words.slice(mid).join(' ')];
 }
 
-export function PortraitScene({photo, original, name, headline}:PortraitProps) {
-  const slides=[titleLines(headline),['SEO &','Paid Media'],['Web','Development'],['Business','Development']];
+export function PortraitScene({photo, original, name, headline, extraSlides=defaultSlides}:PortraitProps) {
+  const slides=[titleLines(headline),...extraSlides.filter(s=>s.trim()).map(titleLines)];
   const [current,setCurrent]=useState(0);
   const [paused,setPaused]=useState(false);
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [failed,setFailed]=useState<string>();
   const count=slides.length;
+  const active=current%count;
   const area=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const pref=matchMedia('(prefers-reduced-motion: reduce)');
@@ -39,7 +42,7 @@ export function PortraitScene({photo, original, name, headline}:PortraitProps) {
     return ()=>pref.removeEventListener('change',change);
   },[]);
   useEffect(()=>{
-    if(paused || reduced) return;
+    if(paused || reduced || count===1) return;
     const timer=window.setInterval(()=>{
       if(!document.hidden && (area.current?.getBoundingClientRect().bottom ?? 0)>0)
         setCurrent(i=>(i+1)%count);
@@ -50,7 +53,7 @@ export function PortraitScene({photo, original, name, headline}:PortraitProps) {
   const show=photo && photo!==failed;
   return <div ref={area} className="scene" data-photo={!!show}>
     <div className="specialties" role="group" aria-label="Areas of work">
-      {slides.map(([solid,line],i)=><div key={i} className="specialty" data-active={current===i} aria-hidden={current!==i}>
+      {slides.map(([solid,line],i)=><div key={i} className="specialty" data-active={active===i} aria-hidden={current!==i}>
         {[solid,line].map((words,index)=><span key={index}
           style={{fontSize:`min(1em,${Math.min(19,149/Math.max(words.length,1))}cqw)`}}>
           {words}
@@ -63,12 +66,12 @@ export function PortraitScene({photo, original, name, headline}:PortraitProps) {
         <image href={photo} width="1254" height="1254" clipPath="url(#frame)" onError={()=>setFailed(photo)}/>
       </svg> :
       <img className="scene-person custom-portrait" src={photo} alt={name} onError={()=>setFailed(photo)}/>)}
-    <div className="scene-controls" role="group" aria-label="Choose a specialty">
+    {count>1 && <div className="scene-controls" role="group" aria-label="Choose a specialty">
       {slides.map((lines,i)=><button type="button" key={i} className="slide-dot" aria-label={lines.join(' ')}
-        aria-pressed={current===i} onClick={()=>{setCurrent(i);setPaused(true)}}/>)}
+        aria-pressed={active===i} onClick={()=>{setCurrent(i);setPaused(true)}}/>)}
       {!reduced && <button type="button" className="motion-control" aria-label={paused?'Resume animation':'Pause animation'} onClick={()=>setPaused(!paused)}>
         <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d={paused?'M3 1L15 8 3 15Z':'M3 2H6V14H3ZM10 2H13V14H10Z'}/></svg>
       </button>}
-    </div>
+    </div>}
   </div>;
 }

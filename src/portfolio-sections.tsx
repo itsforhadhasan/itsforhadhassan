@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {lines,media,defaultHireNotes,type Portfolio} from './portfolio';
+import {lines,media,defaultHireNotes,defaultAreas,defaultLabels,defaultPaidMedia,workflowLink,skillCard,splitSkills,type AdWorkflow,type Portfolio} from './portfolio';
 import portrait from './professional-portrait.jpg';
 
 type Props={page:Portfolio};
@@ -46,7 +46,7 @@ export function Career({page}:Props){
       </a>
     </div>}
     <section id="experience" className="pf-width pf-section">
-      <div className="pf-heading"><h2>Work <span>experience</span></h2><p>{profile.headline.replace(/\s+/g,' ')}</p></div>
+      <div className="pf-heading"><h2>{page.labels?.experience||<>Work <span>experience</span></>}</h2><p>{profile.headline.replace(/\s+/g,' ')}</p></div>
       <div className="pf-track">
         <article className="pf-record pf-reveal">
           <div className="pf-marker">{initialOf(job.company)}</div>
@@ -56,77 +56,36 @@ export function Career({page}:Props){
           <div className="pf-duty"><strong className="pf-mono">Key responsibilities</strong>
             <ul>{lines(job.responsibilities).map((d,i)=><li key={i}>{d}</li>)}</ul>
           </div>
-          <div className="pf-stack"><small className="pf-mono">Areas of work</small><Tags items={['SEO','Meta Ads','Google Ads','Content','Client relations']}/></div>
+          <div className="pf-stack"><small className="pf-mono">Areas of work</small><Tags items={splitSkills(page.workAreas??defaultAreas)}/></div>
         </article>
       </div>
     </section>
   </div>;
 }
 
-const campaigns=[
-  {platform:'Google Ads',intro:'I match search terms to the offer, write ads and check what visitors do after they click.',
-   tasks:[
-    ['Search','Keyword research','I group searches by what people want to do, then exclude terms that would bring the wrong audience.'],
-    ['Search','Ad copy','I write headlines around a specific service and make sure the landing page answers the same question.'],
-    ['Tracking','Conversion tracking','I use Google tags to check actions such as form submissions and calls.'],
-    ['Reporting','Campaign reviews','I review search terms, clicks and enquiries to decide where to adjust the campaign.']]},
-  {platform:'Meta Ads',intro:'I choose who sees each ad, write the message and review the enquiries it brings in.',
-   tasks:[
-    ['Creative','Social ads','I turn one product benefit into a visual, a short caption and a clear next step.'],
-    ['Creative','Ad copy','I write different headlines for the same offer and compare which ones bring in more enquiries.'],
-    ['Tracking','Meta Pixel','I set up the pixel and check whether it records the actions that matter on the website.'],
-    ['Reporting','Lead follow-up','I compare messages with sales conversations to see which offers attract the right clients.']]}
-];
-// Match by group name so reordering groups in the editor also reorders the cards.
-const skillExamples:Record<string,{icon:number;title:string;description:string;tags:string[]}>={
-  'digital marketing & branding':{
-    icon:0, title:'Digital marketing',
-    description:'I use SEO to help customers find a business online. I also write and run ads on Google and Meta.',
-    tags:['SEO','Google Ads','Meta Ads']
-  },
-  'ai, web & deployment':{
-    icon:1, title:'Web development',
-    description:'I build and deploy websites, connect them to databases and use AI to help write and test code.',
-    tags:['React','TypeScript','SQL']
-  },
-  'design':{
-    icon:2, title:'UI/UX design',
-    description:'I map out each step a user takes. For Probin Nibash, I designed screens for resident records and donations.',
-    tags:['Figma','Wireframing','Prototyping']
-  },
-  'sales & research':{
-    icon:3, title:'Business development',
-    description:'I research potential clients, learn what they need and help them choose the right products and services.',
-    tags:['B2B sales','Market research']
-  }
-};
-
-function CoreSkills({skillGroups}:Pick<Portfolio,'skillGroups'>){
+function CoreSkills({page:{skillGroups,labels}}:Props){
   const [expanded,setExpanded]=useState<string|null>(null);
-  const groups=skillGroups.map(g=>({...g,items:splitSkills(g.skills)})).filter(g=>g.items.length);
+  const groups=skillGroups.map((g,i)=>({name:g.name,...skillCard(g,i)})).filter(g=>g.items.length);
   if(!groups.length)return null;
   return <section id="creative" className="pf-section pf-white" aria-labelledby="skills-title">
     <div className="pf-width">
-      <div className="pf-heading"><small className="pf-mono">What I do</small><h2 id="skills-title">Core skills</h2></div>
-      <div className="pf-studio">{groups.map(({name,items},i)=>{
-        const groupName=name.trim().toLowerCase();
-        const example=Object.hasOwn(skillExamples,groupName)?skillExamples[groupName]:undefined;
-        const tags=example?.tags.filter(t=>items.some(item=>item.toLowerCase()===t.toLowerCase()))??[];
-        const showExample=example && tags.length===example.tags.length;
-        const preview=showExample?tags:items.slice(0,5);
+      <div className="pf-heading"><small className="pf-mono">What I do</small><h2 id="skills-title">{labels?.creative??defaultLabels.creative}</h2></div>
+      <div className="pf-studio">{groups.map(({name,items,title,description,tags,icon},i)=>{
+        const selected=splitSkills(tags).filter(t=>items.some(item=>item.toLowerCase()===t.toLowerCase()));
+        const preview=selected.length?selected:items.slice(0,5);
         const open=expanded===name;
         const count=items.length+(items.length===1?' skill':' skills');
         return <article key={i} className="pf-reveal">
           <div className="pf-skill-head">
-            <i><SkillArt index={example?.icon??i}/></i>
+            <i><SkillArt index={icon}/></i>
             {items.length>preview.length?
               <button className="pf-mono" aria-label={(open?'Show fewer skills for ':'Show all skills for ')+name}
                 aria-expanded={open} aria-controls={'core-skills-'+i} onClick={()=>setExpanded(open?null:name)}>
                 {count} <span aria-hidden="true">{open?'−':'+'}</span>
               </button>:<small className="pf-mono">{count}</small>}
           </div>
-          <h3>{showExample?example.title:name}</h3>
-          {showExample && <p>{example.description}</p>}
+          <h3>{title.trim()||name}</h3>
+          {description && <p>{description}</p>}
           <Tags id={'core-skills-'+i} items={open?items:preview}/>
         </article>;
       })}</div>
@@ -134,36 +93,60 @@ function CoreSkills({skillGroups}:Pick<Portfolio,'skillGroups'>){
   </section>;
 }
 
-export function MediaWork({skillGroups}:Pick<Portfolio,'skillGroups'>){
-  const [index,select]=useState(0);
-  const [filter,setFilter]=useState('All');
-  const campaign=campaigns[index];
+function Workflow({workflow,index}:{workflow:AdWorkflow;index:number}){
+  const {platform,heading,intro,steps}=workflow;
+  const [category,select]=useState('');
+  const groups=new Map<string,string>();
+  for(const step of steps){
+    const label=step.category.trim(),key=label.toLowerCase();
+    if(key && key!=='all' && !groups.has(key))groups.set(key,label);
+  }
+  const filter=groups.has(category)?category:'';
+  const id='workflow-'+(index+1);
+  const title=heading.trim()||((platform.trim()||'New')+' workflow');
+  return <section className="pf-workflow" id={id} aria-labelledby={id+'-title'}>
+    <div className="pf-bar">
+      <div className="pf-workflow-copy">
+        <h3 id={id+'-title'}>{title}</h3>
+        {intro && <p>{intro}</p>}
+      </div>
+      {groups.size>1 && <div className="pf-buttons" role="group" aria-label={'Filter '+title}>
+        {[['','All'],...groups].map(([key,label])=>
+          <button key={key} aria-pressed={filter===key} onClick={()=>select(key)}>{label}</button>)}
+      </div>}
+    </div>
+    <div className="pf-campaigns" aria-live="polite">
+      {steps.map((step,i)=>{
+        if(filter && step.category.trim().toLowerCase()!==filter)return null;
+        const href=workflowLink(step.href);
+        return <article key={i}>
+          {step.category && <small className="pf-mono">{step.category}</small>}
+          <h4>{step.title}</h4><p>{step.description}</p>
+          {href && step.cta.trim() && <a href={href} {...(href.startsWith('#')?{}:{target:'_blank',rel:'noopener noreferrer'})}>{step.cta} ↗</a>}
+        </article>;
+      })}
+    </div>
+  </section>;
+}
+
+export function MediaWork({page}:Props){
+  const {title,workflows}=page.paidMedia??defaultPaidMedia;
   return <>
-    <section className="pf-field pf-section" id="performance">
+    <section className="pf-field pf-section" id="performance" aria-labelledby="performance-title">
       <div className="pf-width">
-        <div className="pf-heading">
-          <div className="pf-buttons">{campaigns.map((c,i)=><button key={c.platform} aria-pressed={i===index} onClick={()=>{select(i);setFilter('All')}}>{c.platform}</button>)}</div>
-          <h2>Paid media & growth</h2><p>{campaign.intro}</p>
+        <div className="pf-heading pf-ad-heading">
+          <h2 id="performance-title">{title}</h2>
+          {workflows.length>1 && <div className="pf-ad-jumps" role="group" aria-label="Jump to an ad workflow">
+            {workflows.map((w,i)=><a href={'#workflow-'+(i+1)} key={i}>{w.platform||'New workflow'} <span aria-hidden="true">↓</span></a>)}
+          </div>}
         </div>
-        <div className="pf-bar">
-          <h3>{campaign.platform} workflow</h3>
-          <div className="pf-buttons">{['All',...new Set(campaign.tasks.map(t=>t[0]))].map(t=>
-            <button key={t} aria-pressed={filter===t} onClick={()=>setFilter(t)}>{t}</button>)}</div>
-        </div>
-        <div className="pf-campaigns" aria-live="polite">
-          {campaign.tasks.filter(([type])=>filter==='All'||type===filter).map(([type,name,body])=>
-            <article key={name}><small className="pf-mono">{type}</small><h3>{name}</h3><p>{body}</p>
-            <a href="#contact">Discuss a campaign ↗</a></article>)}
-        </div>
+        {workflows.map((w,i)=><Workflow key={i+'-'+w.platform} index={i} workflow={w}/>)}
       </div>
     </section>
-    <CoreSkills skillGroups={skillGroups}/>
+    <CoreSkills page={page}/>
   </>;
 }
 
-function splitSkills(text:string){
-  return text.replace(/\.$/,'').split(/,\s*|\n/).map(x=>x.trim().replace(/^and /i,'')).filter(Boolean);
-}
 function SkillArt({index}:{index:number}){
   const art=[
     <g><rect x="33" y="64" width="254" height="175" rx="15"/><path d="M33 98H287M53 81h1m12 0h1m12 0h1M61 124h95M61 145h63M61 183h43"/><circle cx="192" cy="175" r="43"/><path d="m223 206 43 43"/></g>,
@@ -189,7 +172,7 @@ export function Expertise({page}:Props){
   const move=(n:number)=>go((cursor+n+matches.length)%matches.length);
   return <section className="pf-section pf-grid" id="knowledge">
     <div className="pf-width">
-      <div className="pf-heading"><h2>Highlighted <span>knowledge</span></h2></div>
+      <div className="pf-heading"><h2>{page.labels?.knowledge||<>Highlighted <span>knowledge</span></>}</h2></div>
       <div className="pf-bar">
         <div className="pf-buttons">{['All',...groups.map(g=>g.name)].map((name,i)=>
           <button key={i} aria-pressed={group===i-1} onClick={()=>{choose(i-1);go(0)}}>{name} <small>{i?groups[i-1].items.length:all.length}</small></button>)}</div>
@@ -224,11 +207,11 @@ export function Expertise({page}:Props){
   </section>;
 }
 
-export function Education({page:{about:a,projects}}:Props){
+export function Education({page:{about:a,projects,labels}}:Props){
   const selected=projects.filter(p=>p.visible && ['probin-logo','health-chain-logo'].includes(p.illustration));
   return <section id="education" className="pf-section pf-field">
     <div className="pf-width">
-      <div className="pf-heading"><h2>Education <span>& training</span></h2></div>
+      <div className="pf-heading"><h2>{labels?.education||<>Education <span>& training</span></>}</h2></div>
       <div className="pf-track">
         <article className="pf-record pf-reveal">
           <div className="pf-marker">{initialOf(a.university)}</div>
@@ -252,7 +235,7 @@ export function Notes({page}:Props){
   const notes=page.hireNotes??defaultHireNotes;
   return <section className="pf-section pf-paper" id="approach">
     <div className="pf-width">
-      <div className="pf-heading"><small className="pf-mono">How I work</small><h2>Why hire me</h2></div>
+      <div className="pf-heading"><small className="pf-mono">How I work</small><h2>{page.labels?.approach??defaultLabels.approach}</h2></div>
       <div className="pf-board">
         {notes.map(([topic,name,body],i)=><article className="pf-note pf-reveal" key={i}>
           <div><em>{two(i+1)}</em><small className="pf-mono">{topic}</small></div>
@@ -274,7 +257,7 @@ export function Outreach({page}:Props){
     <section className="pf-field pf-section" id="contact">
       <div className="pf-width pf-contact">
         <div className="pf-heading">
-          <h2>Let’s work <span>together.</span></h2>
+          <h2>{page.labels?.contact||<>Let’s work <span>together.</span></>}</h2>
           <p>{about.availability}</p>
           <a className="pf-method" href={'mailto:'+email}><small className="pf-mono">Direct email</small>{email} ↗</a>
           <div className="pf-method"><small className="pf-mono">Open to roles in</small>{about.roles}</div>
