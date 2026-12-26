@@ -7,11 +7,14 @@
   --ink: var(--night);
   --blue: #ab102a;
   --field: #f1f1ef;
-  --dot-grid: radial-gradient(circle, #20283a29 1px, transparent 1.35px) center top / 32px 32px;
+  --cell:70px;
+  --square-grid:linear-gradient(#3352ac0f 1px,transparent 1px) center top / var(--cell) var(--cell),
+    linear-gradient(90deg,#3352ac0f 1px,transparent 1px) center top / var(--cell) var(--cell);
   color: var(--ink);
   background: var(--paper);
 }
-#top .site-header, .story { background: var(--dot-grid), var(--field); }
+#top .site-header { background:var(--field); }
+.story { background:var(--square-grid),var(--field); }
 #top .site-header { border: 0; }
 #top .header-inner,.story-layout { width: min(94%, 1480px); margin-inline:auto; }
 #top .header-inner { gap: 26px; min-height: 84px; }
@@ -152,6 +155,7 @@
   .story-meta { font-size:10px; }
 }
 @media (max-width:600px) {
+  #top { --cell:44px; }
   #top .wordmark .brand-tile { width:35px; height:35px; border-radius:9px; font-size:18px; }
   #top .wordmark > span { font-size:17px; }
   #top .wordmark small { font-size:8px; }

@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {lines,media,type Portfolio} from './portfolio';
+import {lines,media,defaultHireNotes,type Portfolio} from './portfolio';
 import portrait from './professional-portrait.jpg';
 
 type Props={page:Portfolio};
@@ -38,7 +38,7 @@ export function usePageMotion(nav:readonly (readonly [string,string])[]){
 export function Career({page}:Props){
   const {job,contacts,profile}=page;
   const linkedin=contacts.find(c=>c.label.toLowerCase()==='linkedin'&&safe(c.href));
-  return <div className="pf-dots">
+  return <div className="pf-field">
     {linkedin && <div className="pf-linkedin pf-reveal">
       <small className="pf-mono">Professional network</small>
       <a href={linkedin.href} target="_blank" rel="noreferrer"><b>Linked<span>in</span></b>
@@ -139,7 +139,7 @@ export function MediaWork({skillGroups}:Pick<Portfolio,'skillGroups'>){
   const [filter,setFilter]=useState('All');
   const campaign=campaigns[index];
   return <>
-    <section className="pf-dots pf-section" id="performance">
+    <section className="pf-field pf-section" id="performance">
       <div className="pf-width">
         <div className="pf-heading">
           <div className="pf-buttons">{campaigns.map((c,i)=><button key={c.platform} aria-pressed={i===index} onClick={()=>{select(i);setFilter('All')}}>{c.platform}</button>)}</div>
@@ -226,7 +226,7 @@ export function Expertise({page}:Props){
 
 export function Education({page:{about:a,projects}}:Props){
   const selected=projects.filter(p=>p.visible && ['probin-logo','health-chain-logo'].includes(p.illustration));
-  return <section id="education" className="pf-section pf-dots">
+  return <section id="education" className="pf-section pf-field">
     <div className="pf-width">
       <div className="pf-heading"><h2>Education <span>& training</span></h2></div>
       <div className="pf-track">
@@ -248,19 +248,13 @@ export function Education({page:{about:a,projects}}:Props){
   </section>;
 }
 
-const notes=[
-  ['Digital marketing & branding','Make your brand easier to find','I turn customer questions into content for your brand. I use SEO, AEO and GEO to help people find it on Google and in AI answers.'],
-  ['Computer Science & Engineering','Software development','I build desktop apps in Java. I use JavaFX to design the interface and MySQL to store and retrieve data.'],
-  ['Paid media','Follow the click','I write ad copy, run Google and Meta ads and track which campaigns bring in enquiries.'],
-  ['Web development & AI','From design to launch','I design interfaces in Figma, build websites with React and TypeScript, and deploy them. I use AI to help write and test code.'],
-  ['Business development','Stay in touch after the sale','I manage B2B sales and client relationships. I bring client feedback into decisions about products and services.']
-];
 export function Notes({page}:Props){
+  const notes=page.hireNotes??defaultHireNotes;
   return <section className="pf-section pf-paper" id="approach">
     <div className="pf-width">
       <div className="pf-heading"><small className="pf-mono">How I work</small><h2>Why hire me</h2></div>
       <div className="pf-board">
-        {notes.map(([topic,name,body],i)=><article className="pf-note pf-reveal" key={topic}>
+        {notes.map(([topic,name,body],i)=><article className="pf-note pf-reveal" key={i}>
           <div><em>{two(i+1)}</em><small className="pf-mono">{topic}</small></div>
           <h3>{name}</h3><p>{body}</p>
         </article>)}
@@ -277,7 +271,7 @@ export function Outreach({page}:Props){
   const [draft,setDraft]=useState(false);
   const [copied,confirmCopy]=useState(false);
   return <>
-    <section className="pf-dots pf-section" id="contact">
+    <section className="pf-field pf-section" id="contact">
       <div className="pf-width pf-contact">
         <div className="pf-heading">
           <h2>Let’s work <span>together.</span></h2>

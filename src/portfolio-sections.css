@@ -9,12 +9,8 @@ html:has(#top) { scroll-padding-top:92px; }
 #top .story { border:0; }
 .pf-width { width:min(92%,1296px); margin-inline:auto; }
 .pf-section { padding-block:clamp(64px,7.4vw,116px); }
-.pf-white { background:white; }
-.pf-dots { background:var(--dot-grid),var(--field); }
-.pf-grid {
-  background:linear-gradient(#151f310a 1px,transparent 1px),linear-gradient(90deg,#151f310a 1px,transparent 1px),white;
-  background-size:40px 40px;
-}
+.pf-white,.pf-grid { background:var(--square-grid),white; }
+.pf-field { background:var(--square-grid),var(--field); }
 .pf-mono,.pf-data,.pf-stack,.pf-tags,.pf-git,.pf-buttons button,.pf-marker {
   font-family:Consolas,'Courier New',monospace;
 }
@@ -79,7 +75,7 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-study { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:14px; margin-top:22px; }
 .pf-study .pf-duty { margin:0; }
 .pf-study p { margin:4px 0 14px; font-size:14px; }
-.pf-work { background:white; padding-block:clamp(46px,6vw,98px); }
+.pf-work { background:var(--square-grid),white; padding-block:clamp(46px,6vw,98px); }
 .pf-work .pf-width { width:min(95%,1480px); }
 .pf-project-heading { margin-bottom:34px; }
 .pf-controls { gap:8px; }
@@ -131,7 +127,7 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-studio article::after { content:''; margin-top:20px; height:4px; background:var(--app); border-radius:4px; width:36px; transition:width .4s; }
 .pf-studio article:hover::after { width:100%; }
 
-#top .profile-film { display:grid; grid-template-columns:1fr 1.4fr; align-items:center; background:white; padding:0 5% 72px; gap:5%; }
+#top .profile-film { display:grid; grid-template-columns:1fr 1.4fr; align-items:center; background:var(--square-grid),white; padding:0 5% 72px; gap:5%; }
 #top .profile-film[data-film=false] { grid-template-columns:1fr; }
 #top .profile-film .wrap { width:100%; margin:0 auto; padding:0; }
 #top .profile-film .intro-text { text-align:left; padding:10px 0 0; font-size:clamp(20px,2.1vw,32px); }
@@ -165,7 +161,7 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-empty { padding-block:60px; text-align:center; }
 .pf-empty button { text-decoration:underline; }
 .pf-deck .pf-dark { margin-top:20px; }
-.pf-paper { background:repeating-linear-gradient(#64563810 0 1px,transparent 1px 32px),#faf9f5; }
+.pf-paper { background:var(--square-grid),#faf9f5; }
 .pf-board { max-width:1050px; margin:70px auto 50px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:72px 11%; position:relative; }
 .pf-note { position:relative; background:#fffbeb; color:var(--night); border:10px solid white; padding:24px 26px; border-radius:20px; box-shadow:0 12px 27px #171b2418,inset 0 0 0 1px #0001; rotate:-2deg; }
 .pf-note:nth-child(even) { rotate:2deg; top:48px; }

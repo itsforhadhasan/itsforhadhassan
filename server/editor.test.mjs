@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { validate, publicPage } from './schema.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -668,4 +669,26 @@ test('removed items require valid flags and recoverable files',async t=>{
     assert.equal((await call(db,'/api/save',{revision:0,page,action:'draft'})).statusCode,400);
   }
   assert.deepEqual(db.read(),initial);
+});
+
+test('Why hire me supports legacy pages, private drafts and five public cards',()=>{
+  const page=structuredClone(initial);
+  const check=publish=>validate(page,publish,()=>true);
+  check(true);
+  assert(!('hireNotes' in publicPage(page)));
+  page.hireNotes=Array.from({length:5},(_,i)=>['Topic','Card '+i,'Text']);
+  check(true);
+  assert.deepEqual(publicPage(page).hireNotes,page.hireNotes);
+  page.hireNotes[0][1]='';
+  check(false);
+  assert.throws(()=>check(true),/card 1 title/);
+  page.hireNotes[0][1]='a'.repeat(73);
+  assert.throws(()=>check(false),/length/);
+  page.hireNotes[0]=['A','B','C','D'];
+  assert.throws(()=>check(false),/Check card/);
+  page.hireNotes.pop();
+  assert.throws(()=>check(false),/five/);
+  delete page.hireNotes;
+  page.invalid=true;
+  assert.throws(()=>check(false),/unexpected format/);
 });

@@ -67,7 +67,17 @@ export function validate(page, publish, lookup) {
     check(typeof id === 'string' && mediaPattern.test(id) && !id.endsWith('.mp4') && id.endsWith('.pdf') === pdf && lookup(id),
       'A file is missing or has the wrong format. Upload it again.');
   };
-  obj(page, initial);
+  // Old snapshots omit the optional five cards and use the original public copy.
+  if (page && Object.hasOwn(page, 'hireNotes')) {
+    obj(page, {...initial, hireNotes: []});
+    check(Array.isArray(page.hireNotes) && page.hireNotes.length === 5, 'Keep all five Why hire me cards.');
+    page.hireNotes.forEach((card,i)=>{
+      check(Array.isArray(card) && card.length === 3, 'Check card '+(i+1)+'.');
+      text(card[0], 'card '+(i+1)+' topic', 48);
+      text(card[1], 'card '+(i+1)+' title', 72);
+      text(card[2], 'card '+(i+1)+' description', 240);
+    });
+  } else obj(page, initial);
   obj(page.removed, initial.removed);
   const bool = value => typeof value === 'boolean';
   check(['photo','video','poster','cv'].every(key=>bool(page.removed[key])) &&

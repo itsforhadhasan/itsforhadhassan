@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { initial, offline, salonKeys, salonPreview, type Portfolio, type PortfolioProject } from './portfolio';
+import { defaultHireNotes, type HireNote, initial, offline, salonKeys, salonPreview, type Portfolio, type PortfolioProject } from './portfolio';
 import portrait from './professional-portrait.jpg';
 import probin from './probin-nibash.png';
 import health from './health-chain-logo.png';
@@ -24,6 +24,7 @@ const icons = {
   'Profile & CV': 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0',
   Experience: 'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 3 18 0 M12 12v3',
   'About & skills': 'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h5',
+  'Why hire me': 'M4 3h16v13l-5 5H4z M15 21v-5h5 M8 8h8 M8 12h5',
   Contact: 'M3 5h18v14H3z M3 6l9 7 9-7',
   'Storage & sync': 'M3 5h18v6H3z M3 14h18v6H3z M6 8h3 M6 17h3',
   Account: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
@@ -65,11 +66,11 @@ function thumbnail(project: PortfolioProject, salon?:string[], removedPosts:bool
   }
 }
 
-function Preview({page, close}: {page:Portfolio; close:()=>void}) {
+function Preview({page, target, close}: {page:Portfolio; target:string; close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const [mobile, setMobile] = useState(false);
-  const send = () => iframe.current?.contentWindow?.postMessage({type:'draft',page},offline?'*':location.origin);
+  const send = () => iframe.current?.contentWindow?.postMessage({type:'draft',page,section:target},offline?'*':location.origin);
   useLayoutEffect(()=>{
     const receive = (e:MessageEvent) => {
       if((e.origin === location.origin || (offline && e.origin==='null')) && e.source === iframe.current?.contentWindow && e.data?.type === 'ready')
@@ -78,9 +79,9 @@ function Preview({page, close}: {page:Portfolio; close:()=>void}) {
     window.addEventListener('message',receive);
     dialog.current?.showModal();
     return ()=>window.removeEventListener('message',receive);
-  },[page]);
+  },[page,target]);
   return <dialog ref={dialog} onCancel={close} className="viewer">
-    <div className="row"><strong>Draft preview</strong><button onClick={()=>setMobile(!mobile)}>{mobile ? 'Desktop view' : 'Phone view'}</button>
+    <div className="row"><strong>Draft preview</strong><button onClick={()=>{setMobile(!mobile);requestAnimationFrame(send)}}>{mobile ? 'Desktop view' : 'Phone view'}</button>
       <button className="primary" onClick={close}>Close ×</button></div>
     <iframe ref={iframe} onLoad={()=>{if(!offline || iframe.current?.contentDocument?.URL==='about:srcdoc')send()}} srcDoc={offline?document.getElementById('offline-site')?.textContent||undefined:undefined} title="Portfolio preview" className={mobile ? 'mobile' : ''} src={offline?'./index.html?preview':'/?preview'} />
   </dialog>;
@@ -90,7 +91,12 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   const [username,setUsername] = useState(user);
   const [state, setState] = useState(start);
   const [page, setPage] = useState(start.draft ?? start.published);
-  const [section, setSection] = useState<Section>('Photos & video');
+  const [section, setSection] = useState<Section>('Projects');
+  const [projectTab,showTab]=useState<'Details'|'Work folders'|'Cover'>('Details');
+  const [aboutTab,setAboutTab]=useState<'About'|'Education'|'Skills'>('About');
+  const [mediaTab,setMediaTab]=useState<'Project media'|'Photo & intro'>('Project media');
+  const [query,setQuery]=useState('');
+  const [filter,setFilter]=useState<'All'|'Visible'|'Hidden'>('All');
   const [index, setIndex] = useState<number|null>(null);
   const [message,setMessage] = useState('');
   const [error, setError] = useState('');
@@ -98,6 +104,10 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   const [openVideo,setOpenVideo] = useState(false);
   const [preview,setPreview] = useState(false);
   const {projects,profile,job,about,skillGroups,contacts,film,salon,removed} = page;
+  const cards=page.hireNotes??defaultHireNotes;
+  const matches=projects.map((p,i)=>({p,i})).filter(({p})=>
+    (filter==='All'||p.visible===(filter==='Visible')) &&
+    [p.name,p.category,...p.technologies].some(value=>value.toLowerCase().includes(query.trim().toLowerCase())));
   const project = index !== null ? projects[index] : null;
   const dirty = JSON.stringify(page) !== JSON.stringify(state.draft ?? state.published);
   const changed = JSON.stringify(page) !== JSON.stringify(state.published);
@@ -107,7 +117,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   const update = (i:number, changes:Partial<PortfolioProject>) =>
     set({projects:projects.map((p,n)=>n===i ? {...p,...changes} : p)});
   const navigate = (area:Section, i:number|null = null) => {
-    setOpenVideo(false); setSection(area); setIndex(i); setError(''); setMessage(''); window.scrollTo(0,0);
+    showTab('Details'); setOpenVideo(false); setSection(area); setIndex(i); setError(''); setMessage(''); window.scrollTo(0,0);
   };
   function move(from:number,to:number) {
     if(from===to || to<0 || to>=projects.length)return;
@@ -140,6 +150,16 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       } else setMessage(action==='draft'?'Draft saved':action==='publish'?'Updated locally':'Draft discarded');
     });
   }
+  useEffect(()=>{
+    const shortcut=(e:KeyboardEvent)=>{
+      if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='s')return;
+      e.preventDefault();
+      if(!offline && dirty && !busy && !document.querySelector('dialog[open]') &&
+        section!=='Account' && section!=='Storage & sync')save('draft');
+    };
+    window.addEventListener('keydown',shortcut);
+    return ()=>window.removeEventListener('keydown',shortcut);
+  });
   function upload(files:File[], target:'cv'|'gallery', slot=index, category='') {
     void run(async()=>{
       const project=slot===null ? null : projects[slot];
@@ -200,21 +220,25 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   }
   function showMedia(i:number) {
     navigate('Projects',i);
-    requestAnimationFrame(()=>{
-      const panel=document.getElementById('project-media');
-      const header=document.querySelector('header');
-      if(header) panel?.style.setProperty('--editor-top',(header.offsetHeight+12)+'px');
-      panel?.scrollIntoView();
-    });
+    showTab('Work folders');
   }
   function editProject(p: PortfolioProject,i:number) {
     const change=(part:Partial<PortfolioProject>,extra:Partial<Portfolio>={})=>
       set({...extra,projects:projects.map((v,n)=>n===i?{...v,...part}:v)});
     return <>
+      <div className="editor-switch" role="group" aria-label="Project sections">
+        {(['Details','Work folders','Cover'] as const).map(tab=>
+          <button key={tab} aria-pressed={projectTab===tab} onClick={()=>showTab(tab)}>{tab}</button>)}
+      </div>
+      <div hidden={projectTab!=='Work folders'}>
       <WorkEditor key={i} page={page} project={p} change={change} upload={(files,category)=>upload(files,'gallery',i,category)}
         openVideo={openVideo} clearOpen={()=>setOpenVideo(false)}/>
+      </div>
+      <div hidden={projectTab!=='Cover'}>
       <CoverEditor project={p} posts={removed.posts} change={change} run={run}/>
-      <div className="panel form">
+      </div>
+      <div hidden={projectTab!=='Details'}>
+      <div className="panel form project-details-form">
         <Field label="Project name" value={p.name} change={name=>change({name})} />
         <Field label="Project category" placeholder="Social media design" value={p.category} change={category=>change({category})} />
         <Field label="Description (optional with media or a link)" rows={4} value={p.description} change={description=>change({description})}/>
@@ -222,7 +246,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         <Field label="Main project link (optional)" value={p.href} placeholder="https://" change={href=>change({href:href.trim()})}/>
         <Field label="Link text" value={p.linkText} change={linkText=>change({linkText})}/>
         <div className="wide row spread">
-          <button onClick={()=>document.getElementById('add-client-link')?.click()}>＋ Add work link</button>
+          <button onClick={()=>{showTab('Work folders'); requestAnimationFrame(()=>document.getElementById('add-client-link')?.click())}}>＋ Add work link</button>
           {p.href.startsWith('https://') && <a href={p.href} target="_blank" rel="noreferrer">Test main link ↗</a>}
         </div>
         <label className="wide">Tools and skills<input key={'tags'+i+state.revision} defaultValue={p.technologies.join(', ')} placeholder="Figma, Photoshop, Copywriting"
@@ -233,13 +257,27 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       <div className="row spread"><button className="danger" onClick={()=>{
         if(confirm('Remove this project from the draft?')){set({projects:projects.filter((_,n)=>n!==i)});navigate('Projects');}
       }}>Remove project</button><button onClick={()=>navigate('Projects')}>Back to projects</button></div>
+      </div>
     </>;
   }
+  const previewTarget=({
+    Projects:'work','Photos & video':mediaTab==='Project media'?'work':removed.video?'top':'featured',
+    Experience:'experience','Why hire me':'approach',Contact:'contact',
+    'About & skills':aboutTab==='Education'?'education':aboutTab==='Skills'?'creative':'about',
+    'Profile & CV':'top', History:'top', Account:'top', 'Storage & sync':'top'
+  })[section];
+  function addProject(linkOnly=false){
+    setQuery('');setFilter('All');
+    const next=linkOnly?{...empty,category:'Project',linkText:'View work'}:{...empty};
+    set({projects:[next,...projects]});
+    navigate('Projects',0);
+    requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.project-details-form input')?.focus({preventScroll:true}));
+  }
   const tabs=(Object.keys(icons) as Section[]).filter(t=>online || (t!=='Account' && t!=='Storage & sync'));
-  const status=dirty ? 'Unsaved changes' : state.saved ? 'Draft saved · '+date(state.saved) : online?'Version '+state.history[0].id:'Up to date';
+  const status=dirty?'Unsaved changes':state.saved?'Draft saved · '+date(state.saved):online?'Live · Version '+state.history[0].id:'Up to date';
   return <MediaBusy.Provider value={setBusy}><div className="shell">
     <aside inert={busy}>
-      <a className="brand" href="/" target="_blank" rel="noreferrer">forhad<span>.</span></a>
+      <a className="brand" href="/" target="_blank" rel="noreferrer"><b>FH</b> Forhad<span>.</span></a>
       <p className="kicker">Portfolio editor</p>
       <nav aria-label="Edit sections">{tabs.map(tab=><button key={tab} aria-current={section===tab?'page':undefined} onClick={()=>navigate(tab)}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={icons[tab]}/></svg>
@@ -248,15 +286,21 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
     </aside>
     <div className="workspace">
       <header>
-        <div className="row actions">
+        <div className="mobile-menu">
+          <select aria-label="Edit section" disabled={busy} value={section} onChange={e=>navigate(e.target.value as Section)}>
+            {tabs.map(tab=><option key={tab}>{tab}</option>)}
+          </select>
+          <a href="/" target="_blank" rel="noreferrer">{online?'Live site':'View site'} ↗</a>
+        </div>
+        <div className="row actions" data-dirty={dirty}>
           <span className="local">{offline?'Preview only':online?'Online editor':'Local only'}</span>
-          <span className="status" role="status">{busy?(message==='Checking the public site…'?message:'Working…'):message || status}</span>
+          <span className="status" role="status" aria-live="polite">{busy?(message==='Checking the public site…'?message:'Working…'):message || status}</span>
           {section!=='Account' && section!=='Storage & sync' && <>
-          <button disabled={offline||busy||!dirty} onClick={()=>save('draft')}>Save draft</button>
+          <button title="Save a private draft (Ctrl+S)" aria-keyshortcuts="Control+S Meta+S" disabled={offline||busy||!dirty} onClick={()=>save('draft')}>Save draft</button>
           <button disabled={busy} onClick={()=>setPreview(true)}>Preview</button>
           <button className="primary" disabled={offline||busy||!changed} onClick={()=>save('publish')}>{online?'Publish':'Publish locally'}</button>
           </>}
-          {online && <button disabled={busy} onClick={async()=>{if(!dirty||confirm('Sign out and lose unsaved changes?')){try{await request('logout');location.reload()}catch(e){setError(errorText(e))}}}}>Sign out</button>}
+          {online && <button className="logout" disabled={busy} onClick={async()=>{if(!dirty||confirm('Sign out and lose unsaved changes?')){try{await request('logout');location.reload()}catch(e){setError(errorText(e))}}}}>Sign out</button>}
         </div>
         {online && <TransferBar/>}
         {error && <div className="alert" role="alert">{error}</div>}
@@ -267,27 +311,39 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         {project && <button className="link" onClick={()=>navigate('Projects')}>← All projects</button>}
         <div className="heading row spread">
           <div><h1>{project ? (project.name||'New project') : section}</h1>
-            {section==='Projects' && !project && <p>{projects.filter(p=>p.visible).length} visible · Choose a priority to move a project. The list includes hidden projects.</p>}
+            {section==='Projects' && !project && <p>{projects.filter(p=>p.visible).length} of {projects.length} visible · Set the display order with Priority.</p>}
           </div>
           {project && index!==null && <Priority project={project} index={index} count={projects.length} move={move}/>}
-          {section==='Projects' && !project && <button className="primary" onClick={()=>{
-            set({projects:[{...empty},...projects]});navigate('Projects',0);
-          }}>＋ Add project</button>}
+          {section==='Projects' && !project && <div className="row new-actions">
+            <button onClick={()=>addProject(true)}>＋ Link project</button>
+            <button className="primary" onClick={()=>addProject()}>＋ Add project</button>
+          </div>}
         </div>
-        {section==='Projects'&&!project && <div className="panel row spread">
-          <div><h2>Have a link to your work?</h2><p>Share a website, Drive folder, Figma design or social post. No upload needed.</p></div>
-          <button onClick={()=>{set({projects:[{...empty,category:'Project',linkText:'View work'},...projects]});navigate('Projects',0)}}>＋ Link project</button>
-        </div>}
+        {section==='Projects' && !project &&
+          <div className="project-filters">
+            <label className="find-project">
+              <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+              <input type="search" aria-label="Find a project" placeholder="Search projects, categories or tools" value={query} onChange={e=>setQuery(e.target.value)}/>
+            </label>
+            <div className="editor-switch" role="group" aria-label="Filter by visibility">
+              {(['All','Visible','Hidden'] as const).map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}
+            </div>
+          </div>}
         {section==='Projects' && (project && index!==null ? editProject(project,index) :
-          <div className="list">{projects.map((p,i)=><article key={i} className={'project row '+(!p.visible?'hidden':'')}>
+          <div className="list">{matches.map(({p,i})=><article key={i} className={'project row '+(!p.visible?'hidden':'')}>
             <Priority project={p} index={i} count={projects.length} move={move}/>
             <div className={'thumb '+(projectCover(p,asset)||p.images.length?'custom':p.illustration)}>{thumbnail(p,salon,removed.posts) ? <img src={thumbnail(p,salon,removed.posts)} alt=""/> : (p.name[0]||'+')}</div>
             <div className="summary"><small>{p.category || 'Uncategorized'}</small><h2>{p.name || 'Untitled project'}</h2>{mediaActions(p,i)}</div>
             <button className="visibility" role="switch" aria-label={'Show '+p.name} aria-checked={p.visible} onClick={()=>update(i,{visible:!p.visible})}><i/>{p.visible?'Visible':'Hidden'}</button>
-            <button onClick={()=>navigate('Projects',i)}>Edit</button>
+            <button className="edit-project" onClick={()=>navigate('Projects',i)}>Edit</button>
           </article>)}
+          {!!projects.length&&!matches.length && <div className="empty-list">No matching projects. <button className="link" onClick={()=>{setFilter('All');setQuery('')}}>Clear filters</button></div>}
           {!projects.length && <p className="panel">Use Add project to start your collection.</p>}</div>)}
         {section==='Photos & video' && <>
+          <div className="editor-switch" role="group" aria-label="Media sections">
+            {(['Project media','Photo & intro'] as const).map(tab=><button key={tab} aria-pressed={mediaTab===tab} onClick={()=>setMediaTab(tab)}>{tab}</button>)}
+          </div>
+          {mediaTab==='Photo & intro'?<>
           {profilePhoto}
           <VideoEditor key={film.video+String(removed.video)} id={film.video} intro poster={poster}
             removed={removed.video} toggle={()=>toggle('video')}
@@ -307,13 +363,14 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
           </div>
           <div className="panel"><Field label="Video credit (optional)" value={film.credit} change={credit=>set({film:{...film,credit}})}/>
             {film.video && <p>{youtubeId(film.video)?'YouTube supplies the default thumbnail and captions.':'The original captions only appear with the original video.'}</p>}</div></>}
-          <div className="panel"><h2>Project photos and videos</h2>
+          </>:<div className="panel project-media-list"><h2>Project photos and videos</h2>
             {projects.map((p,n)=><div className="row media-row" key={n}>
               {thumbnail(p,salon,removed.posts)&&<img src={thumbnail(p,salon,removed.posts)} alt=""/>}
+              <Priority project={p} index={n} count={projects.length} move={move}/>
               <strong>{p.name||'Untitled project'}</strong>
               {mediaActions(p,n)}
             </div>)}
-          </div>
+          </div>}
         </>}
         {section==='Profile & CV' && <>
           {profilePhoto}
@@ -328,17 +385,45 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
           ['role','Job title'],['company','Company'],['url','Company website'],['period','Dates'],['location','Location'],['responsibilities','Responsibilities',6,'One item per line.']
         ])}</div>}
         {section==='About & skills' && <>
-          <div className="panel form">{fields('about',[
-            ['bio','About me',5],['degree','Degree'],['university','University'],['url','University website'],['year','Year of study'],
-            ['course','Training'],['provider','Training provider'],['duration','Course details'],['languages','Languages'],['roles','Open to work',2],['availability','Location and work preferences',2],
-          ])}</div>
+          <div className="editor-switch" role="group" aria-label="About sections">
+            {(['About','Education','Skills'] as const).map(tab=><button key={tab} aria-pressed={aboutTab===tab} onClick={()=>setAboutTab(tab)}>{tab}</button>)}
+          </div>
+          {aboutTab==='About' && <div className="panel form">{fields('about',[
+            ['bio','About me',5],['languages','Languages'],['roles','Open to work',2],['availability','Location and work preferences',2],
+          ])}</div>}
+          {aboutTab==='Education' && <div className="panel form">{fields('about',[
+            ['degree','Degree'],['university','University'],['url','University website'],['year','Year of study'],
+            ['course','Training'],['provider','Training provider'],['duration','Course details'],
+          ])}</div>}
+          {aboutTab==='Skills' && <div className="group-list">
           <div className="row spread"><h2>Skills</h2><button onClick={()=>set({skillGroups:[...skillGroups,{name:'',skills:''}]})}>＋ Add group</button></div>
           {skillGroups.map((g,i)=><div className="panel form" key={i}>
             <Field label="Group name" value={g.name} change={name=>set({skillGroups:skillGroups.map((v,n)=>i===n?{...v,name}:v)})}/>
             <button className="danger" onClick={()=>set({skillGroups:skillGroups.filter((_,n)=>n!==i)})}>Remove group</button>
             <Field label="Skills" rows={3} value={g.skills} change={skills=>set({skillGroups:skillGroups.map((v,n)=>i===n?{...v,skills}:v)})}/>
           </div>)}
+          </div>}
         </>}
+        {section==='Why hire me' && <div className="note-edit">
+          <p>Edit the five cards in order. Preview shows your changes before you publish.</p>
+          {cards.map((card,i)=><section key={i} className="panel note-card">
+            <h2><span>{String(i+1).padStart(2,'0')}</span> {card[1]||'Card title'}</h2>
+            <div className="form">
+              {(['Topic','Title','Description'] as const).map((key,k)=>{
+                const max=[48,72,240][k];
+                const props={value:card[k],maxLength:max,onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>{
+                  const copy:HireNote=[...card];
+                  copy[k]=e.target.value;
+                  set({hireNotes:cards.map((item,n)=>n===i?copy:item)});
+                }};
+                return <label key={key} className={k===2?'wide':''}>{key}
+                  {k===2?<textarea rows={3} {...props}/>:<input {...props}/>}
+                  <small>{card[k].length} / {max}</small>
+                </label>;
+              })}
+            </div>
+          </section>)}
+        </div>}
         {section==='Contact' && <>
           <div className="panel"><Field label="Email address" value={page.email} change={email=>set({email})}/></div>
           <div className="row spread"><h2>Contact links</h2><button onClick={()=>set({contacts:[...contacts,{label:'',href:''}]})}>＋ Add link</button></div>
@@ -366,7 +451,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         </footer>
       </main>
     </div>
-    {preview && <Preview page={page} close={()=>setPreview(false)}/>}
+    {preview && <Preview target={previewTarget} page={page} close={()=>setPreview(false)}/>}
   </div></MediaBusy.Provider>;
 }
 

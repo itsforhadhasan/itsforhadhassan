@@ -268,8 +268,13 @@ function App() {
   useEffect(() => {
     if (preview) {
       const receive = (event: MessageEvent) => {
-        if ((event.origin === location.origin || (offline && event.origin==='null')) && event.source === window.parent && event.data?.type === 'draft')
+        if ((event.origin === location.origin || (offline && event.origin==='null')) && event.source === window.parent && event.data?.type === 'draft') {
           setPage(event.data.page);
+          const target=event.data.section;
+          if(typeof target==='string') requestAnimationFrame(()=>{
+            document.getElementById(target)?.scrollIntoView({behavior:'instant',block:'start'});
+          });
+        }
       };
       window.addEventListener('message', receive);
       window.parent.postMessage({type:'ready'}, offline?'*':location.origin);
