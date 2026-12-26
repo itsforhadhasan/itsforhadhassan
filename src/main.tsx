@@ -5,6 +5,7 @@ import probinLogo from './probin-nibash.png';
 import healthLogo from './health-chain-logo.png';
 import { initial, lines, media, snapshot, useSnapshot, formatTime, salonKeys, salonPreview, offline, type Portfolio, type PortfolioProject } from './portfolio';
 import './styles.css';
+import { PortraitScene } from './portrait-scene';
 import {projectCover,manualCover} from './project-covers';
 import {workForDisplay,shortDescription} from './project-view';
 import { Player, youtubeId, youtubeLink } from './youtube';
@@ -70,15 +71,30 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
     void video.play().catch(() => video.focus());
   }
 
-  return <section className={removed.video?'hero wrap text-only':'hero wrap'} aria-labelledby="intro-title">
-    <div className="hero-heading">
-      <div className="intro-name">
-        {!removed.photo && <img src={profile.photo ? media(profile.photo) : portrait} alt={profile.name} width="56" height="56" />}
-        <div><strong>{profile.name}</strong><span>{profile.location}</span></div>
+  const [first, ...last] = profile.name.trim().split(/\s+/);
+  return <>
+    <section className="story" aria-labelledby="intro-title">
+      <div className="wrap story-layout">
+        <div className="story-copy">
+          <p className="story-role">{profile.headline.replace(/\s+/g,' ')}</p>
+          <h1 id="intro-title">{first}{last.length > 0 && <> <em>{last.join(' ')}</em></>}<span>.</span></h1>
+          <p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
+          <div className="story-actions">
+            <a className="story-projects" href="#work">View projects <Arrow diagonal /></a>
+            {!removed.video && <button className="story-watch" type="button" onClick={toggleIntro} aria-controls="intro-player">
+              <i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing&&!code ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg></i>
+              {playing&&!code ? 'Pause intro' : 'Watch intro'} {!code && !external && <span>{formatTime(duration)}</span>}
+            </button>}
+          </div>
+          <div className="story-meta">
+            <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.6"/></svg>{profile.location}</span>
+            {!removed.cv && <a className="story-cv" href={snapshot && profile.cv ? media(profile.cv) : preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>}
+          </div>
+        </div>
+        <PortraitScene location={profile.location} name={profile.name} photo={removed.photo ? null : profile.photo ? media(profile.photo) : portrait} original={!profile.photo} />
       </div>
-      <h1 id="intro-title">{profile.headline}</h1>
-    </div>
-    {!removed.video && <figure className="featured-film" id="featured" aria-labelledby="film-heading">
+    </section>
+    {!removed.video && <figure className="featured-film wrap" id="featured" aria-labelledby="film-heading">
       <figcaption>
         <h2 id="film-heading">Featured video</h2>
         <a href={preview?movie:"./intro/"} aria-label="Open the video introduction on its own page">Open video <Arrow diagonal /></a>
@@ -97,18 +113,7 @@ function Hero({ profile, company, preview, film, removed }: { removed: Portfolio
         <span>{film.credit}</span>
       </p>
     </figure>}
-    <div className="hero-details">
-      <p className="intro-text">{split < 0 ? profile.intro : <>{profile.intro.slice(0, split)}<strong>{company}</strong>{profile.intro.slice(split + company.length)}</>}</p>
-      <div className="hero-actions">
-        {!removed.video && <button className="primary watch-intro" type="button" onClick={toggleIntro} aria-controls="intro-player">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d={playing&&!code ? 'M2 1H6V15H2Z M10 1H14V15H10Z' : 'M3 1L15 8 3 15Z'} /></svg>
-          {playing&&!code ? 'Pause intro' : 'Watch intro'} {!code && !external && <span>{formatTime(duration)}</span>}
-        </button>}
-        {!removed.cv && <a className="text-link" href={snapshot && profile.cv ? media(profile.cv) : preview ? (profile.cv ? media(profile.cv) : "./Forhad-Hassan-CV.pdf?original=1") : "./Forhad-Hassan-CV.pdf"} download="Forhad-Hassan-CV.pdf">Download CV <span aria-hidden="true">↓</span></a>}
-        <a className="browse-work" href="#work">Explore projects <Arrow /></a>
-      </div>
-    </div>
-  </section>;
+  </>;
 }
 
 function Experience({ job }: { job: Portfolio['job'] }) {
