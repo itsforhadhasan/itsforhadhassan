@@ -149,8 +149,6 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-studio h3 + .pf-tags { margin-top:20px; }
 .pf-studio .pf-tags { margin-top:auto; padding-top:16px; width:100%; border-top:1px solid var(--pf-line); }
 .pf-studio .pf-tags span { max-width:100%; color:#2f3c50; background:white; border:1px solid var(--pf-line); }
-.pf-studio article::after { content:''; margin-top:20px; height:4px; background:var(--app); border-radius:4px; width:36px; transition:width .4s; }
-.pf-studio article:hover::after { width:100%; }
 
 #top .profile-film { display:grid; grid-template-columns:1fr 1.4fr; align-items:center; background:var(--square-grid),white; padding:0 5% 72px; gap:5%; }
 #top .profile-film[data-film=false] { grid-template-columns:1fr; }
@@ -316,7 +314,7 @@ html:has(#top) { scroll-padding-top:92px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .pf-pause { display:none; }
-  #work .linked-cover img,.pf-linkedin > a,.pf-studio article::after { transition:none; }
+  #work .linked-cover img,.pf-linkedin > a { transition:none; }
 }
 .pf-bio { margin-top:16px; font-size:15px; color:var(--pf-muted); }
 .pf-bio summary { cursor:pointer; color:var(--ink); font-size:14px; font-weight:700; }

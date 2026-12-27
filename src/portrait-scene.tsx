@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import {defaultSlides} from './portfolio';
 
+const slideIntervalMs = 2000;
+
 // Use a clip only for the built-in portrait. Replacement photos have their own frame.
 const outline = `M72 1254 Q74 1110 89 1068 L135 922 Q174 806 229 783
   Q290 750 365 722 L465 677 L491 641 L491 598 Q476 572 469 537
@@ -46,7 +48,7 @@ export function PortraitScene({photo, original, name, headline, extraSlides=defa
     const timer=window.setInterval(()=>{
       if(!document.hidden && (area.current?.getBoundingClientRect().bottom ?? 0)>0)
         setCurrent(i=>(i+1)%count);
-    },4100);
+    },slideIntervalMs);
     return ()=>clearInterval(timer);
   },[paused,reduced,count]);
 
