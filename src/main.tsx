@@ -225,7 +225,10 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
 function Work({ projects, salon, removed, labels }: Pick<Portfolio, 'projects'|'salon'|'removed'|'labels'>) {
   const visible=projects.filter(p=>p.visible);
   const rail=useRef<HTMLDivElement>(null);
-  const [all,setAll]=useState(false);
+  // The CV links straight to the full gallery. Keep the homepage carousel.
+  const [all,setAll]=useState(() =>
+    window.location.hash === '#work' && new URLSearchParams(window.location.search).get('view') === 'all'
+  );
   const [paused,pause]=useState(false);
   function move(step:number,auto=false){
     const el=rail.current;
