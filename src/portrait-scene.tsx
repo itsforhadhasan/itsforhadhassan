@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {defaultSlides} from './portfolio';
+import { PastelGrid } from './pastel-grid';
 
 const slideIntervalMs = 2000;
 
@@ -32,11 +33,29 @@ export function PortraitScene({photo, original, name, headline, extraSlides=defa
   const slides=[titleLines(headline),...extraSlides.filter(s=>s.trim()).map(titleLines)];
   const [current,setCurrent]=useState(0);
   const [paused,setPaused]=useState(false);
+  const [visible,setVisible]=useState(!document.hidden);
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [failed,setFailed]=useState<string>();
   const count=slides.length;
   const active=current%count;
   const area=useRef<HTMLDivElement>(null);
+  const running=visible && !paused && !reduced;
+  useEffect(()=>{
+    const scene=area.current;
+    if(!scene) return;
+    let onScreen=true;
+    const sync=()=>setVisible(onScreen && !document.hidden);
+    const observer=new IntersectionObserver(([entry])=>{
+      onScreen=entry.isIntersecting;
+      sync();
+    });
+    observer.observe(scene);
+    document.addEventListener('visibilitychange',sync);
+    return ()=>{
+      observer.disconnect();
+      document.removeEventListener('visibilitychange',sync);
+    };
+  },[]);
   useEffect(()=>{
     const pref=matchMedia('(prefers-reduced-motion: reduce)');
     const change=()=>setReduced(pref.matches);
@@ -44,16 +63,15 @@ export function PortraitScene({photo, original, name, headline, extraSlides=defa
     return ()=>pref.removeEventListener('change',change);
   },[]);
   useEffect(()=>{
-    if(paused || reduced || count===1) return;
-    const timer=window.setInterval(()=>{
-      if(!document.hidden && (area.current?.getBoundingClientRect().bottom ?? 0)>0)
-        setCurrent(i=>(i+1)%count);
-    },slideIntervalMs);
+    if(!running || count===1) return;
+    const timer=window.setInterval(()=>setCurrent(i=>(i+1)%count),slideIntervalMs);
     return ()=>clearInterval(timer);
-  },[paused,reduced,count]);
+  },[running,count]);
 
   const show=photo && photo!==failed;
-  return <div ref={area} className="scene" data-photo={!!show}>
+  return <>
+  <PastelGrid scene={area} paused={!running} />
+  <div ref={area} className="scene" data-photo={!!show}>
     <div className="specialties" role="group" aria-label="Areas of work">
       {slides.map(([solid,line],i)=><div key={i} className="specialty" data-active={active===i} aria-hidden={current!==i}>
         {[solid,line].map((words,index)=><span key={index}
@@ -68,12 +86,13 @@ export function PortraitScene({photo, original, name, headline, extraSlides=defa
         <image href={photo} width="1254" height="1254" clipPath="url(#frame)" onError={()=>setFailed(photo)}/>
       </svg> :
       <img className="scene-person custom-portrait" src={photo} alt={name} onError={()=>setFailed(photo)}/>)}
-    {count>1 && <div className="scene-controls" role="group" aria-label="Choose a specialty">
-      {slides.map((lines,i)=><button type="button" key={i} className="slide-dot" aria-label={lines.join(' ')}
+    {(count>1 || !reduced) && <div className="scene-controls" role="group" aria-label="Choose a specialty">
+      {count>1 && slides.map((lines,i)=><button type="button" key={i} className="slide-dot" aria-label={lines.join(' ')}
         aria-pressed={active===i} onClick={()=>{setCurrent(i);setPaused(true)}}/>)}
       {!reduced && <button type="button" className="motion-control" aria-label={paused?'Resume animation':'Pause animation'} onClick={()=>setPaused(!paused)}>
         <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d={paused?'M3 1L15 8 3 15Z':'M3 2H6V14H3ZM10 2H13V14H10Z'}/></svg>
       </button>}
     </div>}
-  </div>;
+  </div>
+  </>;
 }
