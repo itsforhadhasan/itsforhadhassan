@@ -8,6 +8,7 @@ import './styles.css';
 import { Career, MediaWork, Expertise, Education, Notes, Outreach, usePageMotion } from './portfolio-sections';
 import { PortraitScene } from './portrait-scene';
 import {projectCover,manualCover} from './project-covers';
+import {projectPaint} from './project-color';
 import {workForDisplay,shortDescription} from './project-view';
 import { Player, youtubeId, youtubeLink } from './youtube';
 
@@ -189,8 +190,12 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
   const skills=!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">
     {project.technologies.map(tool=><li key={tool}>{tool}</li>)}
   </ul>;
-  return <article className="project">
-    <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">{visual}<span className="pf-tag">{project.category}</span><span className="pf-go"><Arrow diagonal /></span></button>
+  return <article className="project" style={projectPaint(project)}>
+    <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">
+      <span className="pf-tag">{project.category}</span>
+      <span className="pf-go"><Arrow diagonal /></span>
+      <span className="project-art">{visual}</span>
+    </button>
     <div className="project-body">
       <h3>{project.name}</h3>
       <div className="project-links">

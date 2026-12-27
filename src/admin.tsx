@@ -13,6 +13,7 @@ import {WorkEditor} from './work-editor';
 import {library,normalizedVideos} from './work-library';
 import {CoverEditor,Priority,prepareCovers} from './cover-editor';
 import {projectCover,reorder} from './project-covers';
+import {palette,projectColor,projectPaint} from './project-color';
 import './admin.css';
 
 type EditorState = {
@@ -67,6 +68,41 @@ function thumbnail(project: PortfolioProject, salon?:string[], removedPosts:bool
     case 'probin-logo': return probin;
     case 'health-chain-logo': return health;
   }
+}
+
+function ProjectBackground({project,cover,change}:{
+  project:PortfolioProject; cover?:string; change:(fields:Partial<PortfolioProject>)=>void;
+}) {
+  const color=projectColor(project);
+  const auto=project.backgroundColor===undefined;
+  const pick=(value?:string)=>change({backgroundColor:value});
+  return <section className="wide project-paint" aria-label="Project background">
+    <div className="paint-preview" style={projectPaint(project)} data-clear={!color}>
+      {cover && <img src={cover} alt=""/>}
+      <strong>{project.name||'New project'}</strong>
+    </div>
+    <div className="paint-options">
+      <div className="row spread"><h2>Project background</h2>
+        <output>{auto?'Auto · ':''}{color.toUpperCase()||'No color'}</output>
+      </div>
+      <div className="paint-swatches" role="group" aria-label="Background colors">
+        {Object.entries(palette).map(([name,value])=>
+          <button key={name} type="button" style={{backgroundColor:value}} aria-label={name}
+            aria-pressed={color.toUpperCase()===value} title={name+' '+value} onClick={()=>pick(value)}>
+            {color.toUpperCase()===value && <span style={{color:projectPaint(project).color}}>✓</span>}
+          </button>)}
+      </div>
+      <div className="paint-actions">
+        <label className="paint-custom">
+          <input type="color" aria-label="Custom background color" value={color||palette.Stone}
+            onChange={e=>pick(e.target.value.toUpperCase())}/>
+          {color?'Custom color':'Add color'}
+        </label>
+        <button type="button" onClick={()=>pick()} disabled={auto}>Auto color</button>
+        <button type="button" className="danger" disabled={!color} onClick={()=>pick('')}>Remove color</button>
+      </div>
+    </div>
+  </section>;
 }
 
 function Preview({page, target, close}: {page:Portfolio; target:string; close:()=>void}) {
@@ -236,6 +272,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
   function editProject(p: PortfolioProject,i:number) {
     const change=(part:Partial<PortfolioProject>,extra:Partial<Portfolio>={})=>
       set({...extra,projects:projects.map((v,n)=>n===i?{...v,...part}:v)});
+    const paint=<ProjectBackground project={p} cover={thumbnail(p,salon,removed.posts)} change={change}/>;
     return <>
       <div className="editor-switch" role="group" aria-label="Project sections">
         {(['Details','Work folders','Cover'] as const).map(tab=>
@@ -247,11 +284,13 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
       </div>
       <div hidden={projectTab!=='Cover'}>
       <CoverEditor project={p} posts={removed.posts} change={change} run={run}/>
+      {projectTab==='Cover' && <div className="panel">{paint}</div>}
       </div>
       <div hidden={projectTab!=='Details'}>
       <div className="panel form project-details-form">
         <Field label="Project name" value={p.name} change={name=>change({name})} />
         <Field label="Project category" placeholder="Social media design" value={p.category} change={category=>change({category})} />
+        {projectTab==='Details' && paint}
         <Field label="Description (optional with media or a link)" rows={4} value={p.description} change={description=>change({description})}/>
         <div className="wide"><h2>Work links</h2><p>The main link appears inside View work. Make sure visitors can open it.</p></div>
         <Field label="Main project link (optional)" value={p.href} placeholder="https://" change={href=>change({href:href.trim()})}/>
@@ -350,7 +389,7 @@ function Editor({start, user = ''}: {start:EditorState; user?:string}) {
         {section==='Projects' && (project && index!==null ? editProject(project,index) :
           <div className="list">{matches.map(({p,i})=><article key={i} className={'project row '+(!p.visible?'hidden':'')}>
             <Priority project={p} index={i} count={projects.length} move={move}/>
-            <div className={'thumb '+(projectCover(p,asset)||p.images.length?'custom':p.illustration)}>{thumbnail(p,salon,removed.posts) ? <img src={thumbnail(p,salon,removed.posts)} alt=""/> : (p.name[0]||'+')}</div>
+            <div style={projectPaint(p)} className={'thumb '+(projectCover(p,asset)||p.images.length?'custom':p.illustration)}>{thumbnail(p,salon,removed.posts) ? <img src={thumbnail(p,salon,removed.posts)} alt=""/> : (p.name[0]||'+')}</div>
             <div className="summary"><small>{p.category || 'Uncategorized'}</small><h2>{p.name || 'Untitled project'}</h2>{mediaActions(p,i)}</div>
             <button className="visibility" role="switch" aria-label={'Show '+p.name} aria-checked={p.visible} onClick={()=>update(i,{visible:!p.visible})}><i/>{p.visible?'Visible':'Hidden'}</button>
             <button className="edit-project" onClick={()=>navigate('Projects',i)}>Edit</button>

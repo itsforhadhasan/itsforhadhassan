@@ -84,18 +84,43 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-controls button:hover { background:#121723; color:white; }
 .pf-rail { display:grid; position:relative; grid-auto-flow:column; grid-auto-columns:calc((100% - 48px)/3); gap:24px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:thin; scrollbar-color:#c5cbd5 transparent; padding:4px 2px 14px; }
 .pf-rail[data-all=true] { grid-auto-flow:row; grid-template-columns:repeat(3,minmax(0,1fr)); overflow:visible; }
-#work .project { display:flex; flex-direction:column; align-items:stretch; gap:0; scroll-snap-align:start; }
-#work .linked-cover { position:relative; border-radius:20px; aspect-ratio:1.38; background:#f5f6f9; }
+#work .project {
+  --inset:clamp(14px,1.5vw,23px);
+  display:flex; flex-direction:column; align-items:stretch; gap:0; scroll-snap-align:start;
+  border-radius:22px; box-shadow:inset 0 0 0 1px #1118270d; min-width:0; overflow-wrap:anywhere;
+}
+#work .linked-cover {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-items:center; gap:14px; border-radius:22px 22px 0 0; color:inherit;
+  aspect-ratio:auto; background:transparent; box-shadow:none; padding:var(--inset) var(--inset) 0;
+}
+#work .linked-cover .pf-tag,#work .linked-cover .pf-go {
+  display:inline-flex; width:auto; height:auto; align-items:center; justify-content:center;
+}
+#work .linked-cover .pf-tag {
+  justify-self:start; color:#111928; background:#ffffffe6; font-size:12px;
+  font-weight:600; line-height:1.35; border-radius:18px; padding:7px 13px; max-width:100%;
+}
+#work .linked-cover .pf-go { color:white; background:#101116; border-radius:50%; width:33px; height:33px; border:1px solid #ffffff57; }
+#work .linked-cover:is(:hover,:focus-visible) .pf-go { background:#2347c9; }
+#work .linked-cover .project-art {
+  display:grid; grid-template:100% / 100%; place-items:center; grid-column:1/-1;
+  position:relative; height:auto; aspect-ratio:1.78; border-radius:12px; overflow:hidden;
+}
+#work .project-art > img { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; border-radius:11px; }
+#work .salon-banner .project-art > img { width:100%; height:100%; object-fit:cover; }
+#work .project-art > span { width:100%; height:100%; min-width:0; min-height:0; }
+#work .project-art .word-cover { color:inherit; background:transparent; font-size:clamp(21px,2.2vw,34px); }
+#work .project-art .salon-cover img { min-height:0; height:100%; }
 #work .linked-cover img { transition:transform .5s; }
 #work .linked-cover:hover img { transform:scale(1.03); }
-#work .linked-cover .pf-tag,#work .linked-cover .pf-go { position:absolute; width:auto; height:auto; color:var(--night); display:flex; align-items:center; justify-content:center; }
-#work .linked-cover .pf-tag { right:0; top:0; border-radius:0 0 0 18px; padding:7px 15px; max-width:85%; font-size:12px; font-weight:600; background:white; }
-#work .linked-cover .pf-go { right:0; bottom:0; background:#101116; border-radius:50%; box-shadow:0 0 0 9px white; width:45px; height:45px; color:white; }
-#work .project-body { padding-top:14px; }
-#work .project-body h3 { font-size:clamp(17px,1.6vw,22px); margin:0 0 12px; font-weight:700; }
-#work .project-link { font-size:14px; color:#344053; }
-#work .project-link:hover { color:var(--accent); }
-#work .project-links { column-gap:8px; }
+#work .project-body { padding:16px var(--inset) 4px; }
+#work .project-body h3 { font-size:clamp(17px,1.6vw,22px); margin:0 0 13px; font-weight:700; color:inherit; }
+#work .project-link { font-size:14px; color:inherit; font-weight:600; }
+#work .project-link:hover { text-decoration:underline; text-underline-offset:4px; }
+#work .project-links { column-gap:8px; border-color:color-mix(in srgb,currentColor 16%,transparent); }
+#work .project :focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+
 .pf-buttons { gap:5px; }
 .pf-buttons button { background:white; border:1px solid #151d3014; padding:11px 14px; border-radius:9px; }
 .pf-buttons button[aria-pressed=true],.pf-buttons button:hover { background:#101116; color:white; }

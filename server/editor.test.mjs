@@ -756,3 +756,59 @@ test('Workflow fields, link types and list sizes are checked on save',()=>{
     assert.throws(()=>validate(page,false,()=>true));
   }
 });
+
+test('Project backgrounds have stable defaults, readable text and a separate clear option',async()=>{
+  const bundle=await build({
+    entryPoints:[fileURLToPath(new URL('../src/project-color.ts',import.meta.url))],
+    bundle:true,platform:'node',format:'esm',write:false,
+  });
+  const {projectColor,projectPaint,palette}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+  const page=structuredClone(initial);
+  const defaults=page.projects.map(projectColor);
+  assert.equal(new Set(defaults).size,4);
+  assert(defaults.every(color=>Object.values(palette).includes(color)));
+  page.projects.reverse();
+  page.projects[0].name='New name';
+  assert.deepEqual(page.projects.map(projectColor),defaults.reverse());
+  const custom={...page.projects[0],illustration:'custom'};
+  assert.equal(projectColor(custom),palette.Stone);
+  custom.backgroundColor='#101828';
+  assert.deepEqual(projectPaint(custom),{backgroundColor:'#101828',color:'#FFFFFF'});
+  custom.backgroundColor='#FeDcBa';
+  assert.equal(projectPaint(custom).color,'#141822');
+  custom.backgroundColor='';
+  assert.equal(projectPaint(custom).backgroundColor,'transparent');
+  delete custom.backgroundColor;
+  assert.equal(projectColor(custom),palette.Stone);
+  custom.backgroundColor='url(invalid)';
+  assert.equal(projectColor(custom),palette.Stone);
+});
+
+test('Project color changes, removals and resets survive publishing and reordering',t=>{
+  const db=session(t);
+  const page=structuredClone(initial);
+  const added={...page.projects[0],illustration:'custom',href:'https://example.com',name:'New project',backgroundColor:'#001a36'};
+  page.projects[0].backgroundColor='#d7e2fb';
+  page.projects.push(added);
+  db.change({revision:0,action:'draft',page});
+  assert.deepEqual(db.read(),initial);
+  db.change({revision:1,action:'publish',page});
+  assert.deepEqual(publicPage(db.read()).projects.map(p=>p.backgroundColor),page.projects.map(p=>p.backgroundColor));
+  page.projects[0].backgroundColor='';
+  added.backgroundColor='#fAfAfA';
+  page.projects.reverse();
+  db.change({revision:2,action:'publish',page});
+  assert.equal(publicPage(db.read()).projects.at(-1).backgroundColor,'');
+  assert.equal(publicPage(db.read()).projects[0].backgroundColor,'#fAfAfA');
+  delete page.projects.at(-1).backgroundColor;
+  db.change({revision:3,action:'publish',page});
+  assert(!('backgroundColor' in db.read().projects.at(-1)));
+});
+
+test('Only an empty string or a six-digit hex color can override the background',()=>{
+  const page=structuredClone(initial);
+  for(const value of [null,false,42,[],{},'#123','123456','#00112233','#zzzzzz','var(--bad)','url(x)','red;opacity:0']){
+    page.projects[0].backgroundColor=value;
+    for(const publish of [false,true]) assert.throws(()=>validate(page,publish,()=>true),/background color/);
+  }
+});

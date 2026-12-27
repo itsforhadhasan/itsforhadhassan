@@ -16,6 +16,14 @@ I work in digital marketing at SinodTech and study Computer Science and Engineer
 
 Use **Priority** to choose which project appears **1st**, **2nd**, **3rd** and so on. The other projects move to make room. Hidden projects have a place in the editor but only visible projects appear on the site. Choose **Publish** to show the new order.
 
+### Project background
+
+Go to **Projects** and choose **Add project** or **Edit**. Find **Project background** in **Details** or **Cover**.
+
+Pick one of the eight colors or use the color picker. **Remove color** clears the background. **Auto color** brings back the suggested color. New projects start with a light gray background. The text switches between dark and light to stay readable.
+
+Use **Preview** to check the card. **Save draft** keeps your changes private. Choose **Publish** to show them on the site.
+
 ### Project covers
 
 Open **Edit** and find **Project cover**. The four original projects include saved page images. Amar Salon and SinodTech use their Facebook page covers. Probin Nibash and Health Chain use previews from Figma and GitHub.

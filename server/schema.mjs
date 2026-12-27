@@ -163,7 +163,11 @@ export function validate(page, publish, lookup) {
   if (publish) check(/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(page.email), 'Enter a valid email.');
   list(page.projects, 50);
   for (const p of page.projects) {
-    const {links=[],extraVideos=[],memeImages=[],work,coverImage='',coverSource='',linkCover,...base}=p;
+    const {links=[],extraVideos=[],memeImages=[],work,coverImage='',coverSource='',linkCover,backgroundColor,...base}=p;
+    if(backgroundColor!==undefined) {
+      check(typeof backgroundColor==='string' && (backgroundColor==='' || /^#[0-9a-f]{6}$/i.test(backgroundColor)),
+        'Choose a project background color or remove it.');
+    }
     media(coverImage);
     text(coverSource,'cover source',1500,false);
     check(!coverSource||coverSource.startsWith('https://'),'Use an https:// cover link.');

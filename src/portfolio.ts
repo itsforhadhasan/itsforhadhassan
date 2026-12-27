@@ -16,6 +16,8 @@ export type WorkLibrary={
 };
 export type PortfolioProject = Omit<(typeof content.projects)[number], 'images'|'removedImages'> & {
   work?:WorkLibrary;
+  // Absent selects the suggested color. An empty string explicitly removes it.
+  backgroundColor?:string;
   coverImage?:string;
   coverSource?:string;
   linkCover?:{href:string;id:string};
