@@ -8,8 +8,9 @@
   --blue: #ab102a;
   --field: #f1f1ef;
   --cell:70px;
-  --square-grid:linear-gradient(#3352ac0f 1px,transparent 1px) center top / var(--cell) var(--cell),
-    linear-gradient(90deg,#3352ac0f 1px,transparent 1px) center top / var(--cell) var(--cell);
+  --grid-line:#55aef82e;
+  --square-grid:linear-gradient(var(--grid-line) 1px,transparent 1px) center top / var(--cell) var(--cell),
+    linear-gradient(90deg,var(--grid-line) 1px,transparent 1px) center top / var(--cell) var(--cell);
   color: var(--ink);
   background: var(--paper);
 }
