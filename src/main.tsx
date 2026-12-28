@@ -7,6 +7,7 @@ import { defaultLabels, initial, lines, media, snapshot, useSnapshot, formatTime
 import './styles.css';
 import { Career, MediaWork, Expertise, Education, Notes, Outreach, usePageMotion } from './portfolio-sections';
 import { PortraitScene } from './portrait-scene';
+import { BrandStrip } from './brand-strip';
 import {projectCover,manualCover} from './project-covers';
 import {projectPaint} from './project-color';
 import {workForDisplay,shortDescription} from './project-view';
@@ -337,6 +338,7 @@ function App() {
     <Header page={page} />
     <main>
       <Hero slides={page.slides} labels={page.labels} bio={page.about.bio} removed={page.removed} key={page.film.video+String(page.removed.video)} film={page.film} profile={page.profile} company={page.job.company} preview={preview}>
+        <BrandStrip />
         <Career page={page}/>
         <Work labels={page.labels} removed={page.removed} salon={page.salon} projects={page.projects}/>
         <MediaWork page={page}/>

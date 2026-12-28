@@ -1,0 +1,94 @@
+.brand-strip {
+  --slot-width: clamp(155px, 15vw, 212px);
+  padding: 22px 0 30px;
+  background: white;
+  border-block: 1px solid var(--pf-line);
+}
+.brand-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.brand-caption .pf-mono { letter-spacing: .15em; }
+.brand-caption button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--pf-line);
+  background: white;
+  color: var(--pf-muted);
+}
+.brand-caption button::before { content: ''; position: absolute; inset: -7px; }
+.brand-caption button:hover, .brand-caption button:focus-visible { color: white; background: var(--night); }
+.brand-window {
+  max-width: 1480px;
+  margin-inline: auto;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+}
+#brand-track {
+  display: flex;
+  width: max-content;
+  animation: brand-flow 42s linear infinite;
+}
+/* Equal-width lists include the space between the last and first marks. */
+@keyframes brand-flow { to { transform: translateX(-50%); } }
+#brand-track[data-paused="true"] { animation-play-state: paused; }
+.brand-row { flex: none; display: flex; padding: 0; margin: 0; list-style: none; }
+.brand-row li {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: var(--slot-width);
+  height: 78px;
+  overflow: hidden;
+}
+.brand-row img {
+  grid-area: 1 / 1;
+  width: 68%;
+  max-width: none;
+  height: auto;
+  display: block;
+}
+/* Optical sizing compensates for different amounts of whitespace in the source files. */
+.brand-row [data-mark="sinodtech"] img { filter: invert(1) hue-rotate(180deg) brightness(.82); }
+.brand-row [data-mark="godrej"] img { filter: brightness(0); width: 62%; }
+.brand-row [data-mark="shahin"] img { width: 92px; transform: translateY(-11px); }
+.brand-row [data-mark="shahin"] span {
+  grid-area: 1 / 1;
+  margin-top: 53px;
+  font: 600 9px/1 Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .11em;
+}
+.brand-row [data-mark="building-care"] img { width: 156px; }
+.brand-row [data-mark="adonis-chemical"] img { width: 80%; }
+.brand-row [data-mark="mayfair"] img { width: 79%; }
+.brand-row [data-mark="sinoda"] img { width: 148px; }
+.dotlatex-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: .24em;
+  font-size: clamp(20px, 1.8vw, 26px);
+  line-height: 1;
+  font-weight: 720;
+  letter-spacing: -.061em;
+}
+.dotlatex-mark svg { width: 1.22em; color: #f24e22; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .brand-window:hover #brand-track { animation-play-state: paused; }
+  .brand-row img, .dotlatex-mark { transition: scale .24s ease; }
+  .brand-row li:hover > * { scale: 1.06; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-caption button, .brand-row[aria-hidden="true"] { display: none; }
+  .brand-window { mask-image: none; }
+  #brand-track { animation: none; width: 100%; }
+  .brand-row { width: 100%; justify-content: center; flex-wrap: wrap; }
+  .brand-row li { max-width: 50%; }
+}

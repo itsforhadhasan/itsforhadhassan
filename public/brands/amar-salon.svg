@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="156" height="38" viewBox="226 462 628 152">
+  <defs>
+    <style>
+      .cls-1 {
+        font-family: Outfit-Regular, Outfit, 'Instrument Sans', system-ui, -apple-system, sans-serif;
+        font-size: 31px;
+        font-variation-settings: 'wght' 400;
+        fill: #020202;
+      }
+
+      .cls-2 {
+        fill: url(#linear-gradient);
+      }
+
+      .cls-3 {
+        fill-rule: evenodd;
+      }
+
+      .cls-4 {
+        letter-spacing: 2.78em;
+      }
+
+      .cls-5 {
+        letter-spacing: 2.79em;
+      }
+
+      .cls-6 {
+        letter-spacing: 2.8em;
+      }
+
+      .cls-7 {
+        letter-spacing: 2.74em;
+      }
+
+      .cls-8 {
+        fill: #3243a5;
+      }
+
+      .cls-wordmark {
+        fill: #020202;
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="317.25" y1="511.91" x2="345.69" y2="553.41" gradientTransform="translate(0 1081.45) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset=".39" stop-color="#3243a5"/>
+      <stop offset=".73" stop-color="#161e48"/>
+      <stop offset="1" stop-color="#020202"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <g>
+      <path class="cls-2" d="M286.14,519.4l34.64,54.96h58.63l-31.65-49.14-40.81-17.49-20.82,11.66Z"/>
+      <path class="cls-8" d="M234.17,564.46l55.8-88.69c5.41-9.16,20.9-9.16,26.57.08l62.88,98.52c-16.66-27.48-43.31-56.21-73.29-56.21-11.33,0-19.9,5.58-25.9,15.41l-27.4,43.47h-12.74c-7,0-9.16-6.5-5.91-12.58Z"/>
+      <path class="cls-8" d="M252.82,577.03h12.49c7.33,0,9.24,7.25,5.66,12.74l-9.83,15.41h-26.32l17.99-28.15Z"/>
+      <path class="cls-8" d="M289.05,565.87h18.9l-12.83,20.32h-10.08c-4.66,0-5.58-4.33-3.33-8.08l7.33-12.24Z"/>
+    </g>
+    <g id="MAAR" class="cls-wordmark">
+      <g>
+        <path d="M518.28,573.24v-88.8c0-20,26-24,33-6l21,54c1,2.5,3,2.5,4,0l21-54c7-18,33-14,33,6v88.8h-17v-86.8l-23,58c-6,15-26,15-32,0l-23-58v86.8h-17Z"/>
+        <path class="cls-3" d="M400.38,572.82l31.4-91.4c6.4-19.3,36.1-19.3,42.4,0l31.1,91.4h-17.9l-8.3-27.6h-31.5c-4.6,0-7.6-1.5-10.4-5.2l-6.5-10-12.7,42.8h-17.6ZM431.18,529.22h43.3l-15.6-42c-1.9-6.3-10.1-6.3-12.3,0l-15.4,42Z"/>
+        <path class="cls-3" d="M638.38,573.24l31.4-91.4c6.4-19.3,36.1-19.3,42.4,0l31.1,91.4h-17.9l-8.3-27.6h-31.5c-4.6,0-7.6-1.5-10.4-5.2l-6.5-10-12.7,42.8h-17.6ZM669.18,529.64h43.3l-15.6-42c-1.9-6.3-10.1-6.3-12.3,0l-15.4,42Z"/>
+        <path d="M756.38,573.24v-85.8c0-11.3,8.8-19.2,20-19.2h29c23,0,37,14.3,37,34.2,0,16.4-9.8,28-24.5,32.1l27.5,38.7h-20.7l-25.3-36.8h-8c-5,0-8-2-11-6l-7-9.9h31.5c12.8,0,20.3-6.6,20.3-18.1s-7.5-18.2-20.3-18.2h-25.5c-4,0-6,2.2-6,6.2v82.8h-17Z"/>
+      </g>
+    </g>
+  </g>
+  <text class="cls-1" transform="translate(400.38 605.18)"><tspan class="cls-4" x="0" y="0">S</tspan><tspan class="cls-5" x="103.32" y="0">A</tspan><tspan class="cls-7" x="211.45" y="0">L</tspan><tspan class="cls-6" x="313.5" y="0">ON</tspan></text>
+</svg>
