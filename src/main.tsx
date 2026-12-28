@@ -8,6 +8,7 @@ import './styles.css';
 import { Career, MediaWork, Expertise, Education, Notes, Outreach, usePageMotion } from './portfolio-sections';
 import { PortraitScene } from './portrait-scene';
 import { BrandStrip } from './brand-strip';
+import { ProjectFlow, type Slide } from './project-flow';
 import {projectCover,manualCover} from './project-covers';
 import {projectPaint} from './project-color';
 import {workForDisplay,shortDescription} from './project-view';
@@ -154,7 +155,7 @@ declare global {
   }
 }
 
-function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProject; posts:string[]; removedPosts:boolean[] }) {
+function ProjectCard({ project, posts, removedPosts, slide }: { project: PortfolioProject; posts:string[]; removedPosts:boolean[]; slide?:Slide }) {
   const care = project.illustration === 'probin-logo';
   const reel = project.illustration === 'victory-day';
   const salon = project.illustration === 'amar-salon';
@@ -178,7 +179,17 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
   const cover=projectCover(project,media);
   const [failed,setFailed]=useState<string[]>([]);
   const first=project.images[0]?media(project.images[0]):'';
-  const image=[cover,first].find(src=>src&&!failed.includes(src))||'';
+  // The portrait cards use artwork from the original projects. An admin
+  // cover always wins, and the full grid keeps its link previews.
+  const original = initial.projects.find(p=>p.illustration===project.illustration);
+  const useArtwork = slide && !manualCover(project) && !project.coverSource && !project.linkCover?.id && original?.href===project.href;
+  const lead = selected[0];
+  const poster = !useArtwork ? '' : project.illustration==='health-chain-logo' ? healthLogo
+    : reel ? './sinodtech-victory-day.jpg'
+    : salon && lead!==undefined ? (posts[lead]?media(posts[lead]):'./amar-salon/'+salonKeys[lead]+'.webp') : '';
+  const image=[poster,cover,first].find(src=>src&&!failed.includes(src))||'';
+  const active = !slide || slide.offset === 0;
+  const video = gallery.work.entries.some(item=>item.folder==='videos');
   const style='linked-cover'+(salon&&image===cover&&!manualCover(project)&&!project.coverSource?' salon-banner':'');
   const visual=image ?
     <img src={image} alt="" loading="lazy" onError={()=>setFailed(prev=>[...prev,image])}/> :
@@ -191,15 +202,27 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
   const skills=!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">
     {project.technologies.map(tool=><li key={tool}>{tool}</li>)}
   </ul>;
-  return <article className="project" style={projectPaint(project)}>
-    <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">
+  return <article className={slide?'flow-card':'project'} style={projectPaint(project)}>
+    {slide ? <button type="button" className="flow-face" tabIndex={active?0:-1}
+      onMouseDown={event=>{if(!active)event.preventDefault()}}
+      onClick={active?openWork:slide.select} aria-label={(active?'View work for ':'Show ')+project.name}
+      aria-haspopup={active?'dialog':undefined}>
+      <span className="flow-art" data-art={poster && image===poster && (reel||salon) ? (reel?'reel':'post') : 'cover'}>{visual}</span>
+      <span className="flow-open" aria-hidden="true">
+        {video ? <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor"><path d="M5 2v16l13-8z"/></svg> : <Arrow diagonal />}
+      </span>
+    </button> : <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">
       <span className="pf-tag">{project.category}</span>
       <span className="pf-go"><Arrow diagonal /></span>
       <span className="project-art">{visual}</span>
-    </button>
+    </button>}
     <div className="project-body">
       <h3>{project.name}</h3>
-      <div className="project-links">
+      {slide && <div className="flow-meta">
+        <span className="flow-number">{String(slide.number).padStart(2,'0')}</span>
+        <span className="flow-type">{project.category}</span>
+      </div>}
+      <div className="project-links" inert={!active}>
         <button type="button" className="project-link work-action" aria-haspopup="dialog" onClick={openWork}>
           View work{total>0?' ('+total+')':''} <Arrow diagonal />
         </button>
@@ -225,45 +248,27 @@ function ProjectCard({ project, posts, removedPosts }: { project: PortfolioProje
 
 function Work({ projects, salon, removed, labels }: Pick<Portfolio, 'projects'|'salon'|'removed'|'labels'>) {
   const visible=projects.filter(p=>p.visible);
-  const rail=useRef<HTMLDivElement>(null);
   // The CV links straight to the full gallery. Keep the homepage carousel.
   const [all,setAll]=useState(() =>
     window.location.hash === '#work' && new URLSearchParams(window.location.search).get('view') === 'all'
   );
   const [paused,pause]=useState(false);
-  function move(step:number,auto=false){
-    const el=rail.current;
-    if(!el || el.children.length<2 || (auto && (document.hidden || el.matches(':hover,:focus-within') || document.querySelector('dialog[open]'))))return;
-    const distance=(el.children[1] as HTMLElement).offsetLeft-(el.children[0] as HTMLElement).offsetLeft;
-    const end=el.scrollWidth-el.clientWidth;
-    const left=step>0 && el.scrollLeft>=end-2 ? 0 : step<0 && el.scrollLeft<2 ? end : el.scrollLeft+step*distance;
-    el.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  }
-  useEffect(()=>{
-    if(all || paused || visible.length<2 || !rail.current)return;
-    const node=rail.current;
-    const timer=window.setInterval(()=>{
-      const bounds=node.getBoundingClientRect();
-      if(bounds.top<innerHeight && bounds.bottom>0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)move(1,true);
-    },4800);
-    return ()=>clearInterval(timer);
-  },[paused,all,visible.length]);
   return <section id="work" className="pf-work" aria-labelledby="work-title">
     <div className="pf-width">
       <div className="pf-project-heading">
         <h2 id="work-title">{labels?.work??defaultLabels.work}</h2>
         {visible.length>1 && <div className="pf-controls">
-          {!all && <>
-            <button aria-label="Previous project" onClick={()=>move(-1)}>←</button>
-            <button aria-label={paused?'Play slideshow':'Pause slideshow'} className="pf-pause" onClick={()=>pause(!paused)}>{paused?'▶':'Ⅱ'}</button>
-            <button aria-label="Next project" onClick={()=>move(1)}>→</button>
-          </>}
-          <button className="pf-show" onClick={()=>setAll(!all)} aria-expanded={all}>{all?'Carousel':'View all'} ↗</button>
+          {!all && <button aria-label={paused?'Play slideshow':'Pause slideshow'} className="pf-pause" onClick={()=>pause(!paused)}>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d={paused?'M4 2v12l10-6z':'M4 2h3v12H4zM9 2h3v12H9z'}/></svg>
+          </button>}
+          <button className="pf-show" onClick={()=>setAll(!all)} aria-expanded={all}>{all?'Carousel':'View all'} <Arrow diagonal /></button>
         </div>}
       </div>
-      <div className="pf-rail" ref={rail} data-all={all}>
+      {all ? <div className="pf-rail" data-all>
         {visible.map((project,i)=><ProjectCard key={i} project={project} posts={salon} removedPosts={removed.posts}/>)}
-      </div>
+      </div> : visible.length>0 && <ProjectFlow count={visible.length} paused={paused}>
+        {(index,slide)=><ProjectCard project={visible[index]} posts={salon} removedPosts={removed.posts} slide={slide}/>}
+      </ProjectFlow>}
       {!visible.length && <a href="#contact">Contact me for work samples ↗</a>}
     </div>
   </section>;
