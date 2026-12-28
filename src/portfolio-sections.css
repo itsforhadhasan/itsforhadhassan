@@ -202,8 +202,15 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-form label { display:grid; gap:7px; font-size:12px; font-weight:750; color:#435065; text-transform:uppercase; letter-spacing:.05em; }
 .pf-form input,.pf-form textarea { width:100%; padding:14px 16px; background:#f3f3f2; border:1px solid #1112; border-radius:12px; font-size:16px; color:#191f2c; font-weight:400; letter-spacing:normal; text-transform:none; }
 .pf-form input::placeholder,.pf-form textarea::placeholder { color:#606b7c; }
-.pf-form .pf-dark { padding:16px; font-size:15px; text-transform:uppercase; }
-.pf-form small { color:var(--pf-muted); text-align:center; }
+.pf-form .pf-recipient { margin-top:4px; color:var(--pf-muted); font-size:15px; overflow-wrap:anywhere; }
+.pf-recipient strong { color:var(--night); margin-left:5px; font-weight:600; }
+.pf-form input[aria-invalid="true"] { border-color:#b42318; background:#fff7f6; }
+.pf-form [role="alert"] { margin-top:6px; color:#a22119; font-size:14px; line-height:1.4; }
+.pf-compose { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:10px; }
+.pf-compose .pf-dark { padding:15px 10px; font-size:15px; }
+.pf-compose .pf-dark[value="gmail"] { background:white; color:var(--night); border:1px solid #bcc4d2; }
+.pf-compose .pf-dark[value="gmail"]:hover { background:#eff4ff; border-color:var(--blue); }
+.pf-form small { color:var(--pf-muted); text-align:center; overflow-wrap:anywhere; }
 .pf-bottom { padding-top:62px; }
 .pf-git { padding:clamp(20px,3.5vw,48px); font-size:13px; }
 .pf-git > div:nth-child(2) { padding-block:30px; margin-block:22px; border-block:1px solid #1111; justify-content:flex-start; gap:20px; }

@@ -248,11 +248,24 @@ export function Notes({page}:Props){
   </section>;
 }
 
+// Normalize only for comparison. Preserve the actual addresses in the draft.
+function mailbox(address:string){
+  const normalized=address.trim().toLowerCase();
+  const [local,domain]=normalized.split('@');
+  if(domain==='gmail.com'||domain==='googlemail.com'){
+    return local.split('+')[0].replaceAll('.','')+'@gmail.com';
+  }
+  return normalized;
+}
+
 export function Outreach({page}:Props){
   const {contacts,email,profile,about}=page;
   const github=contacts.find(c=>c.label.toLowerCase()==='github');
   const [draft,setDraft]=useState(false);
   const [copied,confirmCopy]=useState(false);
+  const [reply,setReply]=useState('');
+  const recipient=email.trim();
+  const sameAddress=!!reply && mailbox(reply)===mailbox(recipient);
   return <>
     <section className="pf-field pf-section" id="contact">
       <div className="pf-width pf-contact">
@@ -265,19 +278,58 @@ export function Outreach({page}:Props){
         </div>
         <form className="pf-form" onChange={()=>setDraft(false)} onSubmit={e=>{
           e.preventDefault();
-          const data=new FormData(e.currentTarget);
-          const phone=data.get('phone');
-          const body=data.get('message')+'\n\n'+data.get('name')+'\n'+data.get('reply')+(phone?'\nWhatsApp: '+phone:'');
+          const form=e.currentTarget;
+          const data=new FormData(form);
+          const field=(key:string)=>String(data.get(key)??'').trim();
+          // Read the submitted address again for autofill and password managers.
+          const address=field('reply');
+          setReply(address);
+          if(mailbox(address)===mailbox(recipient)){
+            setDraft(false);
+            form.querySelector<HTMLInputElement>('[name="reply"]')?.focus();
+            return;
+          }
+          const name=field('name');
+          const phone=field('phone');
+          const subject='Portfolio enquiry from '+name;
+          const body=[field('message').replace(/\r?\n/g,'\r\n'),'',name,'Reply to: '+address,
+            ...(phone?['WhatsApp: '+phone]:[])].join('\r\n');
+          const button=(e.nativeEvent as SubmitEvent).submitter;
           setDraft(true);
-          location.href='mailto:'+email+'?subject='+encodeURIComponent('Portfolio enquiry from '+data.get('name'))+'&body='+encodeURIComponent(body);
+          if(button?.getAttribute('value')==='gmail'){
+            const compose=new URL('https://mail.google.com/mail/');
+            const account=mailbox(address);
+            if(account.endsWith('@gmail.com'))compose.searchParams.set('authuser',account);
+            compose.searchParams.set('view','cm');
+            compose.searchParams.set('fs','1');
+            compose.searchParams.set('to',recipient);
+            compose.searchParams.set('su',subject);
+            compose.searchParams.set('body',body);
+            window.open(compose.toString(),'_blank','noopener,noreferrer');
+            return;
+          }
+          location.href='mailto:'+recipient+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
         }}>
-          <h3>Get in touch <span>↗</span></h3>
+          <div>
+            <h3>Get in touch <span>↗</span></h3>
+            <p className="pf-recipient">To <strong>{recipient}</strong></p>
+          </div>
           <label>Full name *<input required name="name" autoComplete="name" maxLength={100} placeholder="Your name"/></label>
-          <label>Email address *<input required type="email" name="reply" autoComplete="email" maxLength={180} placeholder="you@example.com"/></label>
+          <div>
+            <label>Your email for replies *<input required type="email" name="reply" autoComplete="email"
+              maxLength={180} placeholder="you@example.com" onChange={e=>setReply(e.currentTarget.value.trim())}
+              aria-invalid={sameAddress} aria-describedby={sameAddress?'reply-error':undefined}/></label>
+            {sameAddress && <p id="reply-error" role="alert">This is the recipient’s email. Enter a different address where I can reply.</p>}
+          </div>
           <label>WhatsApp number (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="+880"/></label>
           <label>Message *<textarea required name="message" rows={4} maxLength={800} placeholder="Tell me about your project."/></label>
-          <button className="pf-dark" type="submit">Open email draft ↗</button>
-          <small role="status">{draft?'If no app opened, email me at '+email+'.':'Review and send the message in your email app.'}</small>
+          <div className="pf-compose">
+            <button className="pf-dark" type="submit" value="app">Open email app ↗</button>
+            <button className="pf-dark" type="submit" value="gmail">Open Gmail ↗</button>
+          </div>
+          <small role="status">{draft
+            ? 'Check From in your draft and choose '+reply+' before sending. If nothing opened, try the other button.'
+            : 'Your email app sets the From address. Check it before you send.'}</small>
         </form>
       </div>
     </section>
