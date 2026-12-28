@@ -1,4 +1,4 @@
-/* The grid linked from the CV and the project dialogs use the existing styles. */
+/* The carousel and the grid linked from the CV share one portrait card. */
 #work .pf-project-heading { flex-wrap: nowrap; gap: 12px; margin-bottom: clamp(32px,4vw,60px); }
 #work .pf-project-heading h2 { font-size: clamp(30px,3.1vw,46px); letter-spacing: -.045em; }
 #work .pf-controls { width:auto; flex: none; gap:10px; }
@@ -102,18 +102,29 @@
 .flow-art {
   position: absolute;
   pointer-events: none;
-  inset: 0 0 29%;
+  inset: 0;
+  isolation: isolate;
   display: grid;
   place-items: center;
   grid-template: 100% / 100%;
   overflow: hidden;
   background: radial-gradient(ellipse at 25% 5%,#ffffff7a,transparent 75%);
 }
-.flow-art > img { width: 100%; height: 100%; object-fit: contain; }
-.flow-art[data-art="reel"] { bottom:0; }
-.flow-art[data-art="reel"] > img { object-fit: cover; }
-.flow-art[data-art="post"] > img { object-fit: cover; object-position: center top; }
-.flow-art[data-art="cover"] > img { width: 78%; max-height: 65%; height: auto; border-radius: 9px; }
+.flow-art > img { grid-area: 1/1; width: 100%; height: 100%; object-fit: cover; }
+.flow-art[data-art="portrait"] > img { object-position: 79% center; }
+/* Continue the artwork under the title without clipping either edge of a poster. */
+.flow-art > .flow-bleed {
+  z-index: -1;
+  object-position: center bottom;
+  transform: scale(1.12);
+  filter: blur(14px);
+}
+.flow-art:is([data-art="poster"],[data-art="headline"]) > img:first-child {
+  height: 65%;
+  align-self: start;
+  mask-image: linear-gradient(black 86%,transparent);
+}
+.flow-art[data-art="headline"] > img:first-child { object-position: left; }
 .flow-art > .cover { width: 100%; height: 100%; }
 .flow-art > .word-cover { font-size: clamp(25px,2.6vw,34px); overflow-wrap:anywhere; }
 .flow-face::after {
@@ -122,6 +133,10 @@
   inset: 0;
   background: linear-gradient(0deg, #090d19 0%, #0b1122ef 18%, #0d172ed1 32%, transparent 57%);
 }
+.flow-face:has(.flow-bleed)::after {
+  background: linear-gradient(transparent 51%, #0b112226 56%, #0b1122e8 69%, #090d19);
+}
+.flow-art[data-art="poster"] + .flow-open:not(:has(.arrow)) { top: 30%; }
 .flow-open {
   position: absolute;
   z-index: 1;
@@ -138,11 +153,14 @@
   border-radius: 50%;
   transition: opacity .24s, scale .24s;
 }
-.flow-open:has(.arrow) {
+.flow-open:has(.arrow), .flow-art[data-art="headline"] + .flow-open {
   left: auto; right: 13px; top: 13px; transform: none;
   width: 35px; height: 35px;
 }
 .flow-face:hover .flow-open { scale: 1.08; }
+@media (hover:hover) {
+  .flow-face:not(:hover,:focus-visible) .flow-open:has(.arrow) { opacity:0; }
+}
 .flow-slot:not([data-pos="0"]) .flow-open { opacity: 0; }
 #work .flow-card .project-body {
   position: absolute;
@@ -195,7 +213,8 @@
   flex-wrap: nowrap;
 }
 #work .flow-card .project-link { min-height: 48px; font-size: clamp(12px,1vw,14px); gap: 4px; }
-.flow-card .project-link svg { width: 14px; }
+.flow-card .project-link svg { width: 14px; height:14px; }
+.flow-card .details-action:has(svg) { padding-inline-end: 4px; }
 #work .flow-slot:not([data-pos="0"]) .project-body { transform: translateY(42px); padding-right: 27%; }
 #work .flow-slot[data-pos="1"] .project-body { padding-inline: 27% 6%; }
 #work .flow-slot[data-pos="-2"] .project-body { padding-right: 31%; }

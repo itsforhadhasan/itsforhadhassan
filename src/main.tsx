@@ -155,7 +155,9 @@ declare global {
   }
 }
 
-function ProjectCard({ project, posts, removedPosts, slide }: { project: PortfolioProject; posts:string[]; removedPosts:boolean[]; slide?:Slide }) {
+function ProjectCard({ project, posts, removedPosts, number, slide }: {
+  project: PortfolioProject; posts:string[]; removedPosts:boolean[]; number:number; slide?:Slide;
+}) {
   const care = project.illustration === 'probin-logo';
   const reel = project.illustration === 'victory-day';
   const salon = project.illustration === 'amar-salon';
@@ -179,10 +181,9 @@ function ProjectCard({ project, posts, removedPosts, slide }: { project: Portfol
   const cover=projectCover(project,media);
   const [failed,setFailed]=useState<string[]>([]);
   const first=project.images[0]?media(project.images[0]):'';
-  // The portrait cards use artwork from the original projects. An admin
-  // cover always wins, and the full grid keeps its link previews.
+  // Use the same artwork in both views. An admin cover always wins.
   const original = initial.projects.find(p=>p.illustration===project.illustration);
-  const useArtwork = slide && !manualCover(project) && !project.coverSource && !project.linkCover?.id && original?.href===project.href;
+  const useArtwork = !manualCover(project) && !project.coverSource && !project.linkCover?.id && original?.href===project.href;
   const lead = selected[0];
   const poster = !useArtwork ? '' : project.illustration==='health-chain-logo' ? healthLogo
     : reel ? './sinodtech-victory-day.jpg'
@@ -190,9 +191,16 @@ function ProjectCard({ project, posts, removedPosts, slide }: { project: Portfol
   const image=[poster,cover,first].find(src=>src&&!failed.includes(src))||'';
   const active = !slide || slide.offset === 0;
   const video = gallery.work.entries.some(item=>item.folder==='videos');
-  const style='linked-cover'+(salon&&image===cover&&!manualCover(project)&&!project.coverSource?' salon-banner':'');
+  // Keep square artwork legible in portrait cards. Special crops are tied to
+  // these specific originals so replacing the cover also resets the framing.
+  const [square,setSquare]=useState('');
+  const framing = image.endsWith('eb441ac11535ac6cfbb0232d9a6c1fd8bde317f03d7a6e72f7900e013c5085e3.webp') ? 'portrait'
+    : image.endsWith('9814632a047a3e94f499f6a5e6429524cd698e850ca349e962eecefd0081ae37.webp') ? 'headline'
+    : image && image===square ? 'poster' : 'photo';
   const visual=image ?
-    <img src={image} alt="" loading="lazy" onError={()=>setFailed(prev=>[...prev,image])}/> :
+    <img key={image} src={image} alt="" loading="lazy" onLoad={({currentTarget:img})=>{
+      if(img.naturalWidth===img.naturalHeight)setSquare(image);
+    }} onError={()=>setFailed(prev=>[...prev,image])}/> :
     salon && selected.length ? <span className={'salon-cover tiles-'+selected.length}>
       {selected.map(i=><img key={i} src={posts[i]?media(posts[i]):'./amar-salon/'+salonKeys[i]+'.webp'} alt="" loading="lazy" />)}
     </span> : reel ? <img src="./sinodtech-victory-day.jpg" alt="" loading="lazy" /> :
@@ -202,26 +210,25 @@ function ProjectCard({ project, posts, removedPosts, slide }: { project: Portfol
   const skills=!!project.technologies.length && <ul className="tools" aria-label="Tools and skills">
     {project.technologies.map(tool=><li key={tool}>{tool}</li>)}
   </ul>;
-  return <article className={slide?'flow-card':'project'} style={projectPaint(project)}>
-    {slide ? <button type="button" className="flow-face" tabIndex={active?0:-1}
+  return <article className={slide?'flow-card':'project flow-card'} style={projectPaint(project)}>
+    <button type="button" className="flow-face" tabIndex={active?0:-1}
       onMouseDown={event=>{if(!active)event.preventDefault()}}
-      onClick={active?openWork:slide.select} aria-label={(active?'View work for ':'Show ')+project.name}
+      onClick={active?openWork:slide?.select} aria-label={(active?'View work for ':'Show ')+project.name}
       aria-haspopup={active?'dialog':undefined}>
-      <span className="flow-art" data-art={poster && image===poster && (reel||salon) ? (reel?'reel':'post') : 'cover'}>{visual}</span>
+      <span className="flow-art" data-art={framing}>
+        {visual}
+        {(framing==='poster'||framing==='headline') && <img className="flow-bleed" alt="" loading="lazy" src={image} />}
+      </span>
       <span className="flow-open" aria-hidden="true">
         {video ? <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor"><path d="M5 2v16l13-8z"/></svg> : <Arrow diagonal />}
       </span>
-    </button> : <button type="button" className={style} onClick={openWork} aria-label={'View work for '+project.name} aria-haspopup="dialog">
-      <span className="pf-tag">{project.category}</span>
-      <span className="pf-go"><Arrow diagonal /></span>
-      <span className="project-art">{visual}</span>
-    </button>}
+    </button>
     <div className="project-body">
       <h3>{project.name}</h3>
-      {slide && <div className="flow-meta">
-        <span className="flow-number">{String(slide.number).padStart(2,'0')}</span>
+      <div className="flow-meta">
+        <span className="flow-number">{String(number).padStart(2,'0')}</span>
         <span className="flow-type">{project.category}</span>
-      </div>}
+      </div>
       <div className="project-links" inert={!active}>
         <button type="button" className="project-link work-action" aria-haspopup="dialog" onClick={openWork}>
           View work{total>0?' ('+total+')':''} <Arrow diagonal />
@@ -265,9 +272,9 @@ function Work({ projects, salon, removed, labels }: Pick<Portfolio, 'projects'|'
         </div>}
       </div>
       {all ? <div className="pf-rail" data-all>
-        {visible.map((project,i)=><ProjectCard key={i} project={project} posts={salon} removedPosts={removed.posts}/>)}
+        {visible.map((project,i)=><ProjectCard key={i} number={i+1} project={project} posts={salon} removedPosts={removed.posts}/>)}
       </div> : visible.length>0 && <ProjectFlow count={visible.length} paused={paused}>
-        {(index,slide)=><ProjectCard project={visible[index]} posts={salon} removedPosts={removed.posts} slide={slide}/>}
+        {(index,slide)=><ProjectCard project={visible[index]} number={slide.number} posts={salon} removedPosts={removed.posts} slide={slide}/>}
       </ProjectFlow>}
       {!visible.length && <a href="#contact">Contact me for work samples ↗</a>}
     </div>
