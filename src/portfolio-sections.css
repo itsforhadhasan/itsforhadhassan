@@ -202,9 +202,6 @@ html:has(#top) { scroll-padding-top:92px; }
 .pf-form label { display:grid; gap:7px; font-size:12px; font-weight:750; color:#435065; text-transform:uppercase; letter-spacing:.05em; }
 .pf-form input,.pf-form textarea { width:100%; padding:14px 16px; background:#f3f3f2; border:1px solid #1112; border-radius:12px; font-size:16px; color:#191f2c; font-weight:400; letter-spacing:normal; text-transform:none; }
 .pf-form input::placeholder,.pf-form textarea::placeholder { color:#606b7c; }
-.pf-extra-contact summary { cursor:pointer; font-weight:600; font-size:14px; color:#435065; }
-.pf-extra-contact summary:hover { color:var(--blue); }
-.pf-extra-contact label { margin-top:16px; }
 .pf-form input[aria-invalid="true"] { border-color:#b42318; background:#fff7f6; }
 .pf-form [role="alert"] { margin-top:6px; color:#a22119; font-size:14px; line-height:1.4; }
 .pf-compose { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }

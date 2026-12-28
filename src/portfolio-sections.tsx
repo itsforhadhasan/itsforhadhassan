@@ -289,12 +289,10 @@ export function Outreach({page}:Props){
             form.querySelector<HTMLInputElement>('[name="reply"]')?.focus();
             return;
           }
-          // Only include optional details the visitor has chosen to show.
-          const includeDetails=form.querySelector('details')?.open;
-          const name=includeDetails ? field('name') : '';
-          const phone=includeDetails ? field('phone') : '';
-          const subject=name ? 'Portfolio enquiry from '+name : 'Portfolio enquiry';
-          const body=[field('message').replace(/\r?\n/g,'\r\n'),'',...(name?[name]:[]),'Reply to: '+address,
+          const name=field('name');
+          const phone=field('phone');
+          const subject='Portfolio Enquiry from '+name;
+          const body=[field('message').replace(/\r?\n/g,'\r\n'),'',name,'Reply to: '+address,
             ...(phone?['WhatsApp: '+phone]:[])].join('\r\n');
           const client=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
           setDraft(true);
@@ -316,18 +314,16 @@ export function Outreach({page}:Props){
           location.href='mailto:'+recipient+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
         }}>
           <h3>Get in touch <span>↗</span></h3>
+          <label>Full name *<input required name="name" autoComplete="name" maxLength={100}
+            pattern={".*\\S.*"} title="Enter your name" placeholder="Your full name"/></label>
           <div>
-            <label>Your email *<input required type="email" name="reply" autoComplete="email"
+            <label>Email address *<input required type="email" name="reply" autoComplete="email"
               maxLength={180} placeholder="you@example.com" onChange={e=>setReply(e.currentTarget.value.trim())}
               aria-invalid={sameAddress} aria-describedby={sameAddress?'reply-error':undefined}/></label>
             {sameAddress && <p id="reply-error" role="alert">That’s my email. Enter yours so I can reply.</p>}
           </div>
+          <label>WhatsApp number (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="+880"/></label>
           <label>Message *<textarea required name="message" rows={4} maxLength={800} placeholder="Tell me about your project."/></label>
-          <details className="pf-extra-contact">
-            <summary>Name and WhatsApp (optional)</summary>
-            <label>Full name<input name="name" autoComplete="name" maxLength={100} placeholder="Your name"/></label>
-            <label>WhatsApp number<input name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="+880"/></label>
-          </details>
           <div className="pf-compose">
             <button className="pf-dark" type="submit" value="app">Open email app ↗</button>
             <button className="pf-dark" type="submit" value="gmail">Gmail ↗</button>
