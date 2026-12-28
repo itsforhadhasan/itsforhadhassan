@@ -17,16 +17,287 @@
   },
   "projects": [
     {
-      "name": "Victory Day 2026 for SinodTech",
+      "name": "Adonia",
       "category": "Social media video",
-      "description": "I created a Facebook reel for Bangladesh’s Victory Day. A red circle becomes the backdrop for the National Martyrs’ Memorial as its green lines rise into view.",
+      "href": "",
+      "linkText": "View project",
+      "description": "I created a short Christmas reel for Adonia to share a holiday greeting with its Facebook audience.",
+      "technologies": [
+        "Facebook Reels",
+        "Seasonal marketing"
+      ],
+      "images": [],
+      "illustration": "custom",
+      "video": "",
+      "visible": true,
+      "videoRemoved": false,
+      "coverRemoved": false,
+      "removedImages": [],
+      "backgroundColor": "#FDE1EB",
+      "work": {
+        "entries": [
+          {
+            "kind": "link",
+            "index": 0,
+            "folder": "videos",
+            "category": "Facebook Reels"
+          }
+        ],
+        "images": null,
+        "videos": [
+          "Facebook Reels"
+        ],
+        "cover": -1
+      },
+      "links": [
+        {
+          "href": "https://www.facebook.com/reel/2387256998783780",
+          "label": "Merry Christmas from Adonia"
+        }
+      ],
+      "linkCover": {
+        "href": "https://www.facebook.com/reel/2387256998783780",
+        "id": "5c226d27b8041f8add90f36585079bc6e317553e9130b19329e62606a1166044.webp"
+      }
+    },
+    {
+      "name": "Introducing dotLaTeX",
+      "category": "Product launch",
+      "href": "https://dotlatex.com/",
+      "linkText": "Visit dotLaTeX",
+      "description": "This launch reel follows a research paper from the first draft to the final PDF. It shows how coauthors use dotLaTeX to write together and manage citations.",
+      "technologies": [
+        "Product marketing",
+        "Facebook Reels"
+      ],
+      "images": [],
+      "illustration": "custom",
+      "video": "",
+      "visible": true,
+      "videoRemoved": false,
+      "coverRemoved": false,
+      "removedImages": [],
+      "backgroundColor": "#FFE6CB",
+      "work": {
+        "entries": [
+          {
+            "kind": "link",
+            "index": 0,
+            "folder": "videos",
+            "category": "Facebook Reels"
+          }
+        ],
+        "images": null,
+        "videos": [
+          "Facebook Reels"
+        ],
+        "cover": -1
+      },
+      "links": [
+        {
+          "href": "https://www.facebook.com/reel/1217715641184967",
+          "label": "Watch the launch reel on Facebook"
+        }
+      ],
+      "linkCover": {
+        "href": "https://dotlatex.com/",
+        "id": "9814632a047a3e94f499f6a5e6429524cd698e850ca349e962eecefd0081ae37.webp"
+      }
+    },
+    {
+      "name": "Shahin Architects Ltd.",
+      "category": "Social media design",
+      "href": "https://www.shahinarchitects.com/",
+      "linkText": "Visit Shahin Architects",
+      "description": "I designed social posts for Shahin Architects. One pairs a bedroom sketch with the finished interior. In the New Year post, each digit of 2027 sits over a different room.",
+      "technologies": [
+        "Visual branding",
+        "Copywriting",
+        "Photoshop"
+      ],
+      "images": [
+        "1d9d276202451a188a8c562e2a43c12f13dc1ed17a595f0fb8de6750f275186e.webp",
+        "04ac460bcce96571b395f28be8907fd759d4216277e97fd1a88d4a178819e1b1.webp",
+        "7c2ffcc36e4b5fdb3856afec0ed063a5111c8960cde6f611e22c9854d09cfdc7.webp",
+        "f130865404e21e08f4f44adef72f61ab29548330123ae492846b018e7590a742.webp",
+        "9ef854e8b4a1da3d7f2398da30a22f894a7c9f5158020447bb8aadb5a3dc818f.webp",
+        "608cb3940611ac8aef077218d3d2e4c898a9e5a60747f80916e90a12dd2ca996.webp",
+        "8adf60bd4a96657256026c938eb37210f063b758a31db6ac94ab91ab2a2553ea.webp",
+        "306310487cee69f218b6687af22d1fab37d629d9bc2b27e92409697983d93a2f.webp",
+        "fd989ca098adf6705c07220d451ac16ee76a615a76349fcfd8f7fb0ec22ed110.webp"
+      ],
+      "illustration": "custom",
+      "video": "",
+      "visible": true,
+      "videoRemoved": false,
+      "coverRemoved": false,
+      "removedImages": [],
+      "backgroundColor": "#FEF1BC",
+      "work": {
+        "entries": [
+          {
+            "kind": "link",
+            "index": 0,
+            "folder": "images",
+            "category": ""
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 0
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 1
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 2
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 3
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 4
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 5
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 6
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Observances & Celebrations",
+            "index": 7
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Observances & Celebrations",
+            "index": 8
+          }
+        ],
+        "images": [
+          "Commercial & Promotional",
+          "Observances & Celebrations"
+        ],
+        "videos": null,
+        "cover": 7
+      },
+      "links": [
+        {
+          "href": "https://www.facebook.com/ShahinArchitects",
+          "label": "Shahin Architects on Facebook"
+        }
+      ],
+      "coverSource": "https://www.facebook.com/ShahinArchitects",
+      "linkCover": {
+        "href": "https://www.facebook.com/ShahinArchitects",
+        "id": "e2040d5091898c363b521ed09bb7ef54fc3e6fcbe4dd6bc60d3a8a2f8e32461b.webp"
+      },
+      "coverImage": ""
+    },
+    {
+      "name": "Building Care Development Ltd.",
+      "category": "Real estate marketing",
+      "href": "https://www.facebook.com/building.care.ltd",
+      "linkText": "Building Care on Facebook",
+      "description": "I designed ads for Raisa Garden and Baitus Salam, pairing building views with property details in Bangla and English. I also created posts for Martyred Intellectuals Day and the New Year.",
+      "technologies": [
+        "Social media design",
+        "Visual branding",
+        "Photoshop"
+      ],
+      "images": [
+        "71d0ad9a7a17180453ad2404f0bc0b3f983ff70bcd85a4eb57d2053399ef1cd5.webp",
+        "d87c6b5463da829077e1adc02b241ff1a2190c145e5a59184202b6585ced5a33.webp",
+        "5ab00a6b9f4fc1e3879ab11e98aa73c6f99561e3ab8851dfa6a4678b8af73614.webp",
+        "095f1c88a0b53b188adced667c4f869b973cdf227b8721aaeffafeda51c71978.webp",
+        "20e0b25bdf4f40de4944f472f56a401e2015b771707370198fdf4473811daae8.webp"
+      ],
+      "illustration": "custom",
+      "video": "",
+      "visible": true,
+      "videoRemoved": false,
+      "coverRemoved": false,
+      "removedImages": [],
+      "backgroundColor": "#E7EBF0",
+      "work": {
+        "entries": [
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 0
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 1
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Commercial & Promotional",
+            "index": 2
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Observances & Celebrations",
+            "index": 3
+          },
+          {
+            "kind": "image",
+            "folder": "images",
+            "category": "Observances & Celebrations",
+            "index": 4
+          }
+        ],
+        "images": [
+          "Commercial & Promotional",
+          "Observances & Celebrations"
+        ],
+        "videos": null,
+        "cover": 4
+      },
+      "linkCover": {
+        "href": "https://www.facebook.com/building.care.ltd",
+        "id": "4f65514b89aefef5e1f7eea0bdaa2168c2b02153c2b6b8633e1e0c4bcefe7887.webp"
+      },
+      "coverImage": ""
+    },
+    {
+      "name": "SinodTech",
+      "category": "Social media video",
+      "description": "I created two Facebook reels for SinodTech. The Victory Day reel shows the National Martyrs’ Memorial against a red sun. The Christmas reel shares a holiday greeting in Bangla.",
       "technologies": [
         "Motion graphics",
         "Google Antigravity",
         "CapCut"
       ],
       "href": "https://www.facebook.com/reel/1452064597074810",
-      "linkText": "Watch on Facebook",
+      "linkText": "Victory Day 2026",
       "illustration": "victory-day",
       "visible": true,
       "images": [],
@@ -40,11 +311,13 @@
             "kind": "video",
             "index": 0,
             "folder": "videos",
-            "category": ""
+            "category": "Christmas"
           }
         ],
         "images": null,
-        "videos": [],
+        "videos": [
+          "Christmas"
+        ],
         "cover": -1
       },
       "extraVideos": []
@@ -170,9 +443,10 @@
         ],
         "images": [],
         "videos": null,
-        "cover": 0
+        "cover": -1
       },
-      "coverImage": ""
+      "coverImage": "eb441ac11535ac6cfbb0232d9a6c1fd8bde317f03d7a6e72f7900e013c5085e3.webp",
+      "backgroundColor": "#000002"
     },
     {
       "name": "Health Chain",
@@ -192,7 +466,9 @@
       "video": "",
       "coverRemoved": false,
       "videoRemoved": false,
-      "removedImages": []
+      "removedImages": [],
+      "coverImage": "f86f6c5986b62e141a46b92c2e9d9d159872f0404ed98d082061e17b27c8f108.webp",
+      "backgroundColor": "#C1D8E5"
     }
   ],
   "about": {
