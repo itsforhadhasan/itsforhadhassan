@@ -289,47 +289,53 @@ export function Outreach({page}:Props){
             form.querySelector<HTMLInputElement>('[name="reply"]')?.focus();
             return;
           }
-          const name=field('name');
-          const phone=field('phone');
-          const subject='Portfolio enquiry from '+name;
-          const body=[field('message').replace(/\r?\n/g,'\r\n'),'',name,'Reply to: '+address,
+          // Only include optional details the visitor has chosen to show.
+          const includeDetails=form.querySelector('details')?.open;
+          const name=includeDetails ? field('name') : '';
+          const phone=includeDetails ? field('phone') : '';
+          const subject=name ? 'Portfolio enquiry from '+name : 'Portfolio enquiry';
+          const body=[field('message').replace(/\r?\n/g,'\r\n'),'',...(name?[name]:[]),'Reply to: '+address,
             ...(phone?['WhatsApp: '+phone]:[])].join('\r\n');
-          const button=(e.nativeEvent as SubmitEvent).submitter;
+          const client=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
           setDraft(true);
-          if(button?.getAttribute('value')==='gmail'){
-            const compose=new URL('https://mail.google.com/mail/');
-            const account=mailbox(address);
-            if(account.endsWith('@gmail.com'))compose.searchParams.set('authuser',account);
-            compose.searchParams.set('view','cm');
-            compose.searchParams.set('fs','1');
+          if(client==='gmail'||client==='outlook'){
+            const gmail=client==='gmail';
+            const compose=new URL(gmail?'https://mail.google.com/mail/':'https://outlook.live.com/mail/0/deeplink/compose');
+            if(gmail){
+              const account=mailbox(address);
+              if(account.endsWith('@gmail.com'))compose.searchParams.set('authuser',account);
+              compose.searchParams.set('view','cm');
+              compose.searchParams.set('fs','1');
+            }
             compose.searchParams.set('to',recipient);
-            compose.searchParams.set('su',subject);
+            compose.searchParams.set(gmail?'su':'subject',subject);
             compose.searchParams.set('body',body);
-            window.open(compose.toString(),'_blank','noopener,noreferrer');
+            window.open(compose.toString().replaceAll('+','%20'),'_blank','noopener,noreferrer');
             return;
           }
           location.href='mailto:'+recipient+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
         }}>
+          <h3>Get in touch <span>↗</span></h3>
           <div>
-            <h3>Get in touch <span>↗</span></h3>
-            <p className="pf-recipient">To <strong>{recipient}</strong></p>
-          </div>
-          <label>Full name *<input required name="name" autoComplete="name" maxLength={100} placeholder="Your name"/></label>
-          <div>
-            <label>Your email for replies *<input required type="email" name="reply" autoComplete="email"
+            <label>Your email *<input required type="email" name="reply" autoComplete="email"
               maxLength={180} placeholder="you@example.com" onChange={e=>setReply(e.currentTarget.value.trim())}
               aria-invalid={sameAddress} aria-describedby={sameAddress?'reply-error':undefined}/></label>
-            {sameAddress && <p id="reply-error" role="alert">This is the recipient’s email. Enter a different address where I can reply.</p>}
+            {sameAddress && <p id="reply-error" role="alert">That’s my email. Enter yours so I can reply.</p>}
           </div>
-          <label>WhatsApp number (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="+880"/></label>
           <label>Message *<textarea required name="message" rows={4} maxLength={800} placeholder="Tell me about your project."/></label>
+          <details className="pf-extra-contact">
+            <summary>Name and WhatsApp (optional)</summary>
+            <label>Full name<input name="name" autoComplete="name" maxLength={100} placeholder="Your name"/></label>
+            <label>WhatsApp number<input name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="+880"/></label>
+          </details>
           <div className="pf-compose">
             <button className="pf-dark" type="submit" value="app">Open email app ↗</button>
-            <button className="pf-dark" type="submit" value="gmail">Open Gmail ↗</button>
+            <button className="pf-dark" type="submit" value="gmail">Gmail ↗</button>
+            <button className="pf-dark" type="submit" value="outlook">Outlook web ↗</button>
           </div>
           <small role="status">{draft
-            ? 'Check From in your draft and choose '+reply+' before sending. If nothing opened, try the other button.'
-            : 'Your email app sets the From address. Check it before you send.'}</small>
+            ? 'Check the From account, then press Send in your email app.'
+            : 'My address is already filled in. Review your draft and press Send.'}</small>
         </form>
       </div>
     </section>
