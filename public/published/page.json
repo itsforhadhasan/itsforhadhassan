@@ -17,50 +17,6 @@
   },
   "projects": [
     {
-      "name": "Adonia",
-      "category": "Social media video",
-      "href": "",
-      "linkText": "View project",
-      "description": "I created a short Christmas reel for Adonia to share a holiday greeting with its Facebook audience.",
-      "technologies": [
-        "Facebook Reels",
-        "Seasonal marketing"
-      ],
-      "images": [],
-      "illustration": "custom",
-      "video": "",
-      "visible": true,
-      "videoRemoved": false,
-      "coverRemoved": false,
-      "removedImages": [],
-      "backgroundColor": "#FDE1EB",
-      "work": {
-        "entries": [
-          {
-            "kind": "link",
-            "index": 0,
-            "folder": "videos",
-            "category": "Facebook Reels"
-          }
-        ],
-        "images": null,
-        "videos": [
-          "Facebook Reels"
-        ],
-        "cover": -1
-      },
-      "links": [
-        {
-          "href": "https://www.facebook.com/reel/2387256998783780",
-          "label": "Merry Christmas from Adonia"
-        }
-      ],
-      "linkCover": {
-        "href": "https://www.facebook.com/reel/2387256998783780",
-        "id": "5c226d27b8041f8add90f36585079bc6e317553e9130b19329e62606a1166044.webp"
-      }
-    },
-    {
       "name": "Introducing dotLaTeX",
       "category": "Product launch",
       "href": "https://dotlatex.com/",
@@ -103,6 +59,131 @@
         "href": "https://dotlatex.com/",
         "id": "9814632a047a3e94f499f6a5e6429524cd698e850ca349e962eecefd0081ae37.webp"
       }
+    },
+    {
+      "name": "SinodTech",
+      "category": "Social media video",
+      "description": "I created two Facebook reels for SinodTech. The Victory Day reel shows the National Martyrs’ Memorial against a red sun. The Christmas reel shares a holiday greeting in Bangla.",
+      "technologies": [
+        "Motion graphics",
+        "Google Antigravity",
+        "CapCut"
+      ],
+      "href": "https://www.facebook.com/reel/1452064597074810",
+      "linkText": "Victory Day 2026",
+      "illustration": "victory-day",
+      "visible": true,
+      "images": [],
+      "video": "https://www.facebook.com/reel/1888444195668886",
+      "coverRemoved": true,
+      "videoRemoved": false,
+      "removedImages": [],
+      "work": {
+        "entries": [
+          {
+            "kind": "video",
+            "index": 0,
+            "folder": "videos",
+            "category": "Christmas"
+          }
+        ],
+        "images": null,
+        "videos": [
+          "Christmas"
+        ],
+        "cover": -1
+      },
+      "extraVideos": []
+    },
+    {
+      "name": "Amar Salon ERP",
+      "category": "Social media design",
+      "description": "I designed five product posts and five memes for Amar Salon’s Facebook page. A barber carrying a giant receipt shows how the software cuts paperwork. A Bangla joke asks why anyone still flips through a notebook to find a booking.",
+      "technologies": [
+        "Social media design",
+        "Copywriting",
+        "Meme marketing"
+      ],
+      "href": "./amar-salon/",
+      "linkText": "View all 10 posts",
+      "illustration": "amar-salon",
+      "visible": true,
+      "images": [],
+      "video": "",
+      "coverRemoved": true,
+      "videoRemoved": false,
+      "removedImages": [],
+      "work": {
+        "entries": [
+          {
+            "kind": "post",
+            "index": 0,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 1,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 2,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 3,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 4,
+            "folder": "images",
+            "category": "Product posts"
+          },
+          {
+            "kind": "post",
+            "index": 5,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 6,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 7,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 8,
+            "folder": "images",
+            "category": "Memes"
+          },
+          {
+            "kind": "post",
+            "index": 9,
+            "folder": "images",
+            "category": "Memes"
+          }
+        ],
+        "images": [
+          "Product posts",
+          "Memes"
+        ],
+        "videos": null,
+        "cover": -1
+      },
+      "memeImages": []
     },
     {
       "name": "Shahin Architects Ltd.",
@@ -288,129 +369,48 @@
       "coverImage": ""
     },
     {
-      "name": "SinodTech",
+      "name": "Adonia",
       "category": "Social media video",
-      "description": "I created two Facebook reels for SinodTech. The Victory Day reel shows the National Martyrs’ Memorial against a red sun. The Christmas reel shares a holiday greeting in Bangla.",
+      "href": "",
+      "linkText": "View project",
+      "description": "I created a short Christmas reel for Adonia to share a holiday greeting with its Facebook audience.",
       "technologies": [
-        "Motion graphics",
-        "Google Antigravity",
-        "CapCut"
+        "Facebook Reels",
+        "Seasonal marketing"
       ],
-      "href": "https://www.facebook.com/reel/1452064597074810",
-      "linkText": "Victory Day 2026",
-      "illustration": "victory-day",
-      "visible": true,
       "images": [],
-      "video": "https://www.facebook.com/reel/1888444195668886",
-      "coverRemoved": true,
+      "illustration": "custom",
+      "video": "",
+      "visible": true,
       "videoRemoved": false,
+      "coverRemoved": false,
       "removedImages": [],
+      "backgroundColor": "#FDE1EB",
       "work": {
         "entries": [
           {
-            "kind": "video",
+            "kind": "link",
             "index": 0,
             "folder": "videos",
-            "category": "Christmas"
+            "category": "Facebook Reels"
           }
         ],
         "images": null,
         "videos": [
-          "Christmas"
+          "Facebook Reels"
         ],
         "cover": -1
       },
-      "extraVideos": []
-    },
-    {
-      "name": "Amar Salon ERP",
-      "category": "Social media design",
-      "description": "I designed five product posts and five memes for Amar Salon’s Facebook page. A barber carrying a giant receipt shows how the software cuts paperwork. A Bangla joke asks why anyone still flips through a notebook to find a booking.",
-      "technologies": [
-        "Social media design",
-        "Copywriting",
-        "Meme marketing"
+      "links": [
+        {
+          "href": "https://www.facebook.com/reel/2387256998783780",
+          "label": "Merry Christmas from Adonia"
+        }
       ],
-      "href": "./amar-salon/",
-      "linkText": "View all 10 posts",
-      "illustration": "amar-salon",
-      "visible": true,
-      "images": [],
-      "video": "",
-      "coverRemoved": true,
-      "videoRemoved": false,
-      "removedImages": [],
-      "work": {
-        "entries": [
-          {
-            "kind": "post",
-            "index": 0,
-            "folder": "images",
-            "category": "Product posts"
-          },
-          {
-            "kind": "post",
-            "index": 1,
-            "folder": "images",
-            "category": "Product posts"
-          },
-          {
-            "kind": "post",
-            "index": 2,
-            "folder": "images",
-            "category": "Product posts"
-          },
-          {
-            "kind": "post",
-            "index": 3,
-            "folder": "images",
-            "category": "Product posts"
-          },
-          {
-            "kind": "post",
-            "index": 4,
-            "folder": "images",
-            "category": "Product posts"
-          },
-          {
-            "kind": "post",
-            "index": 5,
-            "folder": "images",
-            "category": "Memes"
-          },
-          {
-            "kind": "post",
-            "index": 6,
-            "folder": "images",
-            "category": "Memes"
-          },
-          {
-            "kind": "post",
-            "index": 7,
-            "folder": "images",
-            "category": "Memes"
-          },
-          {
-            "kind": "post",
-            "index": 8,
-            "folder": "images",
-            "category": "Memes"
-          },
-          {
-            "kind": "post",
-            "index": 9,
-            "folder": "images",
-            "category": "Memes"
-          }
-        ],
-        "images": [
-          "Product posts",
-          "Memes"
-        ],
-        "videos": null,
-        "cover": -1
-      },
-      "memeImages": []
+      "linkCover": {
+        "href": "https://www.facebook.com/reel/2387256998783780",
+        "id": "5c226d27b8041f8add90f36585079bc6e317553e9130b19329e62606a1166044.webp"
+      }
     },
     {
       "name": "PROBIN NIBASH",

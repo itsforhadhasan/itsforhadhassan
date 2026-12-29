@@ -12,6 +12,8 @@ import { ProjectFlow, type Slide } from './project-flow';
 import {projectCover,manualCover} from './project-covers';
 import {projectPaint} from './project-color';
 import {workForDisplay,shortDescription} from './project-view';
+import {projectPath,resolveProject} from './project-links';
+import './project-page.css';
 import { Player, youtubeId, youtubeLink } from './youtube';
 
 const navigation = [
@@ -167,7 +169,10 @@ function ProjectCard({ project, posts, removedPosts, number, slide }: {
   const content=useRef<HTMLDivElement>(null);
   const gallery=workForDisplay(project,removedPosts,media);
   const total=gallery.work.entries.length;
+  const standalone=!preview&&!offline;
+  const href=projectPath(project);
   const openWork=()=>{
+    if(standalone){window.location.assign(href);return;}
     if(!dialog.current)return;
     if(content.current){
       window.renderProjectWork(content.current,gallery,posts,media,'./amar-salon/');
@@ -213,8 +218,8 @@ function ProjectCard({ project, posts, removedPosts, number, slide }: {
   return <article className={slide?'flow-card':'project flow-card'} style={projectPaint(project)}>
     <button type="button" className="flow-face" tabIndex={active?0:-1}
       onMouseDown={event=>{if(!active)event.preventDefault()}}
-      onClick={active?openWork:slide?.select} aria-label={(active?'View work for ':'Show ')+project.name}
-      aria-haspopup={active?'dialog':undefined}>
+      onClick={standalone||active?openWork:slide?.select} aria-label={(standalone||active?'View project for ':'Show ')+project.name}
+      aria-haspopup={!standalone&&active?'dialog':undefined}>
       <span className="flow-art" data-art={framing}>
         {visual}
         {(framing==='poster'||framing==='headline') && <img className="flow-bleed" alt="" loading="lazy" src={image} />}
@@ -230,9 +235,10 @@ function ProjectCard({ project, posts, removedPosts, number, slide }: {
         <span className="flow-type">{project.category}</span>
       </div>
       <div className="project-links" inert={!active}>
-        <button type="button" className="project-link work-action" aria-haspopup="dialog" onClick={openWork}>
-          View work{total>0?' ('+total+')':''} <Arrow diagonal />
-        </button>
+        {standalone?<a className="project-link work-action" href={href}>View Project <Arrow diagonal /></a>:
+          <button type="button" className="project-link work-action" aria-haspopup="dialog" onClick={openWork}>
+            View Project <Arrow diagonal />
+          </button>}
         <button type="button" className="project-link details-action" aria-haspopup="dialog"
           onClick={()=>details.current?.showModal()}>Project details <Arrow diagonal /></button>
       </div>
@@ -283,9 +289,46 @@ function Work({ projects, salon, removed, labels }: Pick<Portfolio, 'projects'|'
 
 const preview = window.parent !== window && (offline || new URLSearchParams(location.search).has('preview'));
 
+const query=new URLSearchParams(location.search);
+const slug=document.querySelector<HTMLMetaElement>('meta[name="project"]')?.content||query.get('project')||'';
+const requestedName=query.get('work')||'';
+const projectPage=!offline&&!preview&&!!(slug||requestedName);
+
+function ProjectPage({page,project}:{page:Portfolio;project?:PortfolioProject}){
+  const root=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const node=root.current;
+    if(!project||!node)return;
+    const gallery=workForDisplay(project,page.removed.posts,media);
+    window.renderProjectWork(node,gallery,page.salon,media,'./amar-salon/');
+    return ()=>node.replaceChildren();
+  },[project]);
+  const salonIndex=salonPreview(page.removed.posts)[0];
+  const cover=project && (project.illustration==='amar-salon' && !manualCover(project) && !project.linkCover?.id && salonIndex!==undefined ?
+    (page.salon[salonIndex]?media(page.salon[salonIndex]):'./amar-salon/'+salonKeys[salonIndex]+'.webp') :
+    project.illustration==='victory-day'&&!manualCover(project)&&!project.linkCover?.id?'./sinodtech-victory-day.jpg':projectCover(project,media));
+  return <main className="case-page">
+    <div className="wrap">
+      <header><a href="./" className="wordmark">{page.profile.name}<span>.</span></a>
+        <a className="case-back" href="./?view=all#work">← All projects</a>
+      </header>
+      {project?<><section className="case-intro">
+        <div><p>{project.category}</p>
+        <h1>{project.name}</h1>
+        <p>{project.description}</p></div>
+        {cover&&<img src={cover} alt=""/>}
+      </section>
+      <div ref={root}/>
+      <footer><a className="case-back" href="./?view=all#work">View all projects →</a></footer>
+      </>:<section className="case-intro"><h1>Project unavailable</h1>
+        <a className="case-back" href="./?view=all#work">Browse other projects →</a></section>}
+    </div>
+  </main>;
+}
+
 function App() {
   const [page, setPage] = useState<Portfolio>(initial);
-  const [ready,setReady]=useState(offline || preview || location.hostname!=='forhad-hassan.vercel.app');
+  const [ready,setReady]=useState(offline || preview || (!projectPage&&location.hostname!=='forhad-hassan.vercel.app'));
   useEffect(() => {
     if (preview) {
       const receive = (event: MessageEvent) => {
@@ -329,14 +372,18 @@ function App() {
     channel?.addEventListener('message',refresh);
     const restore=(event:PageTransitionEvent)=>{if(event.persisted)void refresh()};
     void refresh();
-    window.addEventListener('focus', refresh);
+    if(!projectPage)window.addEventListener('focus', refresh);
     window.addEventListener('pageshow',restore);
     return () => { controller?.abort();channel?.close();window.removeEventListener('pageshow',restore);window.removeEventListener('focus', refresh); };
   }, []);
   useEffect(() => {
+    if(projectPage){
+      if(ready)document.title=(resolveProject(page.projects,slug,requestedName)?.name||'Project unavailable')+' | '+page.profile.name;
+      return;
+    }
     document.title = page.profile.name + ' | ' + page.profile.headline.replace(/\s+/g,' ') + ' Portfolio';
     document.querySelector('meta[name="description"]')?.setAttribute('content', page.profile.intro);
-  }, [page]);
+  }, [page,ready]);
 
   useEffect(() => {
     // Return links from project pages can resolve before React mounts the sections.
@@ -345,6 +392,7 @@ function App() {
   }, [ready]);
 
   if(!ready)return <div className="wrap" style={{paddingBlock:40}} role="status">Loading portfolio…</div>;
+  if(projectPage)return <ProjectPage page={page} project={resolveProject(page.projects,slug,requestedName)}/>;
   return <div id="top">
     <a className="skip" href="#intro-title">Skip to content</a>
     <Header page={page} />

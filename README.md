@@ -34,7 +34,7 @@ Open **Edit** and find **Project cover**. The four original projects include sav
 
 ### Work folders
 
-Every project works the same way. Click its cover or **View work** to see **All work**. Select **Images**, **Videos**, **Audio** or **Links**, then choose a category. Only types with work appear. The main project link is included once. **Project details** shows the project name and a short description without leaving the page.
+Click a cover or **View Project** to open the full project. Copy the page address to share the project on LinkedIn. Visitors see the project description and **All work** together. **All projects** takes them back to the full list. In the admin preview and offline copy, the gallery opens in a dialog. Select **Images**, **Videos**, **Audio** or **Links**, then choose a category. Only types with work appear. The main project link is included once. **Project details** shows the project name and a short description without leaving the page.
 
 Use **Edit** to change the project description. Keep it to one or two sentences. The gallery uses your category names first. It groups items without a category by type or source, such as Facebook Reels or Figma.
 
@@ -69,7 +69,7 @@ Open **Projects** and choose **Work folders** or **Edit** next to a client. **Al
 2. Choose **Add category**, type a name like “Campaigns” or “Reels”, and save it. Choose a category to see its work or add to it.
 3. Choose **Add images** for photos or **Add video** for a YouTube or HTTPS video link. Click **Use video** to keep the link. Choose **Add link** in either folder for other work. Visitors see a short label and the website name. The link opens the full address in a new tab.
 4. Use the menu under an item to change its category. You can also replace or remove the item. **Set cover** changes the project cover. Adding new work keeps the current cover.
-5. Choose **Preview** and open **View work** on the project card. **Save draft** keeps your changes private. **Publish** updates the site.
+5. Choose **Preview** and open **View Project** on the project card. **Save draft** keeps your changes private. **Publish** updates the site.
 
 Visitors see one section for each category in **All work**. For example, choose **Memes** when adding a video to show it beside the meme images. You can pick an existing category from the other folder. Visitors can filter by category or open **Images** or **Videos**. Items without a category appear under **Other work** when there are named categories.
 

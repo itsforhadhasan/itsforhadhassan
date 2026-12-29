@@ -812,3 +812,50 @@ test('Only an empty string or a six-digit hex color can override the background'
     for(const publish of [false,true]) assert.throws(()=>validate(page,publish,()=>true),/background color/);
   }
 });
+
+test('priority applies to version 22 only and keeps the source and later admin changes intact',async()=>{
+  const {publishedPage}=await import('./project-priority.mjs');
+  const page={projects:['Adonia','Introducing dotLaTeX','Shahin Architects Ltd.','Building Care Development Ltd.','SinodTech','Amar Salon ERP','PROBIN NIBASH','Health Chain'].map(name=>({name}))};
+  const copy=structuredClone(page);
+  assert.deepEqual(publishedPage({id:22,page}).projects.map(p=>p.name),[
+    'Introducing dotLaTeX','SinodTech','Amar Salon ERP','Shahin Architects Ltd.',
+    'Building Care Development Ltd.','Adonia','PROBIN NIBASH','Health Chain'
+  ]);
+  assert.deepEqual(page,copy);
+  assert.equal(publishedPage({id:23,page}),page);
+});
+
+test('project links survive sorting and only open visible projects',async()=>{
+  const result=await build({
+    entryPoints:[fileURLToPath(new URL('../src/project-links.ts',import.meta.url))],
+    bundle:true,platform:'node',format:'esm',write:false,define:{'import.meta.env.PROD':'true'}
+  });
+  const {projectPath,projectSlug,resolveProject}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+  const projects=['Introducing dotLaTeX','SinodTech','Amar Salon ERP','Shahin Architects Ltd.','Building Care Development Ltd.','Adonia','PROBIN NIBASH','Health Chain'].map((name,i)=>({
+    name,visible:true,illustration:['custom','victory-day','amar-salon','custom','custom','custom','probin-logo','health-chain-logo'][i]
+  }));
+  const names=['dotlatex','sinodtech','amar-salon','shahin-architects','building-care','adonia','probin-nibash','health-chain'];
+  assert.deepEqual(projects.map(projectPath),names.map(n=>'./projects/'+n+'/'));
+  const reversed=[...projects].reverse();
+  for(const project of projects)assert.equal(resolveProject(reversed,projectSlug(project),''),project);
+  projects[0].visible=false;
+  assert.equal(resolveProject(projects,'dotlatex',''),undefined);
+  assert.equal(resolveProject(projects,'missing','Adonia'),undefined);
+  assert.equal(projectPath({...projects[5],name:'One & Two'}),'./?work=One%20%26%20Two');
+});
+
+test('shared project HTML includes one safe title, canonical link and gallery cover',async()=>{
+  const {projectHTML}=await import('./project-html.mjs');
+  const page=structuredClone(initial);
+  const project=page.projects.find(p=>p.illustration==='amar-salon');
+  project.name='Test </title><script>alert(1)</script>';
+  project.description='A "sample" & text';
+  const html=projectHTML('<head><title>Old</title><meta name="description" content="Old"></head>','amar-salon',project,page);
+  assert.equal(html.includes('Old'),false);
+  assert.equal(html.includes('<script>'),false);
+  assert.match(html,/A &quot;sample&quot; &amp; text/);
+  assert.match(html,/https:\/\/forhad-hassan.vercel.app\/projects\/amar-salon\//);
+  assert.match(html,/amar-salon\/m01.webp/);
+  page.removed.posts[5]=true;
+  assert.doesNotMatch(projectHTML('<head>','amar-salon',project,page),/m01.webp/);
+});

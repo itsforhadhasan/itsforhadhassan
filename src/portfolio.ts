@@ -186,5 +186,5 @@ export const formatTime = (n: number) => {
 };
 export const salonKeys = ['p01','p02','p03','p04','p05','m01','m02','m03','m04','m05'];
 export const salonPreview = (removed:boolean[]) =>
-  [0,1,9,2,3,4,5,6,7,8].filter(index=>!removed[index]).slice(0,3);
+  [5,0,1,9,2,3,4,6,7,8].filter(index=>!removed[index]).slice(0,3);
 export const lines = (text: string) => text.split('\n').map(line => line.trim()).filter(Boolean);

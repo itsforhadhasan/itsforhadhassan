@@ -1,3 +1,4 @@
+import { publishedPage } from '../server/project-priority.mjs';
 import { sendLinkCover } from '../server/link-cover.mjs';
 import { get, put, head, del, list, BlobNotFoundError } from '@vercel/blob';
 import { createHash } from 'node:crypto';
@@ -20,7 +21,8 @@ async function load() {
   return {state:await new Response(result.stream).json(),etag:result.blob.etag};
 }
 function editor({revision,saved,draft,versions}) {
-  return {revision,saved,draft,published:versions[0].page,publicHash:sha(JSON.stringify(publicPage(versions[0].page))),history:versions.map(({id,stamp})=>({id,stamp}))};
+  const published=publishedPage(versions[0]);
+  return {revision,saved,draft,published,publicHash:sha(JSON.stringify(publicPage(published))),history:versions.map(({id,stamp})=>({id,stamp}))};
 }
 async function storage(mode='size') {
   const index=mode==='size'?null:await archiveIndex(true).catch(()=>null);
@@ -156,7 +158,7 @@ export default async function handler(req,res) {
       check(['portfolio','media','cv'].includes(route),'Not found.',404);
       if(route==='media' && await account.signedIn(req)) return await serve(req,res,q.id);
       const version=(await load()).state.versions[0];
-      const page=publicPage(version.page);
+      const page=publicPage(publishedPage(version));
       if(route==='portfolio') {
         res.setHeader('X-Portfolio-Version', String(version.id));
         return json(page);
