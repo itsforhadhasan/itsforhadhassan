@@ -3,7 +3,7 @@
   const section = document.currentScript.dataset.page;
   let snapshot=false,overflow=[];
   const file = id => location.protocol === 'file:' && id.startsWith('blob:') ? id : !snapshot ? '../api/media/'+id :
-    overflow.includes(id)||id.endsWith('.mp4')?'https://forhad-hassan.vercel.app/api/media/'+id:'https://raw.githubusercontent.com/itsforhadhasan/itsforhadhassan/main/archive/media/'+id;
+    overflow.includes(id)||id.endsWith('.mp4')?'https://www.forhadhassan.me/api/media/'+id:'https://raw.githubusercontent.com/itsforhadhasan/itsforhadhassan/main/archive/media/'+id;
   function outside(href,label){
     const a=document.createElement('a');
     a.href=href;a.target='_blank';a.rel='noreferrer';a.textContent=label+' ↗';

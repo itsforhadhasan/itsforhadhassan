@@ -2,7 +2,7 @@
 
 I work in digital marketing at SinodTech and study Computer Science and Engineering at United International University, where I’m in my final year. My interests include search visibility, paid campaigns, and landing page design.
 
-[Portfolio](https://forhad-hassan.vercel.app/) · [CV](https://forhad-hassan.vercel.app/Forhad-Hassan-CV.pdf) · [LinkedIn](https://www.linkedin.com/in/forhad-hassan-a2991a229/)
+[Portfolio](https://www.forhadhassan.me/) · [CV](https://www.forhadhassan.me/Forhad-Hassan-CV.pdf) · [LinkedIn](https://www.linkedin.com/in/forhad-hassan-a2991a229/)
 
 ## Skills
 

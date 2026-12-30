@@ -178,7 +178,7 @@ export const offline = typeof location !== 'undefined' && (location.protocol ===
 export let snapshot = false;
 let overflow=new Set<string>();
 export const useSnapshot=(value:boolean,ids:string[])=>{snapshot=value;overflow=new Set(ids)};
-export const media = (id: string) => offline && id.startsWith('blob:') ? id : snapshot ? overflow.has(id)||id.endsWith('.mp4') ? 'https://forhad-hassan.vercel.app/api/media/'+id : 'https://raw.githubusercontent.com/itsforhadhasan/itsforhadhassan/main/archive/media/'+id : './api/media/' + id;
+export const media = (id: string) => offline && id.startsWith('blob:') ? id : snapshot ? overflow.has(id)||id.endsWith('.mp4') ? 'https://www.forhadhassan.me/api/media/'+id : 'https://raw.githubusercontent.com/itsforhadhasan/itsforhadhassan/main/archive/media/'+id : './api/media/' + id;
 export const formatTime = (n: number) => {
   if (!Number.isFinite(n) || n < 0) return '–:––';
   const seconds = Math.round(n);

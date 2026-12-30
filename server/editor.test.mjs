@@ -854,7 +854,7 @@ test('shared project HTML includes one safe title, canonical link and gallery co
   assert.equal(html.includes('Old'),false);
   assert.equal(html.includes('<script>'),false);
   assert.match(html,/A &quot;sample&quot; &amp; text/);
-  assert.match(html,/https:\/\/forhad-hassan.vercel.app\/projects\/amar-salon\//);
+  assert.match(html,/https:\/\/www.forhadhassan.me\/projects\/amar-salon\//);
   assert.match(html,/amar-salon\/m01.webp/);
   page.removed.posts[5]=true;
   assert.doesNotMatch(projectHTML('<head>','amar-salon',project,page),/m01.webp/);

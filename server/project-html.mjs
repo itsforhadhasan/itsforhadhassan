@@ -1,4 +1,4 @@
-const origin='https://forhad-hassan.vercel.app';
+const origin='https://www.forhadhassan.me';
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 export function projectHTML(shell,slug,project,page){
